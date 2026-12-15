@@ -723,17 +723,60 @@
             if (!q) return true;
             return [l.nome, l.telefone, l.email, l.servico, l.mensagem].join(' ').toLowerCase().indexOf(q) >= 0;
         });
-        $('#lead-list').innerHTML = list.map(function (l) {
-            return '<button type="button" class="lead' + (l.lido ? '' : ' is-unread') + (l.id === S.openId ? ' is-active' : '') + '" data-lead="' + l.id + '"><i></i>' +
+        S.sel = S.sel || new Set();
+        var ids = list.map(function (l) { return l.id; });
+        S.sel.forEach(function (id) { if (!leadById(id)) S.sel.delete(id); });
+        var allOn = ids.length && ids.every(function (id) { return S.sel.has(id); });
+        var bar = '<div class="lead-bar"><label class="lead-check"><input type="checkbox" data-sel-all' + (allOn ? ' checked' : '') + (ids.length ? '' : ' disabled') + ' /><span>Selecionar todos</span></label>' +
+            (S.sel.size ? '<span class="lead-count">' + S.sel.size + (S.sel.size === 1 ? ' selecionado' : ' selecionados') + '</span><button type="button" class="btn btn-danger btn-sm" data-del-sel>' + ico('trash') + 'Excluir selecionados</button>' : '') + '</div>';
+        $('#lead-list').innerHTML = (list.length ? bar : '') + list.map(function (l) {
+            return '<div role="button" tabindex="0" class="lead' + (l.lido ? '' : ' is-unread') + (l.id === S.openId ? ' is-active' : '') + (S.sel.has(l.id) ? ' is-sel' : '') + '" data-lead="' + l.id + '">' +
+                '<label class="lead-check" data-stop><input type="checkbox" data-sel="' + l.id + '"' + (S.sel.has(l.id) ? ' checked' : '') + ' aria-label="Selecionar ' + esc(l.nome) + '" /></label><i></i>' +
                 '<span><span class="l-name">' + esc(l.nome) + '</span><span class="l-sub">' + esc((l.mensagem || 'Sem descrição').replace(/\s+/g, ' ')) + '</span></span>' +
-                '<span class="l-col-3"><span class="l-name" style="font-weight:500">' + esc(l.servico) + '</span><span class="l-sub">' + esc(l.origem && l.origem.cidade ? l.origem.cidade : '') + '</span></span>' +
+                '<span class="l-col-3"><span class="l-name" style="font-weight:500">' + esc(l.servico) + '</span><span class="l-sub">' + esc(l.canal === 'assistente' ? 'Assistente do site' : (l.origem && l.origem.cidade ? l.origem.cidade : '')) + '</span></span>' +
                 '<span class="l-col-4 num"><span class="l-name" style="font-weight:400">' + esc(l.telefone) + '</span><span class="l-sub">' + esc(l.email || '') + '</span></span>' +
-                chip(l.estado) + '<span class="l-time">' + ago(l.criadoEm) + '</span></button>';
+                chip(l.estado) + '<span class="l-time">' + ago(l.criadoEm) + '</span>' +
+                '<button type="button" class="lead-del" data-del="' + l.id + '" aria-label="Excluir pedido de ' + esc(l.nome) + '" title="Excluir">' + ico('trash') + '</button></div>';
         }).join('');
+    }
+    function deleteLeads(ids) {
+        return Promise.all(ids.map(function (id) { return api('leads?id=' + encodeURIComponent(id), { method: 'DELETE' }).then(function () { return id; }).catch(function () { return null; }); }))
+            .then(function (done) {
+                done = done.filter(Boolean);
+                S.leads = S.leads.filter(function (x) { return done.indexOf(x.id) < 0; });
+                done.forEach(function (id) { S.sel.delete(id); });
+                if (S.openId && done.indexOf(S.openId) >= 0) closeLead();
+                renderLeads(); renderBell(); renderDash();
+                if (done.length) toast(done.length === 1 ? 'Pedido excluído' : done.length + ' pedidos excluídos');
+                if (done.length < ids.length) toast('Alguns pedidos não foram excluídos', 'Tente de novo.', { err: true });
+            });
     }
     $('#lead-tabs').addEventListener('click', function (e) { var b = e.target.closest('[data-filter]'); if (!b) return; S.leadFilter = b.getAttribute('data-filter'); renderLeads(); });
     $('#lead-q').addEventListener('input', function (e) { S.leadQuery = e.target.value; renderLeads(); });
-    $('#lead-list').addEventListener('click', function (e) { var b = e.target.closest('[data-lead]'); if (b) location.hash = '#pedido/' + b.getAttribute('data-lead'); });
+    $('#lead-list').addEventListener('click', function (e) {
+        var del = e.target.closest('[data-del]');
+        if (del) {
+            e.stopPropagation();
+            var l = leadById(del.getAttribute('data-del'));
+            if (l && confirm('Excluir o pedido de ' + l.nome + '? Não é possível desfazer.')) deleteLeads([l.id]);
+            return;
+        }
+        if (e.target.closest('[data-del-sel]')) {
+            var ids = Array.from(S.sel);
+            if (ids.length && confirm('Excluir ' + ids.length + (ids.length === 1 ? ' pedido' : ' pedidos') + '? Não é possível desfazer.')) deleteLeads(ids);
+            return;
+        }
+        if (e.target.closest('[data-stop], .lead-bar')) return;
+        var b = e.target.closest('[data-lead]'); if (b) location.hash = '#pedido/' + b.getAttribute('data-lead');
+    });
+    $('#lead-list').addEventListener('change', function (e) {
+        var t = e.target;
+        if (t.hasAttribute('data-sel')) { if (t.checked) S.sel.add(t.getAttribute('data-sel')); else S.sel.delete(t.getAttribute('data-sel')); renderLeads(); }
+        if (t.hasAttribute('data-sel-all')) { $$('[data-sel]', $('#lead-list')).forEach(function (c) { if (t.checked) S.sel.add(c.getAttribute('data-sel')); else S.sel.delete(c.getAttribute('data-sel')); }); renderLeads(); }
+    });
+    $('#lead-list').addEventListener('keydown', function (e) {
+        if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.lead')) { e.preventDefault(); location.hash = '#pedido/' + e.target.getAttribute('data-lead'); }
+    });
     $('#dash-leads').addEventListener('click', function (e) { var b = e.target.closest('[data-lead]'); if (b) location.hash = '#pedido/' + b.getAttribute('data-lead'); });
 
     function patchLead(id, body) {
@@ -808,7 +851,7 @@
             '<div class="dr-sec"><h3>Notas internas</h3><textarea class="inp" id="lead-notes" rows="3" placeholder="Visita marcada, medidas, valores, o que ficou combinado…">' + esc(l.notas || '') + '</textarea></div>' +
             '<div class="dr-sec"><h3>Histórico</h3><ul class="timeline">' + (l.historico || []).slice().reverse().map(function (h) { return '<li><div>' + esc(h.acao) + '<time>' + fmtDate(h.em) + '</time></div></li>'; }).join('') + '</ul></div>' +
             '</div>' +
-            '<div class="dr-foot"><button type="button" class="btn btn-danger btn-sm" data-del>' + ico('trash') + 'Apagar pedido</button><button type="button" class="btn btn-ghost btn-sm" data-unread>Marcar como não lido</button></div>';
+            '<div class="dr-foot"><button type="button" class="btn btn-danger btn-sm" data-del>' + ico('trash') + 'Excluir pedido</button><button type="button" class="btn btn-ghost btn-sm" data-unread>Marcar como não lido</button></div>';
         $('#ap-text').value = approach(l, S.tone);
     }
     function device(ua) {
