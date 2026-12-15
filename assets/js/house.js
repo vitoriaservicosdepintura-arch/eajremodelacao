@@ -1731,6 +1731,7 @@
         facBox.querySelectorAll('[data-facade]').forEach(function (b) {
             var on = b.getAttribute('data-facade') === state.facade;
             b.classList.toggle('is-on', on); b.setAttribute('aria-pressed', String(on));
+            if (on) { var nm = facBox.querySelector('.facade-name'); if (nm) nm.textContent = b.getAttribute('title'); }
         });
     }
     if (facBox) {
@@ -1739,9 +1740,11 @@
             return '<button type="button" data-facade="' + f.id + '" title="' + f.name + '" aria-pressed="false"><i style="background:linear-gradient(135deg,' + f.wall + ' 0 58%,' + f.trim + ' 58% 100%)"></i><span>' + f.name + '</span></button>';
         }).join('');
         var toggle = facBox.querySelector('.facade-btn');
-        toggle.addEventListener('click', function (e) { e.stopPropagation(); var open = !facBox.classList.contains('is-open'); facBox.classList.toggle('is-open', open); toggle.setAttribute('aria-expanded', String(open)); });
+        var nameEl = document.createElement('span'); nameEl.className = 'facade-name'; facBox.appendChild(nameEl);
+        function openFacade(open) { facBox.classList.toggle('is-open', open); toggle.setAttribute('aria-expanded', String(open)); if (ctrl) ctrl.classList.toggle('facade-open', open); }
+        toggle.addEventListener('click', function (e) { e.stopPropagation(); openFacade(!facBox.classList.contains('is-open')); });
         list.addEventListener('click', function (e) { var b = e.target.closest('[data-facade]'); if (b) setFacade(b.getAttribute('data-facade')); });
-        document.addEventListener('click', function (e) { if (!facBox.contains(e.target)) { facBox.classList.remove('is-open'); toggle.setAttribute('aria-expanded', 'false'); } });
+        document.addEventListener('click', function (e) { if (!facBox.contains(e.target)) openFacade(false); });
     }
     var savedFacade = null;
     try { savedFacade = localStorage.getItem('eaj-facade'); } catch (e) {}
