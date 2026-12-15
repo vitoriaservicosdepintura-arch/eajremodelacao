@@ -328,3 +328,10 @@ h1, h2, h3, p { margin: 0; }
     .swatches { grid-template-columns: 1fr; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 1ms !important; transition-duration: 1ms !important; } }
+
+.convo { display: grid; gap: 8px; max-height: 320px; overflow: auto; padding: 12px; border-radius: var(--r); background: var(--raised); }
+.convo p { max-width: 88%; padding: 8px 12px; border-radius: 12px; font-size: 13px; line-height: 1.5; white-space: pre-wrap; }
+.convo p b { display: block; font-size: 11px; color: var(--muted); margin-bottom: 2px; }
+.convo .c-user { justify-self: end; background: var(--text); color: #fff; }
+.convo .c-user b { color: #cfc8bf; }
+.convo .c-bot { justify-self: start; background: var(--surface); border: 1px solid var(--line); }

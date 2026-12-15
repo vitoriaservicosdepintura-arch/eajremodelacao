@@ -781,7 +781,9 @@
             '<a href="' + (email ? 'mailto:' + esc(email) : '#') + '" class="' + (email ? '' : 'is-off') + '">' + ico('mail') + 'Email</a></div>' +
             '<div class="dr-sec"><h3>Estado</h3><div class="dr-state">' + STATES.map(function (s) { return '<button type="button" class="chip st-' + s[0] + (l.estado === s[0] ? ' is-on' : '') + '" data-state="' + s[0] + '">' + s[1] + '</button>'; }).join('') + '</div></div>' +
             '<div class="dr-sec"><h3>Mensagem do cliente</h3><div class="dr-msg' + (l.mensagem ? '' : ' empty') + '">' + esc(l.mensagem || 'O cliente não escreveu descrição.') + '</div></div>' +
-            '<div class="dr-sec"><h3>Dados do formulário</h3><dl class="dl">' +
+            (l.conversa && l.conversa.length ? '<div class="dr-sec"><h3>Conversa com o assistente do site</h3><div class="convo">' + l.conversa.map(function (m) { return '<p class="' + (m.role === 'user' ? 'c-user' : 'c-bot') + '"><b>' + (m.role === 'user' ? esc(l.nome.split(' ')[0] || 'Cliente') : 'Assistente') + '</b>' + esc(m.content) + '</p>'; }).join('') + '</div></div>' : '') +
+            '<div class="dr-sec"><h3>' + (l.canal === 'assistente' ? 'Dados recolhidos pelo assistente' : 'Dados do formulário') + '</h3><dl class="dl">' +
+            '<dt>Origem</dt><dd>' + (l.canal === 'assistente' ? 'Assistente do site (chat)' : 'Formulário do site') + '</dd>' +
             '<dt>Nome</dt><dd>' + esc(l.nome) + '</dd>' +
             '<dt>Telefone</dt><dd class="num"><a href="tel:' + esc(tel.replace(/[^\d+]/g, '')) + '">' + esc(tel) + '</a></dd>' +
             '<dt>Email</dt><dd>' + (email ? '<a href="mailto:' + esc(email) + '">' + esc(email) + '</a>' : '—') + '</dd>' +

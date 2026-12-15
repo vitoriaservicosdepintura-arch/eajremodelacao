@@ -47,6 +47,8 @@
         <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /><polyline points="12 6 12 12 16 14" /></symbol>
         <symbol id="i-menu" viewBox="0 0 24 24"><line x1="4" x2="20" y1="12" y2="12" /><line x1="4" x2="20" y1="6" y2="6" /><line x1="4" x2="20" y1="18" y2="18" /></symbol>
         <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18" /><path d="m6 6 12 12" /></symbol>
+        <symbol id="i-chat" viewBox="0 0 24 24"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z" /><path d="M8 12h.01" /><path d="M12 12h.01" /><path d="M16 12h.01" /></symbol>
+        <symbol id="i-send" viewBox="0 0 24 24"><path d="M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z" /><path d="m21.854 2.147-10.94 10.939" /></symbol>
         <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></symbol>
         <symbol id="i-move" viewBox="0 0 24 24"><path d="m18 8 4 4-4 4" /><path d="M2 12h20" /><path d="m6 8-4 4 4 4" /></symbol>
         <symbol id="i-paint" viewBox="0 0 24 24"><rect width="16" height="6" x="2" y="2" rx="2" /><path d="M10 16v-2a2 2 0 0 1 2-2h8a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2" /><rect width="4" height="6" x="8" y="16" rx="1" /></symbol>
@@ -79,6 +81,7 @@
             </nav>
 
             <div class="nav-end">
+                <div data-lang-select></div>
                 <a class="nav-phone" href="tel:+351911103256" data-cms-href="tel"><svg class="ico"><use href="#i-phone" /></svg><span class="num" data-cms-c="phoneShort">911 103 256</span></a>
                 <a class="btn btn-primary btn-sm" href="#contacto" data-cms="menu.a-6">Pedir orçamento</a>
                 <button class="menu-btn" id="menu-btn" type="button" aria-label="Abrir menu" aria-expanded="false" aria-controls="menu">
@@ -524,9 +527,38 @@
         </div>
     </div>
 
+    <!-- assistente do site -->
+    <div class="chat" id="chat">
+        <button class="chat-launch" type="button" aria-expanded="false" aria-controls="chat-panel"><svg class="ico"><use href="#i-chat" /></svg><span>Assistente</span></button>
+        <section class="chat-panel" id="chat-panel" aria-hidden="true" aria-label="Assistente EAJ Remodelações">
+            <header class="chat-head">
+                <img src="assets/img/logo-eaj.png" alt="" width="44" height="40" />
+                <div><b>Assistente EAJ</b><small>Respostas sobre obras e orçamentos</small></div>
+                <button class="chat-icon chat-reset" type="button" aria-label="Nova conversa" title="Nova conversa"><svg class="ico"><use href="#i-rotate" /></svg></button>
+                <button class="chat-icon chat-close" type="button" aria-label="Fechar"><svg class="ico"><use href="#i-x" /></svg></button>
+            </header>
+            <div class="chat-msgs" role="log" aria-live="polite">
+                <div class="chat-msg is-bot is-hello">Olá! Sou o assistente da EAJ Remodelações. Posso explicar os nossos serviços, as zonas onde trabalhamos e ajudar a pedir um orçamento sem compromisso.</div>
+                <div class="chat-chips">
+                    <button type="button">Quero um orçamento</button>
+                    <button type="button">Que serviços fazem?</button>
+                    <button type="button">Em que zonas trabalham?</button>
+                    <button type="button">Quanto tempo demora uma casa de banho?</button>
+                </div>
+            </div>
+            <form class="chat-form">
+                <textarea rows="1" placeholder="Escreva a sua pergunta…" aria-label="Mensagem" maxlength="1200"></textarea>
+                <button type="submit" aria-label="Enviar"><svg class="ico"><use href="#i-send" /></svg></button>
+            </form>
+            <p class="chat-note">Assistente com IA. Para valores exatos, a equipa prepara um orçamento.</p>
+        </section>
+    </div>
+
     <script src="assets/js/cms.js"></script>
     <script src="assets/js/three.min.js"></script>
     <script src="assets/js/house.js"></script>
     <script src="assets/js/site.js"></script>
+    <script src="assets/js/i18n.js"></script>
+    <script src="assets/js/chat.js"></script>
 </body>
 </html>

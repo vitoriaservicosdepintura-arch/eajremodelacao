@@ -14,5 +14,13 @@
         }
       ]
     }
-  ]
+  ],
+  "functions": {
+    "api/translate.js": {
+      "includeFiles": "{index.html,assets/js/*.js}"
+    },
+    "api/chat.js": {
+      "includeFiles": "index.html"
+    }
+  }
 }
