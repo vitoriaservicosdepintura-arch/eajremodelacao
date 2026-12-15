@@ -726,15 +726,14 @@ html[data-tone="laranja"] .nav .brand { background: #fff; border-radius: 10px; p
 }
 @media (max-width: 420px) { .facade.is-open ~ .rp-zoom { display: none; } }
 
-/* avaliações do Google em carrossel contínuo (da esquerda para a direita, pára com o rato) */
+/* avaliações do Google em carrossel contínuo (da direita para a esquerda, pára com o rato) */
 .reviews { display: grid; gap: 24px; }
 .reviews-viewport { position: relative; overflow: hidden; margin: 0 calc(50% - 50vw); padding: 8px 0;
     -webkit-mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); }
 .reviews-track { display: flex; gap: 16px; width: max-content; animation: reviews-scroll var(--dur, 60s) linear infinite; }
 .reviews-viewport:hover .reviews-track, .reviews-viewport:focus-within .reviews-track { animation-play-state: paused; }
-@keyframes reviews-scroll { from { transform: translateX(-50%); } to { transform: translateX(0); } }
-.reviews:not(.has-reviews) .reviews-viewport { display: none; }
-.reviews.has-reviews .reviews-empty { display: none; }
+@keyframes reviews-scroll { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+.reviews-empty { display: none !important; }
 .review { display: flex; flex-direction: column; width: 380px; flex: 0 0 380px; padding: 28px; border-radius: var(--r-card); background: var(--surface); border: 1px solid var(--line); color: inherit; text-decoration: none;
     transition: border-color 200ms var(--ease), transform 300ms var(--ease), box-shadow 300ms var(--ease); }
 .review:hover { border-color: var(--line-2); transform: translateY(-4px); box-shadow: 0 16px 36px rgba(0, 0, 0, .12); }
@@ -787,3 +786,10 @@ html[data-tone="laranja"] .nav .brand { background: #fff; border-radius: 10px; p
     .ba-pair { grid-template-columns: 1fr; gap: 40px; }
     .sec-head { margin-bottom: 24px; }
 }
+
+/* cartões de convite enquanto não há avaliações coladas no painel */
+.review.is-invite { justify-content: space-between; min-height: 210px; background: linear-gradient(160deg, var(--surface), var(--raised)); }
+.review.is-invite blockquote { -webkit-line-clamp: 4; }
+.review-cta { display: inline-flex; align-items: center; gap: 8px; margin-top: 18px; font-size: 14px; font-weight: 500; color: var(--accent-ink); }
+.section-dark .review-cta, html[data-tone="preto"] .review-cta { color: var(--accent); }
+.review-cta .ico { width: 16px; height: 16px; }

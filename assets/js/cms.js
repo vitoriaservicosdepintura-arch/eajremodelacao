@@ -159,9 +159,22 @@
         }
         var track = box.querySelector('.reviews-track');
         if (!track) return;
-        if (!list.length) { track.innerHTML = ''; return; }
         var star = '<svg class="ico"><use href="#i-star" /></svg>';
-        var cards = list.map(function (r) {
+        var cards;
+        if (!list.length) {
+            /* sem avaliações coladas: cartões de convite, sem nomes nem opiniões inventadas */
+            var INVITES = [
+                ['Veja o que dizem os nossos clientes', 'As avaliações da EAJ Remodelações estão publicadas no Google.', 'Ler avaliações'],
+                ['Já fez obra connosco?', 'Conte como correu. A sua opinião ajuda outras famílias a escolher.', 'Deixar avaliação'],
+                ['Opiniões verdadeiras, num só sítio', 'Leia as avaliações no Google antes de pedir o seu orçamento.', 'Abrir no Google']
+            ];
+            cards = INVITES.map(function (v) {
+                return '<a class="review is-invite" href="' + esc(link) + '" target="_blank" rel="noopener">' +
+                    '<div class="review-top"><span class="review-src" style="margin-left:0">Avaliações no Google</span></div>' +
+                    '<blockquote>' + esc(v[0]) + '</blockquote><p style="margin-top:10px;font-size:15px;color:var(--text-2)">' + esc(v[1]) + '</p>' +
+                    '<span class="review-cta">' + esc(v[2]) + '<svg class="ico"><use href="#i-arrow-up-right" /></svg></span></a>';
+            });
+        } else cards = list.map(function (r) {
             var n = Math.max(1, Math.min(5, Number(r.estrelas) || 5));
             var ini = r.nome.trim().split(/\s+/).map(function (w) { return w[0]; }).slice(0, 2).join('').toUpperCase();
             return '<a class="review" href="' + esc(link) + '" target="_blank" rel="noopener" aria-label="Avaliação de ' + esc(r.nome) + ' no Google">' +
@@ -181,6 +194,7 @@
     /* 1) cache: aplica já o último conteúdo conhecido para não piscar */
     var cached = null;
     try { cached = JSON.parse(localStorage.getItem(CACHE) || 'null'); } catch (e) {}
+    renderReviews([]);
     if (cached && cached.content && !isPreview) apply(cached.content);
 
     /* 2) servidor */
