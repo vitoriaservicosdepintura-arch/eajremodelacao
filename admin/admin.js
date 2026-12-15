@@ -115,8 +115,8 @@
         try { S.seen = JSON.parse(localStorage.getItem('eaj-admin-seen') || 'null'); } catch (e) {}
         Promise.all([
             api('content').catch(function () { return {}; }),
-            fetch('../index.html', { cache: 'no-store' }).then(function (r) { return r.text(); }),
-            fetch('../assets/js/house.js', { cache: 'no-store' }).then(function (r) { return r.text(); }).catch(function () { return ''; })
+            fetch('/index.html', { cache: 'no-store' }).then(function (r) { return r.text(); }),
+            fetch('/assets/js/house.js', { cache: 'no-store' }).then(function (r) { return r.text(); }).catch(function () { return ''; })
         ]).then(function (res) {
             S.published = normalize(res[0]);
             S.draft = clone(S.published);
@@ -250,7 +250,7 @@
         var host = $('.view[data-view="' + view + '"] [data-preview]');
         if (!host) return;
         if (pv.parentNode !== host) host.appendChild(pv);
-        if (pvFrame.getAttribute('src') === 'about:blank') pvFrame.setAttribute('src', '../?preview=1');
+        if (pvFrame.getAttribute('src') === 'about:blank') pvFrame.setAttribute('src', '/?preview=1');
     }
     function scrollPreview(sel) { pvScroll = sel; sendPreview(); }
 
@@ -350,7 +350,7 @@
     });
 
     /* ───────────────────────── imagens ───────────────────────── */
-    function siteUrl(u) { return /^(\/|https?:)/.test(u) ? u : '../' + u; }
+    function siteUrl(u) { return /^(\/|https?:)/.test(u) ? u : '/' + u; }
     function renderImages() {
         var bySec = {};
         S.fields.images.forEach(function (f) { (bySec[f.sec] = bySec[f.sec] || []).push(f); });
@@ -632,7 +632,7 @@
             toast('Novo pedido de ' + l.nome, l.servico + ' · ' + l.telefone, { lead: true, icon: 'inbox', onClick: function () { location.hash = '#pedido/' + l.id; } });
             if ('Notification' in window && Notification.permission === 'granted') {
                 try {
-                    var n = new Notification('Novo pedido de orçamento', { body: l.nome + ' · ' + l.servico, icon: '../assets/img/logo-eaj.png', tag: l.id });
+                    var n = new Notification('Novo pedido de orçamento', { body: l.nome + ' · ' + l.servico, icon: '/assets/img/logo-eaj.png', tag: l.id });
                     n.onclick = function () { window.focus(); location.hash = '#pedido/' + l.id; n.close(); };
                 } catch (e) {}
             }

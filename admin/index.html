@@ -5,9 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="robots" content="noindex, nofollow" />
     <title>Painel · EAJ Remodelações</title>
-    <link rel="icon" type="image/png" href="../assets/img/logo-eaj.png" />
-    <link rel="stylesheet" href="fonts.css" />
-    <link rel="stylesheet" href="admin.css" />
+    <link rel="icon" type="image/png" href="/assets/img/logo-eaj.png" />
+    <link rel="stylesheet" href="/admin/fonts.css" />
+    <link rel="stylesheet" href="/admin/admin.css" />
 </head>
 <body>
     <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -43,23 +43,23 @@
     </svg>
 
     <!-- entrada -->
-    <main class="login" id="login" hidden>
+    <main class="login" id="login">
         <form class="login-card" id="login-form">
-            <img src="../assets/img/logo-eaj.png" alt="EAJ Remodelações" width="120" height="108" />
+            <img src="/assets/img/logo-eaj.png" alt="EAJ Remodelações" width="120" height="108" />
             <h1>Painel do site</h1>
             <p>Entre para editar o site e ver os pedidos de orçamento.</p>
             <label class="fld"><span>Email</span><input type="email" id="login-email" autocomplete="username" required /></label>
             <label class="fld"><span>Senha</span><input type="password" id="login-pw" autocomplete="current-password" required /></label>
             <p class="login-err" id="login-err" role="alert"></p>
             <button class="btn btn-primary btn-block" type="submit">Entrar</button>
-            <a class="login-back" href="../">Voltar ao site</a>
+            <a class="login-back" href="/">Voltar ao site</a>
         </form>
     </main>
 
     <!-- painel -->
     <div class="app" id="app" hidden>
         <aside class="side" id="side">
-            <a class="side-brand" href="#painel"><img src="../assets/img/logo-eaj.png" alt="" width="44" height="40" /><span>EAJ<small>Painel do site</small></span></a>
+            <a class="side-brand" href="#painel"><img src="/assets/img/logo-eaj.png" alt="" width="44" height="40" /><span>EAJ<small>Painel do site</small></span></a>
             <nav class="side-nav" aria-label="Painel">
                 <p class="side-group">Clientes</p>
                 <a href="#painel" data-view="painel"><svg class="ico"><use href="#i-dash" /></svg>Visão geral</a>
@@ -72,7 +72,7 @@
                 <a href="#casa" data-view="casa"><svg class="ico"><use href="#i-house" /></svg>Casa 3D</a>
             </nav>
             <div class="side-foot">
-                <a href="../" target="_blank" rel="noopener"><svg class="ico"><use href="#i-ext" /></svg>Ver o site</a>
+                <a href="/" target="_blank" rel="noopener"><svg class="ico"><use href="#i-ext" /></svg>Ver o site</a>
                 <button type="button" id="logout"><svg class="ico"><use href="#i-logout" /></svg>Sair</button>
             </div>
         </aside>
@@ -169,6 +169,6 @@
     </div>
 
     <div class="toasts" id="toasts" aria-live="polite"></div>
-    <script src="admin.js"></script>
+    <script src="/admin/admin.js"></script>
 </body>
 </html>
