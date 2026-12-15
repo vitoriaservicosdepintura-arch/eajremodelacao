@@ -3,7 +3,8 @@
 const fs = require('fs');
 const path = require('path');
 
-const hasBlob = !!(process.env.BLOB_READ_WRITE_TOKEN || (process.env.BLOB_STORE_ID && process.env.VERCEL_OIDC_TOKEN));
+/* Stores novos ligam-se por OIDC (só BLOB_STORE_ID; o token chega em cada pedido). Stores antigos usam BLOB_READ_WRITE_TOKEN. */
+const hasBlob = !!(process.env.BLOB_READ_WRITE_TOKEN || process.env.BLOB_STORE_ID);
 const onVercel = !!process.env.VERCEL;
 const LOCAL = path.join(process.cwd(), '.data');
 
@@ -72,4 +73,5 @@ async function remove(p) {
     const f = path.join(LOCAL, p);
     try { fs.unlinkSync(f); fs.unlinkSync(f + '.type'); } catch (e) {}
 }
-module.exports = { putFile, getFile, readJSON, writeJSON, listPaths, remove, hasBlob };
+const mode = process.env.BLOB_READ_WRITE_TOKEN ? 'token' : process.env.BLOB_STORE_ID ? 'oidc' : (onVercel ? 'none' : 'local');
+module.exports = { putFile, getFile, readJSON, writeJSON, listPaths, remove, hasBlob, mode };
