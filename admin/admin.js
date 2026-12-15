@@ -488,7 +488,7 @@
                 '<label class="fld"><span>Fonte</span><select data-font="' + slot + '">' + opts + '</select></label>' +
                 '<div class="row" data-font-other="' + slot + '"' + (other ? '' : ' hidden') + '><input class="inp" placeholder="Nome exato no Google Fonts, ex.: Syne" value="' + esc(other ? f.name : '') + '" /><button type="button" class="btn btn-soft">Usar</button></div>' +
                 '<div class="row" data-font-up="' + slot + '"' + (f.source === 'upload' ? '' : ' hidden') + '><input class="inp" placeholder="Nome da fonte" value="' + esc(f.source === 'upload' ? f.name : '') + '" /><label class="btn btn-soft">' + ico('upload') + 'Ficheiro<input type="file" accept=".woff2,.woff,.ttf,.otf" hidden /></label></div>' +
-                '<div class="font-sample" style="font-family:' + esc(fontFamily(slot)) + '"><div class="big">A casa inteira, remodelada</div><div class="small">Casas de banho, cozinhas, pintura e pladur em Batalha e Leiria. 0123456789</div></div></div>';
+                '<div class="font-sample" style="font-family:' + esc(fontFamily(slot)) + '"><div class="big">A casa inteira, remodelada</div><div class="small">Casas de banho, cozinhas, pintura e pladur em todo o país. 0123456789</div></div></div>';
         };
         $('#look').innerHTML =
             '<div class="card"><div class="card-head"><div><h2>Cores do site</h2><p>O visitante escolhe entre estas quatro cores no botão do rolo. Aqui define cada uma.</p></div></div><div class="tones">' + tones + '</div>' +
@@ -905,7 +905,7 @@
         }
         /* prompt para colar no ChatGPT ou no Claude */
         return 'Escreve, em português de Portugal, uma resposta a um pedido de orçamento recebido pelo site da EAJ Remodelações, ' +
-            'uma empresa de remodelações em Batalha, Leiria e Porto de Mós, fundada em 2026 pelos irmãos Érica, Alexandre e Jéssica. ' +
+            'uma empresa de remodelações com sede na Batalha que faz obras em todo o país, fundada em 2026 pelos irmãos Érica, Alexandre e Jéssica. ' +
             'Tom: profissional, próximo e confiante, sem exageros nem emojis. Objetivo: marcar uma visita gratuita ao local para preparar o orçamento. ' +
             'Propõe ' + days[0] + ' ou ' + days[1] + ' ao fim da tarde. Responde ao que o cliente escreveu e mostra que percebemos o pedido. Máximo 150 palavras. Inclui assinatura com ' + c.phone + ' e ' + c.email + '.\n\n' +
             'Dados do pedido:\n- Nome: ' + l.nome + '\n- Tipo de obra: ' + l.servico + '\n- Telefone: ' + l.telefone + '\n- Email: ' + (l.email || 'não indicou') + '\n- Recebido: ' + fmtDate(l.criadoEm) + '\n- Mensagem: ' + (msg || '(sem descrição)') +

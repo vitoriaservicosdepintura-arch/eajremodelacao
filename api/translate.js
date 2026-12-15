@@ -51,7 +51,7 @@ module.exports = handle(async (req, res) => {
             try {
                 const r = await groq.chat({
                     json: true, maxTokens: 4000, temperature: 0.2,
-                    system: 'You translate the website of EAJ Remodelações, a home renovation company in Batalha, Leiria and Porto de Mós (Portugal), from European Portuguese into ' + LANGS[b.lang] + '. ' +
+                    system: 'You translate the website of EAJ Remodelações, a home renovation company based in Batalha that works all over Portugal, from European Portuguese into ' + LANGS[b.lang] + '. ' +
                         'Natural, clear website language. Keep every placeholder {0}, {1}… exactly once. Keep the brand "EAJ Remodelações", people names (Érica, Alexandre, Jéssica), place names, phone numbers, e-mails and URLs unchanged. ' +
                         'If a text is only a name or number, return it unchanged. Answer only with JSON: {"items":[{"i":<index>,"t":"<translation>"}]} with one item per input.',
                     messages: [{ role: 'user', content: JSON.stringify(part.map((t, k) => ({ i: k, t }))) }]

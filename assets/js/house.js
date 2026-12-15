@@ -1127,7 +1127,7 @@
         [0.8, 'EAJ Remodelações.'],
         [5.4, 'A casa inteira, remodelada por uma só equipa.'],
         [10.5, 'Cozinhas, casas de banho, pintura e pladur, eletricidade, canalização, carpintaria e alvenaria.'],
-        [17.4, 'Trabalhamos em Batalha, Leiria e Porto de Mós, e respondemos em até vinte e quatro horas.'],
+        [17.4, 'Com sede na Batalha, fazemos obras em todo o país, e respondemos em até vinte e quatro horas.'],
         [23.2, 'Peça já o seu orçamento.']
     ];
     function voice() {
@@ -1242,7 +1242,7 @@
             } else { g.fillStyle = CREAM; g.font = serif(96); g.fillText('EAJ', W / 2, H / 2 - 30); }
             var k2 = eo((lt - 1.8) / 0.8);
             g.globalAlpha = a * k2; g.fillStyle = MUTED; g.font = sans(20, 500);
-            g.fillText('Remodelações completas · Batalha · Leiria · Porto de Mós', W / 2, ly0 + lh + 44 + (1 - k2) * 14);
+            g.fillText('Remodelações completas · Em todo o país', W / 2, ly0 + lh + 44 + (1 - k2) * 14);
         }
 
         /* 2 · frase principal, palavra a palavra, com pincelada de rolo (5–10 s) */
@@ -1306,32 +1306,46 @@
             g.restore();
         }
 
-        /* 4 · onde trabalhamos: mapa com pinos (17–22.6 s) */
+        /* 4 · em todo o país: mapa de Portugal com a sede na Batalha (17–22.6 s) */
         a = win(17, 22.6);
         if (a > 0) {
             g.globalAlpha = a;
-            var towns = [['Leiria', 330, 330], ['Batalha', 520, 250], ['Porto de Mós', 650, 380]];
-            g.setLineDash([8, 10]); g.lineDashOffset = -lt * 30; g.strokeStyle = 'rgba(255,106,0,0.7)'; g.lineWidth = 3;
-            var lk = eio((lt - 17.6) / 1.4);
-            g.beginPath(); g.moveTo(towns[0][1], towns[0][2]);
-            var mx = towns[0][1] + (towns[1][1] - towns[0][1]) * Math.min(1, lk * 2), my = towns[0][2] + (towns[1][2] - towns[0][2]) * Math.min(1, lk * 2);
-            g.lineTo(mx, my);
-            if (lk > 0.5) { var k3 = (lk - 0.5) * 2; g.lineTo(towns[1][1] + (towns[2][1] - towns[1][1]) * k3, towns[1][2] + (towns[2][2] - towns[1][2]) * k3); }
-            g.stroke(); g.setLineDash([]);
-            towns.forEach(function (tw, i) {
-                var kk = eb((lt - 17.3 - i * 0.45) / 0.6); if (kk <= 0) return;
-                var px = tw[1], py = tw[2] - (1 - kk) * 60;
-                var pulse = (lt * 0.8 + i * 0.3) % 1;
-                g.globalAlpha = a * (1 - pulse) * 0.6; g.strokeStyle = ORANGE; g.lineWidth = 2;
-                g.beginPath(); g.ellipse(tw[1], tw[2] + 4, 10 + pulse * 34, 4 + pulse * 12, 0, 0, 6.283); g.stroke();
-                g.globalAlpha = a * cl(kk); g.fillStyle = ORANGE;
-                g.beginPath(); g.arc(px, py - 30, 16, Math.PI * 0.8, Math.PI * 2.2); g.lineTo(px, py); g.closePath(); g.fill();
-                g.fillStyle = '#1c1713'; g.beginPath(); g.arc(px, py - 30, 6, 0, 6.283); g.fill();
-                g.fillStyle = CREAM; g.font = serif(34); g.fillText(tw[0], px, py + 34);
+            var PT = [[-8.87, 41.87], [-8.2, 42.15], [-6.95, 41.95], [-6.2, 41.6], [-6.85, 41.0], [-6.95, 40.25], [-7.0, 39.65], [-7.55, 39.65], [-7.0, 39.0], [-7.25, 38.2], [-7.0, 38.0], [-7.5, 37.55], [-7.4, 37.18], [-8.0, 37.0], [-8.6, 37.1], [-8.95, 37.0], [-8.8, 37.9], [-8.75, 38.5], [-9.2, 38.42], [-9.5, 38.75], [-9.3, 39.3], [-8.9, 40.1], [-8.65, 40.7], [-8.85, 41.5]];
+            var mx0 = 300, my0 = 520, sc = 78;
+            var P = function (lo, la) { return [mx0 + (lo + 7.85) * sc * 0.77, my0 - (la - 37.0) * sc * 0.9]; };
+            var drawK = eio((lt - 17.2) / 1.3);
+            g.beginPath();
+            PT.forEach(function (q, i) { var pp = P(q[0], q[1]); if (i) g.lineTo(pp[0], pp[1]); else g.moveTo(pp[0], pp[1]); });
+            g.closePath();
+            g.fillStyle = 'rgba(255,106,0,' + (0.1 * drawK) + ')'; g.fill();
+            g.setLineDash([2000]); g.lineDashOffset = 2000 * (1 - drawK);
+            g.strokeStyle = 'rgba(245,239,230,0.75)'; g.lineWidth = 2.5; g.stroke(); g.setLineDash([]);
+            var CIT = [['Braga', -8.42, 41.55], ['Porto', -8.61, 41.15], ['Coimbra', -8.43, 40.2], ['Batalha', -8.82, 39.66, 1], ['Lisboa', -9.14, 38.72], ['Évora', -7.91, 38.57], ['Faro', -7.93, 37.02]];
+            var hq = P(-8.82, 39.66);
+            CIT.forEach(function (c0, i) {
+                var kk = eb((lt - 18.0 - i * 0.22) / 0.55); if (kk <= 0) return;
+                var pp = P(c0[1], c0[2]);
+                if (!c0[3]) {
+                    g.globalAlpha = a * 0.6 * cl(kk); g.setLineDash([5, 7]); g.lineDashOffset = -lt * 24; g.strokeStyle = ORANGE; g.lineWidth = 1.6;
+                    g.beginPath(); g.moveTo(hq[0], hq[1]); g.lineTo(pp[0], pp[1]); g.stroke(); g.setLineDash([]);
+                }
+                var big = !!c0[3], r = big ? 13 : 8, py = pp[1] - (1 - kk) * 40;
+                if (big) { var pulse = (lt * 0.8) % 1; g.globalAlpha = a * (1 - pulse) * 0.7; g.strokeStyle = ORANGE; g.lineWidth = 2; g.beginPath(); g.arc(pp[0], pp[1], 8 + pulse * 30, 0, 6.283); g.stroke(); }
+                g.globalAlpha = a * cl(kk); g.fillStyle = big ? ORANGE : CREAM;
+                g.beginPath(); g.arc(pp[0], py - r * 1.6, r, Math.PI * 0.8, Math.PI * 2.2); g.lineTo(pp[0], py); g.closePath(); g.fill();
+                g.fillStyle = '#1c1713'; g.beginPath(); g.arc(pp[0], py - r * 1.6, r * 0.4, 0, 6.283); g.fill();
+                g.textAlign = 'left'; g.fillStyle = big ? ORANGE : CREAM; g.font = big ? sans(17, 700) : sans(15, 500);
+                g.fillText(big ? c0[0] + ' · sede' : c0[0], pp[0] + r + 6, py - r * 1.4);
+                g.textAlign = 'center';
             });
-            var k4 = eo((lt - 19.2) / 0.7);
-            g.globalAlpha = a * k4; g.fillStyle = CREAM; g.font = serif(46); g.fillText('Perto de si, do orçamento à entrega', W / 2, 96 + (1 - k4) * 16);
-            g.fillStyle = MUTED; g.font = sans(20, 500); g.fillText('Resposta em até 24 horas', W / 2, 470);
+            var k4 = eo((lt - 18.6) / 0.7);
+            g.globalAlpha = a * k4; g.textAlign = 'left';
+            g.fillStyle = ORANGE; g.font = sans(18, 600); g.fillText('ONDE TRABALHAMOS', 560, 200 + (1 - k4) * 16);
+            g.fillStyle = CREAM; g.font = serif(56); g.fillText('Em todo o país', 560, 255 + (1 - k4) * 16);
+            g.font = serif(30); g.fillStyle = MUTED; g.fillText('do Minho ao Algarve', 560, 300 + (1 - k4) * 16);
+            var k5b = eo((lt - 19.4) / 0.7); g.globalAlpha = a * k5b;
+            g.fillStyle = CREAM; g.font = sans(19, 500); g.fillText('Sede na Batalha · resposta em até 24 horas', 560, 360);
+            g.textAlign = 'center';
         }
 
         /* 5 · cartão final com contactos (22.6–30 s) */
@@ -1349,7 +1363,7 @@
             rr(W / 2 - 270 - pulse2 * 20, 272 - pulse2 * 12, 540 + pulse2 * 40, 116 + pulse2 * 24, 58); g.stroke();
             var k8 = eo((lt - 24.4) / 0.6);
             g.globalAlpha = a * k8; g.fillStyle = CREAM; g.font = sans(24, 500); g.fillText(email, W / 2, 430);
-            g.fillStyle = MUTED; g.font = sans(18, 500); g.fillText('Batalha · Leiria · Porto de Mós', W / 2, 468);
+            g.fillStyle = MUTED; g.font = sans(18, 500); g.fillText('Sede na Batalha · Obras em todo o país', W / 2, 468);
         }
 
         /* transição: passagem de rolo laranja entre cenas */
