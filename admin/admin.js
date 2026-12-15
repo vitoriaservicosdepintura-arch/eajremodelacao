@@ -79,13 +79,13 @@
     function showLogin(msg) {
         $('#app').hidden = true; $('#login').hidden = false;
         $('#login-err').textContent = msg || '';
-        setTimeout(function () { $('#login-pw').focus(); }, 50);
+        setTimeout(function () { ($('#login-email').value ? $('#login-pw') : $('#login-email')).focus(); }, 50);
     }
     $('#login-form').addEventListener('submit', function (e) {
         e.preventDefault();
         var btn = $('#login-form button'); btn.disabled = true;
         $('#login-err').textContent = '';
-        api('login', { method: 'POST', body: { password: $('#login-pw').value } }).then(function (r) {
+        api('login', { method: 'POST', body: { email: $('#login-email').value, password: $('#login-pw').value } }).then(function (r) {
             S.token = r.token;
             try { localStorage.setItem('eaj-admin-token', r.token); } catch (e) {}
             $('#login-pw').value = '';

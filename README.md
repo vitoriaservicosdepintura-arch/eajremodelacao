@@ -12,13 +12,13 @@ Site estático (HTML, CSS, JavaScript) com painel de administração em `/admin`
 ## Pôr a funcionar na Vercel
 1. Importar este repositório na Vercel (Add New → Project). Não precisa de build.
 2. Storage → Create → **Blob** → escolher acesso **Private** → ligar a este projeto.
-3. Settings → Environment Variables → `ADMIN_PASSWORD` = a senha do painel.
+3. Settings → Environment Variables → `ADMIN_EMAIL` = o email de entrada e `ADMIN_PASSWORD` = a senha do painel (tipo Sensitive).
 4. Deployments → Redeploy.
 5. Abrir `https://<o-seu-site>/admin` e entrar com a senha.
 
 ## Testar no computador
 ```
 npm install
-ADMIN_PASSWORD=teste npm run dev
+ADMIN_EMAIL=eu@exemplo.pt ADMIN_PASSWORD=teste npm run dev
 ```
 Abre em http://localhost:3000 (dados guardados na pasta `.data/`).
