@@ -693,3 +693,8 @@ html[data-tone="preto"] .nav .logo-claro, .footer .logo-claro { display: block; 
 html[data-tone="laranja"] .nav .brand { background: #fff; border-radius: 10px; padding: 4px 8px; }
 .footer .brand-logo { height: 96px; }
 @media (max-width: 640px) { .brand-logo { height: 42px; } .footer .brand-logo { height: 80px; } }
+
+/* conteúdo editável no painel */
+.hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+.svc-icon.is-custom { background-size: contain; background-position: center; animation: none !important; }
+.form button[disabled] { opacity: .6; cursor: progress; }

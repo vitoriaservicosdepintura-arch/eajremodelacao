@@ -150,7 +150,7 @@
     var icons = $$('.svc-icon');
     icons.forEach(function (el) {
         var name = el.getAttribute('data-icon');
-        el.style.backgroundImage = 'url("assets/icons/' + name + '.webp")';
+        if (!el.classList.contains('is-custom')) el.style.backgroundImage = 'url("assets/icons/' + name + '.webp")';
     });
     function play(el) {
         if (reduce) return;
@@ -250,14 +250,16 @@
     var TONES = { branco: '#ffffff', laranja: '#f5a66a', preto: '#0a0a0a', cinza: '#c5c8cd' };
     var painting = false;
     function currentTone() { return document.documentElement.getAttribute('data-tone') || 'branco'; }
-    function setTone(t) {
+    function toneColor(t) { return (window.__eajToneColors && window.__eajToneColors[t]) || TONES[t]; }
+    function setTone(t, noSave) {
         if (t === 'branco') document.documentElement.removeAttribute('data-tone');
         else document.documentElement.setAttribute('data-tone', t);
         swatches.forEach(function (s) { s.classList.toggle('is-on', s.getAttribute('data-tone') === t); });
-        try { localStorage.setItem('eaj-tone', t); } catch (e) {}
+        if (!noSave) { try { localStorage.setItem('eaj-tone', t); } catch (e) {} }
         var meta = document.querySelector('meta[name="theme-color"]');
-        if (meta) meta.setAttribute('content', TONES[t]);
+        if (meta) meta.setAttribute('content', toneColor(t));
     }
+    window.EAJSetTone = function (t, noSave) { if (TONES[t]) setTone(t, noSave); };
     function shade(hex, amt) {
         var n = parseInt(hex.slice(1), 16), r = n >> 16, g = (n >> 8) & 255, b = n & 255;
         var f = function (c) { return Math.max(0, Math.min(255, Math.round(amt < 0 ? c * (1 + amt) : c + (255 - c) * amt))); };
@@ -297,7 +299,7 @@
         toneBtn.setAttribute('aria-expanded', 'false');
         if (reduce) { setTone(t); return; }
         painting = true;
-        var color = TONES[t];
+        var color = toneColor(t);
         var W = window.innerWidth, H = window.innerHeight;
         var layer = document.createElement('div');
         layer.className = 'paint-layer';
@@ -419,17 +421,37 @@
         if (sel && v) sel.value = v;
     });
 
-    /* ── formulário: abre o email com o pedido preenchido ── */
+    /* ── formulário: envia o pedido para o painel (/api/leads); sem servidor, abre o email ── */
     var form = $('#form');
+    var formBtn = form.querySelector('button[type="submit"]');
+    var formOk = $('#form-ok');
+    function mailtoFallback(d) {
+        var to = (window.EAJCMS && window.EAJCMS.contacts().email) || 'geral@eajremodelacoes.com';
+        var body = 'Nome: ' + d.nome + '\nTelefone: ' + d.telefone + '\nEmail: ' + (d.email || '-') + '\nTipo de obra: ' + d.servico + '\n\n' + d.mensagem;
+        window.location.href = 'mailto:' + to + '?subject=' + encodeURIComponent('Pedido de orçamento — ' + d.servico) + '&body=' + encodeURIComponent(body);
+        formOk.lastChild.nodeValue = 'O seu email abriu com o pedido preenchido. Só falta carregar em enviar.';
+        formOk.classList.add('is-on');
+    }
     form.addEventListener('submit', function (e) {
         e.preventDefault();
-        var nome = form.nome.value.trim(), tel = form.telefone.value.trim();
-        if (!nome) { form.nome.focus(); return; }
-        if (!tel) { form.telefone.focus(); return; }
-        var serv = form.servico.value || 'Por definir';
-        var body = 'Nome: ' + nome + '\nTelefone: ' + tel + '\nEmail: ' + (form.email.value.trim() || '-') + '\nTipo de obra: ' + serv + '\n\n' + form.mensagem.value.trim();
-        var href = 'mailto:geral@eajremodelacoes.com?subject=' + encodeURIComponent('Pedido de orçamento — ' + serv) + '&body=' + encodeURIComponent(body);
-        window.location.href = href;
-        $('#form-ok').classList.add('is-on');
+        var d = {
+            nome: form.nome.value.trim(), telefone: form.telefone.value.trim(), email: form.email.value.trim(),
+            servico: form.servico.value || 'Por definir', mensagem: form.mensagem.value.trim(),
+            website: form.website ? form.website.value : '', pagina: location.href
+        };
+        if (!d.nome) { form.nome.focus(); return; }
+        if (!d.telefone) { form.telefone.focus(); return; }
+        if (location.protocol === 'file:') { mailtoFallback(d); return; }
+        formBtn.disabled = true;
+        formOk.classList.remove('is-on', 'is-err');
+        fetch('/api/leads', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(d) })
+            .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+            .then(function () {
+                form.reset();
+                formOk.lastChild.nodeValue = 'Recebemos o seu pedido, ' + d.nome.split(' ')[0] + '. Vamos responder em até 24 horas.';
+                formOk.classList.add('is-on');
+            })
+            .catch(function () { mailtoFallback(d); })
+            .then(function () { formBtn.disabled = false; });
     });
 })();

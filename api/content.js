@@ -1,0 +1,70 @@
+'use strict';
+/* Conteúdo editável do site: GET público, PUT só para o painel. */
+const { send, readJSONBody, handle } = require('./_lib/http');
+const store = require('./_lib/store');
+const auth = require('./_lib/auth');
+const FILE = 'cms/content.json';
+
+const str = (v, max) => (typeof v === 'string' ? v.slice(0, max) : undefined);
+function cleanMap(m, max) {
+    const out = {};
+    if (m && typeof m === 'object') Object.keys(m).slice(0, 2000).forEach(k => {
+        if (/^[a-z0-9.\-]{1,80}$/i.test(k)) { const v = str(m[k], max); if (v !== undefined && v !== '') out[k] = v; }
+    });
+    return out;
+}
+const COLOR = /^#[0-9a-f]{3,8}$/i;
+function clean(c) {
+    c = c || {};
+    const tones = {};
+    const t = (c.theme && c.theme.tones) || {};
+    ['branco', 'laranja', 'preto', 'cinza'].forEach(k => {
+        const x = t[k] || {}, o = {};
+        ['bg', 'text', 'accent'].forEach(f => { if (COLOR.test(x[f] || '')) o[f] = x[f]; });
+        if (Object.keys(o).length) tones[k] = o;
+    });
+    const fonts = {};
+    ['sans', 'serif'].forEach(s => {
+        const f = (c.fonts || {})[s];
+        if (f && ['default', 'google', 'upload'].includes(f.source)) fonts[s] = { source: f.source, name: str(f.name, 60) || '', url: str(f.url, 300) || '' };
+    });
+    const rooms = {};
+    ['cozinha', 'banho', 'sala', 'quarto'].forEach(k => {
+        const r = (c.rooms || {})[k];
+        if (!r) return;
+        const o = {};
+        if (str(r.t, 120)) o.t = str(r.t, 120);
+        if (str(r.d, 600)) o.d = str(r.d, 600);
+        if (Array.isArray(r.w)) o.w = r.w.map(w => str(w, 60)).filter(Boolean).slice(0, 8);
+        if (Object.keys(o).length) rooms[k] = o;
+    });
+    const contacts = cleanMap(c.contacts, 200);
+    ['instagram', 'facebook'].forEach(k => { if (contacts[k] && !/^https:\/\//.test(contacts[k])) delete contacts[k]; });
+    const images = cleanMap(c.images, 400);
+    Object.keys(images).forEach(k => { if (!/^(\/api\/file\?p=|https:\/\/|assets\/|images\/)/.test(images[k])) delete images[k]; });
+    return {
+        version: 1,
+        updatedAt: new Date().toISOString(),
+        texts: cleanMap(c.texts, 2000),
+        images, contacts, rooms, fonts,
+        seo: { title: str((c.seo || {}).title, 120) || '', description: str((c.seo || {}).description, 320) || '' },
+        theme: { defaultTone: ['branco', 'laranja', 'preto', 'cinza'].includes((c.theme || {}).defaultTone) ? c.theme.defaultTone : '', tones }
+    };
+}
+
+module.exports = handle(async (req, res) => {
+    if (req.method === 'GET') {
+        const c = await store.readJSON(FILE, {});
+        return send(res, 200, c, { 'Cache-Control': 'public, max-age=0, s-maxage=5, stale-while-revalidate=30' });
+    }
+    if (req.method === 'PUT') {
+        if (!auth.isAdmin(req)) return send(res, 401, { error: 'Sessão expirada. Entre de novo.' });
+        const body = await readJSONBody(req, 1.5e6);
+        const prev = await store.readJSON(FILE, null);
+        if (prev) await store.writeJSON('cms/history/' + Date.now() + '.json', prev);
+        const c = clean(body);
+        await store.writeJSON(FILE, c);
+        return send(res, 200, c);
+    }
+    send(res, 405, { error: 'Método não permitido' });
+});

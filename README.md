@@ -1,11 +1,24 @@
-# EAJ Remodelações — site
+# EAJ Remodelações — site e painel
 
-Site estático (HTML, CSS e JavaScript) da EAJ Remodelações, Batalha · Leiria · Porto de Mós.
+Site estático (HTML, CSS, JavaScript) com painel de administração em `/admin`, funções da Vercel em `api/` e armazenamento no Vercel Blob.
 
-- `index.html` — página
-- `assets/css/site.css` — estilos e temas de cor
-- `assets/js/house.js` — casa 3D (Three.js)
-- `assets/js/site.js` — menu, animações, cores, formulário
-- `images/` — fotografias dos projetos (ver `images/LEIA-ME.txt`)
+## Estrutura
+- `index.html`, `assets/` — o site (casa 3D em `assets/js/house.js`)
+- `assets/js/cms.js` — aplica no site o conteúdo publicado no painel
+- `admin/` — painel: pedidos de orçamento, textos, imagens, cores e fontes, contactos e Google, casa 3D
+- `api/` — `login`, `content`, `upload`, `file`, `leads` (Node, sem framework)
+- `images/` — fotografias originais (ver `images/LEIA-ME.txt`); também se podem trocar no painel
 
-Não precisa de build: a Vercel serve os ficheiros tal como estão.
+## Pôr a funcionar na Vercel
+1. Importar este repositório na Vercel (Add New → Project). Não precisa de build.
+2. Storage → Create → **Blob** → escolher acesso **Private** → ligar a este projeto.
+3. Settings → Environment Variables → `ADMIN_PASSWORD` = a senha do painel.
+4. Deployments → Redeploy.
+5. Abrir `https://<o-seu-site>/admin` e entrar com a senha.
+
+## Testar no computador
+```
+npm install
+ADMIN_PASSWORD=teste npm run dev
+```
+Abre em http://localhost:3000 (dados guardados na pasta `.data/`).

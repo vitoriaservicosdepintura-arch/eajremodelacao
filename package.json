@@ -1,0 +1,14 @@
+{
+  "name": "eaj-remodelacoes-site",
+  "private": true,
+  "description": "Site da EAJ Remodelações com painel /admin (funções Vercel + Vercel Blob)",
+  "scripts": {
+    "dev": "node tools/dev-server.js"
+  },
+  "dependencies": {
+    "@vercel/blob": "^2.9.0"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

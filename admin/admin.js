@@ -1,0 +1,899 @@
+/* EAJ Remodelações · painel do site
+   Conteúdo (textos, imagens, contactos, cores, fontes, casa 3D) + gestor de pedidos de orçamento. */
+(function () {
+    'use strict';
+
+    /* ───────────────────────── utilidades ───────────────────────── */
+    var $ = function (s, r) { return (r || document).querySelector(s); };
+    var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+    function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+    function ico(id) { return '<svg class="ico"><use href="#i-' + id + '" /></svg>'; }
+    function debounce(fn, ms) { var t; return function () { var a = arguments, s = this; clearTimeout(t); t = setTimeout(function () { fn.apply(s, a); }, ms); }; }
+    function clone(o) { return JSON.parse(JSON.stringify(o || {})); }
+    var MONTHS = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+    var WEEKDAYS = ['domingo', 'segunda-feira', 'terça-feira', 'quarta-feira', 'quinta-feira', 'sexta-feira', 'sábado'];
+    function fmtDate(iso) {
+        var d = new Date(iso);
+        return d.getDate() + ' ' + MONTHS[d.getMonth()] + ' ' + d.getFullYear() + ', ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+    }
+    function ago(iso) {
+        var s = (Date.now() - new Date(iso).getTime()) / 1000;
+        if (s < 60) return 'agora';
+        if (s < 3600) return 'há ' + Math.floor(s / 60) + ' min';
+        if (s < 86400) return 'há ' + Math.floor(s / 3600) + ' h';
+        if (s < 86400 * 7) { var d = Math.floor(s / 86400); return d === 1 ? 'ontem' : 'há ' + d + ' dias'; }
+        var x = new Date(iso); return x.getDate() + ' ' + MONTHS[x.getMonth()];
+    }
+
+    /* ───────────────────────── estado ───────────────────────── */
+    var S = {
+        token: null,
+        published: {}, draft: {},
+        fields: null, roomDefaults: {},
+        leads: [], leadFilter: 'todos', leadQuery: '', openId: null,
+        section: 'topo', view: 'painel', tone: 'formal',
+        seen: null, firstLoad: true
+    };
+    try { S.token = localStorage.getItem('eaj-admin-token'); } catch (e) {}
+
+    function api(path, opts) {
+        opts = opts || {};
+        var headers = { 'Content-Type': 'application/json' };
+        if (S.token) headers.Authorization = 'Bearer ' + S.token;
+        return fetch('/api/' + path, { method: opts.method || 'GET', headers: headers, body: opts.body ? JSON.stringify(opts.body) : undefined, cache: 'no-store' })
+            .then(function (r) {
+                return r.json().catch(function () { return {}; }).then(function (j) {
+                    if (r.status === 401 && path !== 'login') { logout(true); }
+                    if (!r.ok) { var e = new Error(j.error || ('Erro ' + r.status)); e.status = r.status; throw e; }
+                    return j;
+                });
+            });
+    }
+
+    /* ───────────────────────── avisos ───────────────────────── */
+    function toast(title, text, opts) {
+        opts = opts || {};
+        var el = document.createElement('div');
+        el.className = 'toast' + (opts.lead ? ' is-lead' : '') + (opts.err ? ' is-err' : '');
+        el.innerHTML = '<span class="t-ico">' + ico(opts.icon || (opts.err ? 'x' : 'check')) + '</span><div><b>' + esc(title) + '</b>' + (text ? '<span>' + esc(text) + '</span>' : '') + '</div>';
+        if (opts.onClick) el.addEventListener('click', function () { opts.onClick(); close(); });
+        $('#toasts').appendChild(el);
+        function close() { el.classList.add('out'); setTimeout(function () { el.remove(); }, 260); }
+        setTimeout(close, opts.lead ? 9000 : 3800);
+    }
+    function ding() {
+        try {
+            var AC = window.AudioContext || window.webkitAudioContext, ac = new AC();
+            [880, 1320].forEach(function (f, i) {
+                var o = ac.createOscillator(), g = ac.createGain();
+                o.type = 'sine'; o.frequency.value = f;
+                g.gain.setValueAtTime(0.0001, ac.currentTime + i * 0.14);
+                g.gain.exponentialRampToValueAtTime(0.18, ac.currentTime + i * 0.14 + 0.02);
+                g.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + i * 0.14 + 0.5);
+                o.connect(g).connect(ac.destination); o.start(ac.currentTime + i * 0.14); o.stop(ac.currentTime + i * 0.14 + 0.55);
+            });
+        } catch (e) {}
+    }
+
+    /* ───────────────────────── entrada ───────────────────────── */
+    function showLogin(msg) {
+        $('#app').hidden = true; $('#login').hidden = false;
+        $('#login-err').textContent = msg || '';
+        setTimeout(function () { $('#login-pw').focus(); }, 50);
+    }
+    $('#login-form').addEventListener('submit', function (e) {
+        e.preventDefault();
+        var btn = $('#login-form button'); btn.disabled = true;
+        $('#login-err').textContent = '';
+        api('login', { method: 'POST', body: { password: $('#login-pw').value } }).then(function (r) {
+            S.token = r.token;
+            try { localStorage.setItem('eaj-admin-token', r.token); } catch (e) {}
+            $('#login-pw').value = '';
+            start();
+        }).catch(function (err) {
+            $('#login-err').textContent = err.status === 404 ? 'O painel só funciona com o site publicado na Vercel (ou com o servidor local de testes).' : err.message;
+        }).then(function () { btn.disabled = false; });
+    });
+    function logout(expired) {
+        S.token = null;
+        try { localStorage.removeItem('eaj-admin-token'); } catch (e) {}
+        clearInterval(S.poll);
+        showLogin(expired ? 'A sessão terminou. Entre de novo.' : '');
+    }
+    $('#logout').addEventListener('click', function () {
+        if (isDirty() && !confirm('Tem alterações por publicar. Sair na mesma?')) return;
+        logout(false);
+    });
+
+    /* ───────────────────────── arranque ───────────────────────── */
+    function boot() {
+        if (!S.token) return showLogin();
+        api('login').then(function (r) { if (r.ok) start(); else showLogin(); }).catch(function () { showLogin(); });
+    }
+    function start() {
+        $('#login').hidden = true; $('#app').hidden = false;
+        try { S.seen = JSON.parse(localStorage.getItem('eaj-admin-seen') || 'null'); } catch (e) {}
+        Promise.all([
+            api('content').catch(function () { return {}; }),
+            fetch('../index.html', { cache: 'no-store' }).then(function (r) { return r.text(); }),
+            fetch('../assets/js/house.js', { cache: 'no-store' }).then(function (r) { return r.text(); }).catch(function () { return ''; })
+        ]).then(function (res) {
+            S.published = normalize(res[0]);
+            S.draft = clone(S.published);
+            S.fields = extract(new DOMParser().parseFromString(res[1], 'text/html'));
+            S.roomDefaults = parseRooms(res[2]);
+            renderAll();
+            route();
+        });
+        loadLeads();
+        clearInterval(S.poll);
+        S.poll = setInterval(loadLeads, 25000);
+    }
+    function normalize(c) {
+        c = clone(c);
+        ['texts', 'images', 'contacts', 'rooms', 'fonts'].forEach(function (k) { if (!c[k] || typeof c[k] !== 'object') c[k] = {}; });
+        c.seo = c.seo || { title: '', description: '' };
+        c.theme = c.theme || {}; c.theme.tones = c.theme.tones || {}; c.theme.defaultTone = c.theme.defaultTone || '';
+        delete c.updatedAt; delete c.version;
+        return c;
+    }
+
+    /* ───────────────────────── campos do site (lidos do index.html) ───────────────────────── */
+    var SECTIONS = [
+        ['menu', 'Menu', '#nav'], ['topo', 'Topo', '#topo'], ['sobre', 'Sobre nós', '#sobre'], ['servicos', 'Serviços', '#servicos'],
+        ['antes-depois', 'Antes e depois', '#antes-depois'], ['em-andamento', 'Em andamento', '#em-andamento'], ['concluidos', 'Concluídos', '#concluidos'],
+        ['clientes', 'Clientes', '#clientes'], ['contacto', 'Contacto', '#contacto'], ['rodape', 'Rodapé', '.footer']
+    ];
+    var SEC_NAME = {}; SECTIONS.forEach(function (s) { SEC_NAME[s[0]] = s[1]; });
+    var TAG_LABEL = { h1: 'Título principal', h2: 'Título da secção', h3: 'Título', h4: 'Título', p: 'Texto', li: 'Item da lista', a: 'Ligação ou botão', button: 'Botão', span: 'Texto curto', small: 'Legenda', b: 'Destaque', strong: 'Destaque', blockquote: 'Testemunho', label: 'Nome do campo', option: 'Opção da lista' };
+    var CARD_SEL = '.house-pins, .house-ctrl, article, figure, .fact, .step, .founder, .area, .channel, .footer-col, .field, .sec-head, .hero-copy, .nav-links, .nav-end, .hero-foot, .hero-hint, form, .filters';
+    var CARD_NAME = { svc: 'Serviço', job: 'Obra em andamento', done: 'Projeto concluído', quote: 'Testemunho', ba: 'Antes e depois', value: 'Valor', step: 'Passo', fact: 'Número', founder: 'Fundador', channel: 'Contacto', 'footer-col': 'Coluna', field: 'Campo do formulário', 'sec-head': 'Cabeçalho da secção', 'hero-copy': 'Texto do topo', 'nav-links': 'Ligações do menu', 'nav-end': 'Botões do menu', 'hero-foot': 'Números do topo', area: 'Zona de trabalho', 'house-pins': 'Etiquetas da casa 3D', 'house-ctrl': 'Ajuda da casa 3D' };
+
+    function ownText(el) {
+        return Array.prototype.filter.call(el.childNodes, function (n) { return n.nodeType === 3 && n.nodeValue.trim(); }).map(function (n) { return n.nodeValue.trim(); }).join(' ');
+    }
+    function extract(doc) {
+        var out = { texts: [], images: [], seo: {} };
+        var groups = new Map(), gi = 0;
+        function groupFor(el) {
+            var card = el.closest(CARD_SEL);
+            if (!card) return { id: 'geral', title: 'Geral' };
+            if (!groups.has(card)) {
+                gi++;
+                var cls = (card.className || '').split(/\s+/).filter(function (c) { return CARD_NAME[c]; })[0];
+                var head = card.querySelector('h3[data-cms], h4[data-cms], b[data-cms], blockquote[data-cms]');
+                var name = cls ? CARD_NAME[cls] : (card.tagName === 'FORM' ? 'Formulário' : 'Bloco');
+                var t = head ? ownText(head) : '';
+                if (t.length > 42) t = t.slice(0, 40) + '…';
+                groups.set(card, { id: 'g' + gi, title: name + (t && t !== name ? ' · ' + t : '') });
+            }
+            return groups.get(card);
+        }
+        $$('[data-cms]', doc).forEach(function (el) {
+            var key = el.getAttribute('data-cms'), sec = key.split('.')[0], g = groupFor(el);
+            out.texts.push({ key: key, sec: sec, tag: el.tagName.toLowerCase(), label: TAG_LABEL[el.tagName.toLowerCase()] || 'Texto', def: ownText(el), group: g.id, groupTitle: g.title });
+        });
+        $$('[data-cms-img]', doc).forEach(function (el) {
+            var key = el.getAttribute('data-cms-img'), sec = key.split('.')[0], g = groupFor(el);
+            var cls = el.className || '';
+            var label = /logo-claro/.test(cls) ? 'Logótipo (versão clara, para fundos escuros)' : /logo/.test(cls) ? 'Logótipo' : (el.getAttribute('alt') || 'Imagem');
+            out.images.push({ key: key, sec: sec, label: label, group: g.title, def: el.getAttribute('src'), kind: 'img' });
+        });
+        $$('[data-cms-icon]', doc).forEach(function (el) {
+            var key = el.getAttribute('data-cms-icon'), g = groupFor(el);
+            out.images.push({ key: key, sec: key.split('.')[0], label: 'Ícone · ' + (el.getAttribute('aria-label') || ''), group: g.title, def: 'assets/icons/' + el.getAttribute('data-icon') + '.webp', kind: 'icon' });
+        });
+        out.seo.title = (doc.querySelector('title') || {}).textContent || '';
+        var md = doc.querySelector('meta[name="description"]'); out.seo.description = md ? md.getAttribute('content') : '';
+        return out;
+    }
+    function parseRooms(js) {
+        var m = js.match(/var info = (\{[\s\S]*?\n\s{4}\});/);
+        if (!m) return {};
+        try { return new Function('return ' + m[1])(); } catch (e) { return {}; }
+    }
+
+    /* ───────────────────────── rascunho e publicação ───────────────────────── */
+    function stripEmpty(o) {
+        if (Array.isArray(o)) return o.length ? o : undefined;
+        if (o && typeof o === 'object') {
+            var r = {}; Object.keys(o).sort().forEach(function (k) { var v = stripEmpty(o[k]); if (v !== undefined && v !== '') r[k] = v; });
+            return Object.keys(r).length ? r : undefined;
+        }
+        return o;
+    }
+    function isDirty() { return JSON.stringify(stripEmpty(S.draft) || {}) !== JSON.stringify(stripEmpty(S.published) || {}); }
+    function changed() {
+        var d = isDirty();
+        $('#publish').hidden = !d;
+        sendPreview();
+        markSecTabs();
+    }
+    $('#save').addEventListener('click', function () {
+        var b = $('#save'); b.disabled = true; $('#publish-state').textContent = 'A publicar…';
+        api('content', { method: 'PUT', body: S.draft }).then(function (c) {
+            S.published = normalize(c); S.draft = clone(S.published);
+            S.lastPublished = c.updatedAt;
+            toast('Alterações publicadas', 'O site já mostra a nova versão.');
+            renderAll(); changed();
+        }).catch(function (err) { toast('Não foi possível publicar', err.message, { err: true }); })
+            .then(function () { b.disabled = false; $('#publish-state').textContent = 'Alterações por publicar'; });
+    });
+    $('#discard').addEventListener('click', function () {
+        if (!confirm('Descartar todas as alterações que ainda não publicou?')) return;
+        S.draft = clone(S.published); renderAll(); changed();
+    });
+    window.addEventListener('beforeunload', function (e) { if (S.fields && isDirty()) { e.preventDefault(); e.returnValue = ''; } });
+
+    /* ───────────────────────── pré-visualização ───────────────────────── */
+    var pv = document.createElement('div');
+    pv.innerHTML = '<div class="pv-bar"><b>' + ico('eye') + 'Pré-visualização</b><span class="hint">mostra o rascunho, antes de publicar</span>' +
+        '<div class="seg"><button type="button" class="is-on" data-dev="desktop" aria-label="Computador">' + ico('monitor') + '</button><button type="button" data-dev="mobile" aria-label="Telemóvel">' + ico('mobile') + '</button></div></div>' +
+        '<div class="pv-frame"><iframe title="Pré-visualização do site" src="about:blank"></iframe></div>';
+    var pvFrame = $('iframe', pv), pvReady = false, pvScroll = null;
+    $$('[data-dev]', pv).forEach(function (b) {
+        b.addEventListener('click', function () {
+            $$('[data-dev]', pv).forEach(function (x) { x.classList.toggle('is-on', x === b); });
+            $('.pv-frame', pv).classList.toggle('is-mobile', b.getAttribute('data-dev') === 'mobile');
+        });
+    });
+    window.addEventListener('message', function (e) {
+        if (e.origin !== location.origin || !e.data) return;
+        if (e.data.type === 'eaj-cms-ready') { pvReady = true; sendPreview(true); }
+    });
+    var sendPreview = debounce(function () {
+        if (!pvReady || !pvFrame.contentWindow) return;
+        pvFrame.contentWindow.postMessage({ type: 'eaj-cms', content: S.draft, scrollTo: pvScroll }, location.origin);
+        pvScroll = null;
+    }, 180);
+    function mountPreview(view) {
+        var host = $('.view[data-view="' + view + '"] [data-preview]');
+        if (!host) return;
+        if (pv.parentNode !== host) host.appendChild(pv);
+        if (pvFrame.getAttribute('src') === 'about:blank') pvFrame.setAttribute('src', '../?preview=1');
+    }
+    function scrollPreview(sel) { pvScroll = sel; sendPreview(); }
+
+    /* ───────────────────────── navegação ───────────────────────── */
+    var VIEW_META = {
+        painel: ['Visão geral', 'Pedidos de orçamento e estado do site'],
+        pedidos: ['Pedidos', 'Mensagens enviadas pelo formulário do site'],
+        conteudo: ['Textos', 'Escolha uma secção e altere os textos. Veja o resultado à direita.'],
+        imagens: ['Imagens', 'Logótipo, fotografias e ícones de cada secção'],
+        aparencia: ['Cores e fontes', 'As quatro cores do site e as letras dos títulos e do texto'],
+        contactos: ['Contactos e Google', 'Telefone, email, morada, redes sociais e como o site aparece no Google'],
+        casa: ['Casa 3D', 'Textos das divisões da casa animada']
+    };
+    function route() {
+        var h = (location.hash || '#painel').slice(1);
+        var m = h.match(/^pedido\/(.+)$/);
+        if (m) { show('pedidos'); openLead(m[1]); return; }
+        show(VIEW_META[h] ? h : 'painel');
+    }
+    function show(view) {
+        S.view = view;
+        $$('.view').forEach(function (v) { v.hidden = v.getAttribute('data-view') !== view; });
+        $$('.side-nav a').forEach(function (a) { a.classList.toggle('is-on', a.getAttribute('data-view') === view); });
+        $('#view-title').textContent = VIEW_META[view][0];
+        $('#view-sub').textContent = VIEW_META[view][1];
+        if (['conteudo', 'imagens', 'aparencia'].indexOf(view) >= 0) mountPreview(view);
+        $('#side').classList.remove('is-open');
+        if (view === 'conteudo') { var s = SECTIONS.filter(function (x) { return x[0] === S.section; })[0]; if (s) scrollPreview(s[2]); }
+    }
+    window.addEventListener('hashchange', route);
+    $('#side-btn').addEventListener('click', function () { $('#side').classList.toggle('is-open'); });
+
+    function renderAll() {
+        if (!S.fields) return;
+        renderSecTabs(); renderTexts(); renderImages(); renderLook(); renderContacts(); renderRooms(); renderDash();
+    }
+
+    /* ───────────────────────── textos ───────────────────────── */
+    function secChanges(sec) {
+        var n = 0;
+        S.fields.texts.forEach(function (f) { if (f.sec === sec && S.draft.texts[f.key] !== undefined) n++; });
+        S.fields.images.forEach(function (f) { if (f.sec === sec && S.draft.images[f.key] !== undefined) n++; });
+        return n;
+    }
+    function renderSecTabs() {
+        $('#sec-tabs').innerHTML = SECTIONS.map(function (s) {
+            var n = S.fields.texts.filter(function (f) { return f.sec === s[0]; }).length;
+            if (!n) return '';
+            return '<button type="button" data-sec="' + s[0] + '" class="' + (s[0] === S.section ? 'is-on' : '') + (secChanges(s[0]) ? ' has-changes' : '') + '">' + esc(s[1]) + ' <small>' + n + '</small></button>';
+        }).join('');
+    }
+    function markSecTabs() { $$('#sec-tabs [data-sec]').forEach(function (b) { b.classList.toggle('has-changes', !!secChanges(b.getAttribute('data-sec'))); }); }
+    $('#sec-tabs').addEventListener('click', function (e) {
+        var b = e.target.closest('[data-sec]'); if (!b) return;
+        S.section = b.getAttribute('data-sec');
+        $$('#sec-tabs [data-sec]').forEach(function (x) { x.classList.toggle('is-on', x === b); });
+        renderTexts();
+        var s = SECTIONS.filter(function (x) { return x[0] === S.section; })[0];
+        scrollPreview(s[2]);
+    });
+    function renderTexts() {
+        var fields = S.fields.texts.filter(function (f) { return f.sec === S.section; });
+        var groups = [], byId = {};
+        fields.forEach(function (f) {
+            if (!byId[f.group]) { byId[f.group] = { title: f.groupTitle, items: [] }; groups.push(byId[f.group]); }
+            byId[f.group].items.push(f);
+        });
+        $('#text-fields').innerHTML = groups.map(function (g, gi) {
+            var count = {};
+            return '<details class="group"' + (gi < 4 ? ' open' : '') + '><summary>' + esc(g.title) + ' <small>' + g.items.length + (g.items.length === 1 ? ' texto' : ' textos') + '</small></summary><div class="group-body">' +
+                g.items.map(function (f) {
+                    count[f.label] = (count[f.label] || 0) + 1;
+                    var v = S.draft.texts[f.key], val = v !== undefined ? v : f.def, long = f.def.length > 70 || f.tag === 'blockquote';
+                    var input = long
+                        ? '<textarea class="inp" data-key="' + f.key + '" rows="' + Math.min(6, Math.max(2, Math.ceil(f.def.length / 60))) + '">' + esc(val) + '</textarea>'
+                        : '<input class="inp" data-key="' + f.key + '" value="' + esc(val) + '" />';
+                    return '<div class="tf' + (v !== undefined ? ' is-changed' : '') + '"><div class="tf-top">' + esc(f.label) + (g.items.filter(function (x) { return x.label === f.label; }).length > 1 ? ' ' + count[f.label] : '') +
+                        '<button type="button" class="reset" data-reset="' + f.key + '">' + ico('reset') + 'Repor original</button></div>' + input + '</div>';
+                }).join('') + '</div></details>';
+        }).join('');
+    }
+    $('#text-fields').addEventListener('input', function (e) {
+        var k = e.target.getAttribute('data-key'); if (!k) return;
+        var f = S.fields.texts.filter(function (x) { return x.key === k; })[0];
+        var v = e.target.value;
+        if (!v.trim() || v === f.def) delete S.draft.texts[k]; else S.draft.texts[k] = v;
+        e.target.closest('.tf').classList.toggle('is-changed', S.draft.texts[k] !== undefined);
+        changed();
+    });
+    $('#text-fields').addEventListener('click', function (e) {
+        var b = e.target.closest('[data-reset]'); if (!b) return;
+        var k = b.getAttribute('data-reset'), f = S.fields.texts.filter(function (x) { return x.key === k; })[0];
+        delete S.draft.texts[k];
+        var inp = b.closest('.tf').querySelector('.inp'); inp.value = f.def;
+        b.closest('.tf').classList.remove('is-changed');
+        changed();
+    });
+
+    /* ───────────────────────── imagens ───────────────────────── */
+    function siteUrl(u) { return /^(\/|https?:)/.test(u) ? u : '../' + u; }
+    function renderImages() {
+        var bySec = {};
+        S.fields.images.forEach(function (f) { (bySec[f.sec] = bySec[f.sec] || []).push(f); });
+        $('#image-fields').innerHTML = SECTIONS.filter(function (s) { return bySec[s[0]]; }).map(function (s) {
+            return '<details class="group" open><summary>' + esc(s[1]) + ' <small>' + bySec[s[0]].length + (bySec[s[0]].length === 1 ? ' imagem' : ' imagens') + '</small></summary><div class="group-body"><div class="img-grid">' +
+                bySec[s[0]].map(imageCard).join('') + '</div></div></details>';
+        }).join('');
+    }
+    function imageCard(f) {
+        var v = S.draft.images[f.key], src = siteUrl(v || f.def);
+        var pic = f.kind === 'icon' && !v
+            ? '<div style="width:112px;height:112px;background:url(\'' + esc(src) + '\') 0 0/2400% 100% no-repeat"></div>'
+            : '<img src="' + esc(src) + '" alt="" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement(\'span\'),{className:\'miss\',textContent:\'Sem imagem. Carregue uma fotografia.\'}))" />';
+        return '<div class="imf' + (v ? ' is-changed' : '') + '" data-img="' + f.key + '"><div class="imf-pic">' + pic + '</div>' +
+            '<div class="imf-label">' + esc(f.label) + '<small>' + esc(f.group) + '</small></div>' +
+            '<div class="imf-btns"><label class="btn btn-soft btn-sm">' + ico('upload') + (v ? 'Trocar' : 'Carregar') + '<input type="file" accept="image/*" hidden /></label>' +
+            (v ? '<button type="button" class="btn btn-ghost btn-sm" data-img-reset>' + ico('reset') + 'Original</button>' : '') + '</div></div>';
+    }
+    function fileToBase64(blob) {
+        return new Promise(function (res, rej) { var r = new FileReader(); r.onload = function () { res(String(r.result).split(',')[1]); }; r.onerror = rej; r.readAsDataURL(blob); });
+    }
+    function shrinkImage(file, max) {
+        if (file.type === 'image/svg+xml' || file.type === 'image/gif') return Promise.resolve(file);
+        return new Promise(function (resolve) {
+            var img = new Image(), url = URL.createObjectURL(file);
+            img.onload = function () {
+                var k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+                var c = document.createElement('canvas'); c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+                c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+                URL.revokeObjectURL(url);
+                c.toBlob(function (b) {
+                    if (b && b.type === 'image/webp') return resolve(b);
+                    c.toBlob(function (j) { resolve(j || file); }, 'image/jpeg', 0.86);
+                }, 'image/webp', 0.86);
+            };
+            img.onerror = function () { URL.revokeObjectURL(url); resolve(file); };
+            img.src = url;
+        });
+    }
+    function upload(file, kind) {
+        var prep = kind === 'font' ? Promise.resolve(file) : shrinkImage(file, 1920);
+        return prep.then(function (blob) {
+            var type = blob.type;
+            if (kind === 'font') { var ext = (file.name.split('.').pop() || '').toLowerCase(); type = { woff2: 'font/woff2', woff: 'font/woff', ttf: 'font/ttf', otf: 'font/otf' }[ext] || ''; }
+            if (blob.size > 3.1e6) throw new Error('O ficheiro tem mais de 3 MB, mesmo depois de reduzido.');
+            return fileToBase64(blob).then(function (data) { return api('upload', { method: 'POST', body: { name: file.name, type: type, data: data } }); });
+        });
+    }
+    function handleImageFile(card, file) {
+        if (!file || !/^image\//.test(file.type)) { toast('Escolha uma imagem', 'JPG, PNG, WEBP ou SVG.', { err: true }); return; }
+        var key = card.getAttribute('data-img');
+        $('.imf-pic', card).classList.add('is-busy');
+        upload(file, 'image').then(function (r) {
+            S.draft.images[key] = r.url;
+            var f = S.fields.images.filter(function (x) { return x.key === key; })[0];
+            card.outerHTML = imageCard(f);
+            changed(); scrollPreview((SECTIONS.filter(function (s) { return s[0] === f.sec; })[0] || [])[2]);
+            toast('Imagem carregada', 'Carregue em Publicar para a pôr no site.');
+        }).catch(function (err) { $('.imf-pic', card).classList.remove('is-busy'); toast('Não foi possível carregar', err.message, { err: true }); });
+    }
+    $('#image-fields').addEventListener('change', function (e) {
+        if (e.target.type !== 'file') return;
+        handleImageFile(e.target.closest('[data-img]'), e.target.files[0]);
+    });
+    $('#image-fields').addEventListener('click', function (e) {
+        var b = e.target.closest('[data-img-reset]'); if (!b) return;
+        var card = b.closest('[data-img]'), key = card.getAttribute('data-img');
+        delete S.draft.images[key];
+        card.outerHTML = imageCard(S.fields.images.filter(function (x) { return x.key === key; })[0]);
+        changed();
+    });
+    ['dragover', 'dragleave', 'drop'].forEach(function (ev) {
+        $('#image-fields').addEventListener(ev, function (e) {
+            var card = e.target.closest && e.target.closest('[data-img]'); if (!card) return;
+            e.preventDefault();
+            card.classList.toggle('drop', ev === 'dragover');
+            if (ev === 'drop' && e.dataTransfer.files[0]) handleImageFile(card, e.dataTransfer.files[0]);
+        });
+    });
+
+    /* ───────────────────────── cores e fontes ───────────────────────── */
+    var TONE_DEF = {
+        branco: { name: 'Branco', bg: '#ffffff', text: '#111111', accent: '#ff6a00' },
+        laranja: { name: 'Laranja', bg: '#f5a66a', text: '#1e0f05', accent: '#1e0f05' },
+        preto: { name: 'Preto', bg: '#0a0a0a', text: '#f7f7f7', accent: '#ff6a00' },
+        cinza: { name: 'Cinza', bg: '#c5c8cd', text: '#0f1114', accent: '#ff6a00' }
+    };
+    var GOOGLE_SANS = ['Inter', 'Manrope', 'DM Sans', 'Plus Jakarta Sans', 'Outfit', 'Poppins', 'Montserrat', 'Work Sans', 'Nunito Sans', 'Raleway', 'Lato', 'Open Sans', 'Roboto', 'Source Sans 3', 'Figtree', 'Sora'];
+    var GOOGLE_SERIF = ['Playfair Display', 'DM Serif Display', 'Cormorant Garamond', 'Fraunces', 'Libre Baskerville', 'Lora', 'Merriweather', 'EB Garamond', 'Bodoni Moda', 'Spectral', 'Young Serif', 'Gloock'];
+    function lum(hex) {
+        var m = hex.replace('#', ''); if (m.length === 3) m = m.split('').map(function (c) { return c + c; }).join('');
+        var rgb = [0, 2, 4].map(function (i) { var v = parseInt(m.substr(i, 2), 16) / 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); });
+        return 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2];
+    }
+    function contrast(a, b) { try { var x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); } catch (e) { return 0; } }
+    function toneVal(k, f) { return ((S.draft.theme.tones[k] || {})[f]) || TONE_DEF[k][f]; }
+    function loadFontInAdmin(slot) {
+        var f = S.draft.fonts[slot]; if (!f || !f.name) return;
+        if (f.source === 'google') {
+            var href = 'https://fonts.googleapis.com/css2?family=' + encodeURIComponent(f.name).replace(/%20/g, '+') + '&display=swap';
+            if (!$('link[href="' + href + '"]')) { var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = href; document.head.appendChild(l); }
+        } else if (f.source === 'upload' && f.url) {
+            var id = 'ff-' + slot, st = document.getElementById(id) || document.head.appendChild(Object.assign(document.createElement('style'), { id: id }));
+            st.textContent = '@font-face{font-family:"' + f.name + '";src:url("' + f.url + '")}';
+        }
+    }
+    function fontFamily(slot) {
+        var f = S.draft.fonts[slot];
+        if (!f || !f.name || f.source === 'default') return slot === 'sans' ? 'var(--sans)' : 'var(--serif)';
+        return '"' + f.name + '", ' + (slot === 'sans' ? 'sans-serif' : 'serif');
+    }
+    function renderLook() {
+        var t = S.draft.theme;
+        var tones = Object.keys(TONE_DEF).map(function (k) {
+            var bg = toneVal(k, 'bg'), tx = toneVal(k, 'text'), c = contrast(bg, tx);
+            var sw = function (f, label) {
+                var v = toneVal(k, f), ch = (t.tones[k] || {})[f];
+                return '<label class="sw">' + label + '<span class="sw-row"><input type="color" value="' + v + '" data-tone="' + k + '" data-f="' + f + '" /><input type="text" value="' + v + '" data-tone="' + k + '" data-f="' + f + '" maxlength="7" />' +
+                    (ch ? '<button type="button" class="reset" style="display:inline-flex" data-tone-reset="' + k + '" data-f="' + f + '" title="Repor">' + ico('reset') + '</button>' : '') + '</span></label>';
+            };
+            return '<div class="tone"><div class="tone-head"><i style="background:' + bg + '"></i>' + TONE_DEF[k].name +
+                '<span class="contrast ' + (c >= 4.5 ? 'ok' : 'bad') + '" title="Contraste entre o texto e o fundo">' + (c >= 4.5 ? 'Texto legível' : 'Pouco contraste') + ' · ' + c.toFixed(1) + ':1</span></div>' +
+                '<div class="swatches">' + sw('bg', 'Fundo') + sw('text', 'Texto') + sw('accent', 'Destaque') + '</div></div>';
+        }).join('');
+        var fontBlock = function (slot, title, list) {
+            var f = S.draft.fonts[slot] || { source: 'default', name: '' };
+            var opts = '<option value="default"' + (f.source === 'default' || !f.name ? ' selected' : '') + '>Predefinida (Instrument ' + (slot === 'sans' ? 'Sans' : 'Serif') + ')</option>' +
+                '<optgroup label="Google Fonts">' + list.map(function (n) { return '<option value="g:' + n + '"' + (f.source === 'google' && f.name === n ? ' selected' : '') + '>' + n + '</option>'; }).join('') + '</optgroup>' +
+                '<option value="other"' + (f.source === 'google' && list.indexOf(f.name) < 0 && f.name ? ' selected' : '') + '>Outra do Google Fonts…</option>' +
+                '<option value="upload"' + (f.source === 'upload' ? ' selected' : '') + '>Carregar ficheiro de fonte…</option>';
+            var other = f.source === 'google' && list.indexOf(f.name) < 0 && f.name;
+            return '<div class="font-pick"><div class="tone-head">' + ico('type') + title + '</div>' +
+                '<label class="fld"><span>Fonte</span><select data-font="' + slot + '">' + opts + '</select></label>' +
+                '<div class="row" data-font-other="' + slot + '"' + (other ? '' : ' hidden') + '><input class="inp" placeholder="Nome exato no Google Fonts, ex.: Syne" value="' + esc(other ? f.name : '') + '" /><button type="button" class="btn btn-soft">Usar</button></div>' +
+                '<div class="row" data-font-up="' + slot + '"' + (f.source === 'upload' ? '' : ' hidden') + '><input class="inp" placeholder="Nome da fonte" value="' + esc(f.source === 'upload' ? f.name : '') + '" /><label class="btn btn-soft">' + ico('upload') + 'Ficheiro<input type="file" accept=".woff2,.woff,.ttf,.otf" hidden /></label></div>' +
+                '<div class="font-sample" style="font-family:' + esc(fontFamily(slot)) + '"><div class="big">A casa inteira, remodelada</div><div class="small">Casas de banho, cozinhas, pintura e pladur em Batalha e Leiria. 0123456789</div></div></div>';
+        };
+        $('#look').innerHTML =
+            '<div class="card"><div class="card-head"><div><h2>Cores do site</h2><p>O visitante escolhe entre estas quatro cores no botão do rolo. Aqui define cada uma.</p></div></div><div class="tones">' + tones + '</div>' +
+            '<label class="fld" style="margin-top:16px"><span>Cor com que o site abre</span><select id="default-tone"><option value="">Branco (predefinido)</option>' +
+            Object.keys(TONE_DEF).filter(function (k) { return k !== 'branco'; }).map(function (k) { return '<option value="' + k + '"' + (t.defaultTone === k ? ' selected' : '') + '>' + TONE_DEF[k].name + '</option>'; }).join('') + '</select></label></div>' +
+            '<div class="card"><div class="card-head"><div><h2>Fontes</h2><p>Escolha uma fonte do Google Fonts ou carregue a sua.</p></div></div><div class="stack">' +
+            fontBlock('serif', 'Títulos', GOOGLE_SERIF) + fontBlock('sans', 'Texto e botões', GOOGLE_SANS) + '</div></div>';
+        loadFontInAdmin('sans'); loadFontInAdmin('serif');
+    }
+    function setTone(k, f, v) {
+        if (!/^#[0-9a-f]{6}$/i.test(v)) return;
+        S.draft.theme.tones[k] = S.draft.theme.tones[k] || {};
+        if (v.toLowerCase() === TONE_DEF[k][f].toLowerCase()) delete S.draft.theme.tones[k][f]; else S.draft.theme.tones[k][f] = v;
+        if (!Object.keys(S.draft.theme.tones[k]).length) delete S.draft.theme.tones[k];
+        changed();
+    }
+    var lookRender = debounce(function () { var y = window.scrollY; renderLook(); window.scrollTo(0, y); }, 500);
+    $('#look').addEventListener('input', function (e) {
+        var el = e.target;
+        if (el.hasAttribute('data-tone')) {
+            var k = el.getAttribute('data-tone'), f = el.getAttribute('data-f'), v = el.value.trim();
+            if (el.type === 'text' && v && v[0] !== '#') v = '#' + v;
+            var twin = $('input[data-tone="' + k + '"][data-f="' + f + '"][type="' + (el.type === 'color' ? 'text' : 'color') + '"]', $('#look'));
+            if (/^#[0-9a-f]{6}$/i.test(v)) { if (twin) twin.value = v; setTone(k, f, v); lookRender(); }
+        }
+    });
+    $('#look').addEventListener('change', function (e) {
+        var el = e.target;
+        if (el.id === 'default-tone') { S.draft.theme.defaultTone = el.value; changed(); return; }
+        if (el.hasAttribute('data-font')) {
+            var slot = el.getAttribute('data-font'), v = el.value;
+            $('[data-font-other="' + slot + '"]').hidden = v !== 'other';
+            $('[data-font-up="' + slot + '"]').hidden = v !== 'upload';
+            if (v === 'default') delete S.draft.fonts[slot];
+            else if (v.indexOf('g:') === 0) S.draft.fonts[slot] = { source: 'google', name: v.slice(2), url: '' };
+            else return;
+            changed(); renderLook();
+        }
+        if (el.type === 'file' && el.closest('[data-font-up]')) {
+            var box = el.closest('[data-font-up]'), slot2 = box.getAttribute('data-font-up'), file = el.files[0];
+            if (!file) return;
+            var name = $('input.inp', box).value.trim() || file.name.replace(/\.[a-z0-9]+$/i, '').replace(/[-_]+/g, ' ');
+            upload(file, 'font').then(function (r) {
+                S.draft.fonts[slot2] = { source: 'upload', name: name, url: r.url };
+                changed(); renderLook(); toast('Fonte carregada', name);
+            }).catch(function (err) { toast('Não foi possível carregar a fonte', err.message, { err: true }); });
+        }
+    });
+    $('#look').addEventListener('click', function (e) {
+        var r = e.target.closest('[data-tone-reset]');
+        if (r) { setTone(r.getAttribute('data-tone-reset'), r.getAttribute('data-f'), TONE_DEF[r.getAttribute('data-tone-reset')][r.getAttribute('data-f')]); renderLook(); return; }
+        var use = e.target.closest('[data-font-other] .btn');
+        if (use) {
+            var box = use.closest('[data-font-other]'), name = $('input', box).value.trim();
+            if (!name) return;
+            S.draft.fonts[box.getAttribute('data-font-other')] = { source: 'google', name: name, url: '' };
+            changed(); renderLook();
+        }
+    });
+
+    /* ───────────────────────── contactos e google ───────────────────────── */
+    var CONTACT_DEF = [
+        ['phone', 'Telefone', '+351 911 103 256', 'Aparece no menu, no contacto e no rodapé.'],
+        ['email', 'Email', 'geral@eajremodelacoes.com', 'Também é o email usado quando o formulário não consegue enviar.'],
+        ['address', 'Morada', 'Rua 2, 31, 2440-474 Batalha', ''],
+        ['instagram', 'Instagram (endereço)', 'https://www.instagram.com/eaj_remodelacoes', ''],
+        ['instagramHandle', 'Instagram (nome)', '@eaj_remodelacoes', ''],
+        ['facebook', 'Facebook (endereço)', 'https://www.facebook.com/EAJRemodelacoes', '']
+    ];
+    function renderContacts() {
+        var c = S.draft.contacts;
+        $('#contact-form').innerHTML =
+            '<div class="card"><div class="card-head"><div><h2>Contactos da empresa</h2><p>Mudam em todos os sítios do site ao mesmo tempo.</p></div></div><div class="stack">' +
+            CONTACT_DEF.map(function (d) {
+                return '<label class="fld"><span>' + d[1] + (d[3] ? '<small>' + esc(d[3]) + '</small>' : '') + '</span><input data-contact="' + d[0] + '" value="' + esc(c[d[0]] || '') + '" placeholder="' + esc(d[2]) + '" /></label>';
+            }).join('') + '</div></div>' +
+            '<div class="card"><div class="card-head"><div><h2>No Google</h2><p>Título e descrição que aparecem nos resultados de pesquisa.</p></div></div><div class="stack">' +
+            '<label class="fld"><span>Título da página<small id="seo-t-n"></small></span><input data-seo="title" maxlength="120" value="' + esc(S.draft.seo.title) + '" placeholder="' + esc(S.fields.seo.title) + '" /></label>' +
+            '<label class="fld"><span>Descrição<small id="seo-d-n"></small></span><textarea data-seo="description" maxlength="320" rows="4" placeholder="' + esc(S.fields.seo.description) + '">' + esc(S.draft.seo.description) + '</textarea></label>' +
+            '<div class="font-sample" id="serp"></div></div></div>';
+        serp();
+    }
+    function serp() {
+        var t = S.draft.seo.title || S.fields.seo.title, d = S.draft.seo.description || S.fields.seo.description;
+        $('#seo-t-n').textContent = t.length + ' / 60 recomendados';
+        $('#seo-d-n').textContent = d.length + ' / 155 recomendados';
+        $('#serp').innerHTML = '<div style="font-size:12px;color:#4d5156">eajremodelacoes.com</div><div style="font-size:19px;color:#1a0dab;line-height:1.3;margin:2px 0">' + esc(t.length > 62 ? t.slice(0, 60) + '…' : t) + '</div><div style="font-size:13px;color:#4d5156">' + esc(d.length > 158 ? d.slice(0, 155) + '…' : d) + '</div>';
+    }
+    $('#contact-form').addEventListener('input', function (e) {
+        var k = e.target.getAttribute('data-contact'), s = e.target.getAttribute('data-seo');
+        if (k) { var v = e.target.value.trim(); if (v) S.draft.contacts[k] = v; else delete S.draft.contacts[k]; changed(); }
+        if (s) { S.draft.seo[s] = e.target.value; serp(); changed(); }
+    });
+
+    /* ───────────────────────── casa 3d ───────────────────────── */
+    var ROOM_NAME = { cozinha: 'Cozinha', banho: 'Casa de banho', sala: 'Sala', quarto: 'Quarto' };
+    function renderRooms() {
+        $('#rooms').innerHTML = Object.keys(ROOM_NAME).map(function (k) {
+            var d = S.roomDefaults[k] || { t: '', d: '', w: [] }, o = S.draft.rooms[k] || {};
+            return '<div class="card"><div class="card-head"><h2>' + ROOM_NAME[k] + '</h2></div><div class="stack">' +
+                '<label class="fld"><span>Título</span><input data-room="' + k + '" data-f="t" value="' + esc(o.t || '') + '" placeholder="' + esc(d.t) + '" /></label>' +
+                '<label class="fld"><span>Descrição</span><textarea data-room="' + k + '" data-f="d" rows="3" placeholder="' + esc(d.d) + '">' + esc(o.d || '') + '</textarea></label>' +
+                '<label class="fld"><span>Trabalhos<small>separados por vírgulas</small></span><input data-room="' + k + '" data-f="w" value="' + esc((o.w || []).join(', ')) + '" placeholder="' + esc((d.w || []).join(', ')) + '" /></label>' +
+                '</div></div>';
+        }).join('');
+    }
+    $('#rooms').addEventListener('input', function (e) {
+        var k = e.target.getAttribute('data-room'), f = e.target.getAttribute('data-f'); if (!k) return;
+        var r = S.draft.rooms[k] = S.draft.rooms[k] || {}, v = e.target.value;
+        if (f === 'w') { var arr = v.split(',').map(function (x) { return x.trim(); }).filter(Boolean); if (arr.length) r.w = arr; else delete r.w; }
+        else if (v.trim()) r[f] = v; else delete r[f];
+        if (!Object.keys(r).length) delete S.draft.rooms[k];
+        changed();
+    });
+
+    /* ───────────────────────── pedidos ───────────────────────── */
+    var STATES = [['novo', 'Novo'], ['contactado', 'Contactado'], ['orcamento', 'Orçamento enviado'], ['ganho', 'Ganho'], ['perdido', 'Perdido']];
+    var STATE_NAME = {}; STATES.forEach(function (s) { STATE_NAME[s[0]] = s[1]; });
+    function chip(st) { return '<span class="chip st-' + st + '">' + (STATE_NAME[st] || st) + '</span>'; }
+
+    function loadLeads() {
+        return api('leads').then(function (r) {
+            var leads = r.leads || [];
+            var ids = leads.map(function (l) { return l.id; });
+            if (!S.seen) { S.seen = ids.slice(); }
+            var fresh = leads.filter(function (l) { return S.seen.indexOf(l.id) < 0; });
+            S.seen = ids;
+            try { localStorage.setItem('eaj-admin-seen', JSON.stringify(ids.slice(0, 500))); } catch (e) {}
+            S.leads = leads;
+            renderLeads(); renderBell(); renderDash();
+            if (fresh.length) notify(fresh);
+            if (S.openId) { var cur = leadById(S.openId); if (cur && !$('#drawer').contains(document.activeElement)) renderDrawer(cur); }
+        }).catch(function (err) {
+            if (err.status === 503) S.storageMissing = err.message;
+            renderDash();
+        });
+    }
+    function leadById(id) { return S.leads.filter(function (l) { return l.id === id; })[0]; }
+    function notify(fresh) {
+        ding();
+        var b = $('#bell'); b.classList.remove('ring'); void b.offsetWidth; b.classList.add('ring');
+        fresh.slice(0, 3).forEach(function (l) {
+            toast('Novo pedido de ' + l.nome, l.servico + ' · ' + l.telefone, { lead: true, icon: 'inbox', onClick: function () { location.hash = '#pedido/' + l.id; } });
+            if ('Notification' in window && Notification.permission === 'granted') {
+                try {
+                    var n = new Notification('Novo pedido de orçamento', { body: l.nome + ' · ' + l.servico, icon: '../assets/img/logo-eaj.png', tag: l.id });
+                    n.onclick = function () { window.focus(); location.hash = '#pedido/' + l.id; n.close(); };
+                } catch (e) {}
+            }
+        });
+    }
+    function unread() { return S.leads.filter(function (l) { return !l.lido; }); }
+    function renderBell() {
+        var u = unread();
+        $('#bell-count').hidden = !u.length; $('#bell-count').textContent = u.length;
+        $('#nav-count').hidden = !u.length; $('#nav-count').textContent = u.length;
+        document.title = (u.length ? '(' + u.length + ') ' : '') + 'Painel · EAJ Remodelações';
+        $('#bell-list').innerHTML = u.slice(0, 12).map(function (l) {
+            return '<button type="button" class="bell-item" data-lead="' + l.id + '"><i></i><div><b>' + esc(l.nome) + '</b><span>' + esc(l.servico) + '</span></div><time>' + ago(l.criadoEm) + '</time></button>';
+        }).join('');
+        var perm = $('#notif-perm');
+        perm.hidden = !('Notification' in window) || Notification.permission !== 'default';
+    }
+    $('#bell').addEventListener('click', function (e) {
+        e.stopPropagation();
+        var p = $('#bell-pop'), open = p.hidden; p.hidden = !open; $('#bell').setAttribute('aria-expanded', String(open));
+    });
+    document.addEventListener('click', function (e) { if (!e.target.closest('.bell-wrap')) $('#bell-pop').hidden = true; });
+    $('#bell-list').addEventListener('click', function (e) {
+        var b = e.target.closest('[data-lead]'); if (!b) return;
+        $('#bell-pop').hidden = true; location.hash = '#pedido/' + b.getAttribute('data-lead');
+    });
+    $('#notif-perm').addEventListener('click', function () {
+        Notification.requestPermission().then(function (p) { renderBell(); if (p === 'granted') toast('Avisos ativados', 'Vai receber um aviso no computador a cada novo pedido.'); });
+    });
+
+    function renderLeads() {
+        var counts = { todos: S.leads.length };
+        STATES.forEach(function (s) { counts[s[0]] = S.leads.filter(function (l) { return l.estado === s[0]; }).length; });
+        $('#lead-tabs').innerHTML = [['todos', 'Todos']].concat(STATES).map(function (s) {
+            return '<button type="button" role="tab" class="tab' + (S.leadFilter === s[0] ? ' is-on' : '') + '" data-filter="' + s[0] + '">' + s[1] + ' <small>' + counts[s[0]] + '</small></button>';
+        }).join('');
+        var q = S.leadQuery.toLowerCase();
+        var list = S.leads.filter(function (l) {
+            if (S.leadFilter !== 'todos' && l.estado !== S.leadFilter) return false;
+            if (!q) return true;
+            return [l.nome, l.telefone, l.email, l.servico, l.mensagem].join(' ').toLowerCase().indexOf(q) >= 0;
+        });
+        $('#lead-list').innerHTML = list.map(function (l) {
+            return '<button type="button" class="lead' + (l.lido ? '' : ' is-unread') + (l.id === S.openId ? ' is-active' : '') + '" data-lead="' + l.id + '"><i></i>' +
+                '<span><span class="l-name">' + esc(l.nome) + '</span><span class="l-sub">' + esc((l.mensagem || 'Sem descrição').replace(/\s+/g, ' ')) + '</span></span>' +
+                '<span class="l-col-3"><span class="l-name" style="font-weight:500">' + esc(l.servico) + '</span><span class="l-sub">' + esc(l.origem && l.origem.cidade ? l.origem.cidade : '') + '</span></span>' +
+                '<span class="l-col-4 num"><span class="l-name" style="font-weight:400">' + esc(l.telefone) + '</span><span class="l-sub">' + esc(l.email || '') + '</span></span>' +
+                chip(l.estado) + '<span class="l-time">' + ago(l.criadoEm) + '</span></button>';
+        }).join('');
+    }
+    $('#lead-tabs').addEventListener('click', function (e) { var b = e.target.closest('[data-filter]'); if (!b) return; S.leadFilter = b.getAttribute('data-filter'); renderLeads(); });
+    $('#lead-q').addEventListener('input', function (e) { S.leadQuery = e.target.value; renderLeads(); });
+    $('#lead-list').addEventListener('click', function (e) { var b = e.target.closest('[data-lead]'); if (b) location.hash = '#pedido/' + b.getAttribute('data-lead'); });
+    $('#dash-leads').addEventListener('click', function (e) { var b = e.target.closest('[data-lead]'); if (b) location.hash = '#pedido/' + b.getAttribute('data-lead'); });
+
+    function patchLead(id, body) {
+        return api('leads?id=' + encodeURIComponent(id), { method: 'PATCH', body: body }).then(function (l) {
+            S.leads = S.leads.map(function (x) { return x.id === id ? l : x; });
+            renderLeads(); renderBell(); renderDash();
+            return l;
+        });
+    }
+
+    /* quadro lateral */
+    function openLead(id) {
+        var l = leadById(id);
+        if (!l) {
+            if (!S.leadsTried) { S.leadsTried = true; loadLeads().then(function () { if (leadById(id)) openLead(id); }); }
+            return;
+        }
+        S.openId = id; S.tone = l.estado === 'orcamento' ? 'seguimento' : 'formal';
+        renderDrawer(l);
+        $('#drawer-bg').hidden = false;
+        requestAnimationFrame(function () { $('#drawer').classList.add('is-open'); $('#drawer').setAttribute('aria-hidden', 'false'); });
+        renderLeads();
+        if (!l.lido) patchLead(id, { lido: true }).then(function (x) { if (S.openId === id) renderDrawer(x); }).catch(function () {});
+    }
+    function closeLead() {
+        S.openId = null;
+        $('#drawer').classList.remove('is-open'); $('#drawer').setAttribute('aria-hidden', 'true');
+        setTimeout(function () { $('#drawer-bg').hidden = true; }, 300);
+        renderLeads();
+        if (/^#pedido\//.test(location.hash)) history.replaceState(null, '', '#pedidos');
+    }
+    $('#drawer-bg').addEventListener('click', closeLead);
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && S.openId) closeLead(); });
+
+    function waNumber(t) {
+        var d = String(t || '').replace(/\D/g, '');
+        if (d.indexOf('00') === 0) d = d.slice(2);
+        if (d.length === 9 && /^[29]/.test(d)) d = '351' + d;
+        return d;
+    }
+    function renderDrawer(l) {
+        var email = l.email, tel = l.telefone, wa = waNumber(tel);
+        var o = l.origem || {};
+        $('#drawer').innerHTML =
+            '<div class="dr-head"><div><h2>' + esc(l.nome) + '</h2><p>' + ico('clock') + 'Recebido ' + ago(l.criadoEm) + ' · ' + fmtDate(l.criadoEm) + '</p></div>' +
+            '<button type="button" class="icon-btn" data-close aria-label="Fechar">' + ico('x') + '</button></div>' +
+            '<div class="dr-body">' +
+            '<div class="dr-actions"><a href="tel:' + esc(tel.replace(/[^\d+]/g, '')) + '">' + ico('phone') + 'Ligar</a>' +
+            '<a href="https://wa.me/' + wa + '" target="_blank" rel="noopener" class="' + (wa.length < 9 ? 'is-off' : '') + '" data-send="whatsapp-open">' + ico('wa') + 'WhatsApp</a>' +
+            '<a href="' + (email ? 'mailto:' + esc(email) : '#') + '" class="' + (email ? '' : 'is-off') + '">' + ico('mail') + 'Email</a></div>' +
+            '<div class="dr-sec"><h3>Estado</h3><div class="dr-state">' + STATES.map(function (s) { return '<button type="button" class="chip st-' + s[0] + (l.estado === s[0] ? ' is-on' : '') + '" data-state="' + s[0] + '">' + s[1] + '</button>'; }).join('') + '</div></div>' +
+            '<div class="dr-sec"><h3>Mensagem do cliente</h3><div class="dr-msg' + (l.mensagem ? '' : ' empty') + '">' + esc(l.mensagem || 'O cliente não escreveu descrição.') + '</div></div>' +
+            '<div class="dr-sec"><h3>Dados do formulário</h3><dl class="dl">' +
+            '<dt>Nome</dt><dd>' + esc(l.nome) + '</dd>' +
+            '<dt>Telefone</dt><dd class="num"><a href="tel:' + esc(tel.replace(/[^\d+]/g, '')) + '">' + esc(tel) + '</a></dd>' +
+            '<dt>Email</dt><dd>' + (email ? '<a href="mailto:' + esc(email) + '">' + esc(email) + '</a>' : '—') + '</dd>' +
+            '<dt>Tipo de obra</dt><dd>' + esc(l.servico) + '</dd>' +
+            '<dt>Recebido em</dt><dd>' + fmtDate(l.criadoEm) + '</dd>' +
+            (o.cidade || o.pais ? '<dt>Localização</dt><dd>' + esc([o.cidade, o.pais].filter(Boolean).join(', ')) + ' <small style="color:var(--muted)">(aproximada)</small></dd>' : '') +
+            '<dt>Dispositivo</dt><dd>' + esc(device(o.navegador)) + '</dd>' +
+            '<dt>Referência</dt><dd class="num" style="color:var(--muted)">' + esc(l.id) + '</dd>' +
+            '</dl></div>' +
+            '<div class="approach"><div class="ap-head"><b>' + ico('sparkle') + 'Abordagem ao cliente</b></div>' +
+            '<div class="ap-tones">' + TONES.map(function (t) { return '<button type="button" data-tone="' + t[0] + '" class="' + (S.tone === t[0] ? 'is-on' : '') + '">' + t[1] + '</button>'; }).join('') + '</div>' +
+            '<div class="ap-body"><textarea class="inp" id="ap-text"></textarea><div class="ap-btns">' +
+            '<button type="button" class="btn btn-soft btn-sm" data-copy>' + ico('copy') + 'Copiar</button>' +
+            '<a class="btn btn-accent btn-sm' + (email ? '' : ' is-off') + '" data-send="email" href="#">' + ico('mail') + 'Enviar por email</a>' +
+            '<a class="btn btn-primary btn-sm' + (wa.length < 9 ? ' is-off' : '') + '" data-send="whatsapp" href="#" target="_blank" rel="noopener">' + ico('wa') + 'Enviar por WhatsApp</a>' +
+            '</div></div></div>' +
+            '<div class="dr-sec"><h3>Notas internas</h3><textarea class="inp" id="lead-notes" rows="3" placeholder="Visita marcada, medidas, valores, o que ficou combinado…">' + esc(l.notas || '') + '</textarea></div>' +
+            '<div class="dr-sec"><h3>Histórico</h3><ul class="timeline">' + (l.historico || []).slice().reverse().map(function (h) { return '<li><div>' + esc(h.acao) + '<time>' + fmtDate(h.em) + '</time></div></li>'; }).join('') + '</ul></div>' +
+            '</div>' +
+            '<div class="dr-foot"><button type="button" class="btn btn-danger btn-sm" data-del>' + ico('trash') + 'Apagar pedido</button><button type="button" class="btn btn-ghost btn-sm" data-unread>Marcar como não lido</button></div>';
+        $('#ap-text').value = approach(l, S.tone);
+    }
+    function device(ua) {
+        ua = ua || '';
+        var os = /iPhone|iPad/.test(ua) ? 'iPhone/iPad' : /Android/.test(ua) ? 'Android' : /Windows/.test(ua) ? 'Windows' : /Mac OS/.test(ua) ? 'Mac' : /Linux/.test(ua) ? 'Linux' : '—';
+        var br = /Edg\//.test(ua) ? 'Edge' : /Chrome\//.test(ua) ? 'Chrome' : /Firefox\//.test(ua) ? 'Firefox' : /Safari\//.test(ua) ? 'Safari' : '';
+        return os + (br ? ' · ' + br : '');
+    }
+    var saveNotes = debounce(function (id, v) { patchLead(id, { notas: v }).then(function () { toast('Notas guardadas'); }).catch(function (e) { toast('Notas não guardadas', e.message, { err: true }); }); }, 900);
+    $('#drawer').addEventListener('input', function (e) { if (e.target.id === 'lead-notes' && S.openId) saveNotes(S.openId, e.target.value); });
+    $('#drawer').addEventListener('click', function (e) {
+        var l = leadById(S.openId); if (!l) return;
+        if (e.target.closest('[data-close]')) return closeLead();
+        var st = e.target.closest('[data-state]');
+        if (st) { patchLead(l.id, { estado: st.getAttribute('data-state') }).then(renderDrawer); return; }
+        var tn = e.target.closest('[data-tone]');
+        if (tn) { S.tone = tn.getAttribute('data-tone'); $$('[data-tone]', $('#drawer')).forEach(function (b) { b.classList.toggle('is-on', b === tn); }); $('#ap-text').value = approach(l, S.tone); return; }
+        if (e.target.closest('[data-copy]')) {
+            navigator.clipboard.writeText($('#ap-text').value).then(function () { toast('Texto copiado'); }, function () { $('#ap-text').select(); document.execCommand('copy'); toast('Texto copiado'); });
+            return;
+        }
+        var sd = e.target.closest('[data-send]');
+        if (sd && sd.getAttribute('data-send') !== 'whatsapp-open') {
+            e.preventDefault();
+            var text = $('#ap-text').value, kind = sd.getAttribute('data-send');
+            if (kind === 'email') {
+                location.href = 'mailto:' + l.email + '?subject=' + encodeURIComponent(subjectFor(l)) + '&body=' + encodeURIComponent(text);
+            } else {
+                window.open('https://wa.me/' + waNumber(l.telefone) + '?text=' + encodeURIComponent(text), '_blank', 'noopener');
+            }
+            var body = { registo: 'Abordagem enviada por ' + (kind === 'email' ? 'email' : 'WhatsApp') + ' (' + (TONES.filter(function (t) { return t[0] === S.tone; })[0] || [0, ''])[1].toLowerCase() + ')' };
+            if (l.estado === 'novo') body.estado = 'contactado';
+            patchLead(l.id, body).then(renderDrawer);
+            return;
+        }
+        if (e.target.closest('[data-unread]')) { patchLead(l.id, { lido: false }).then(function () { closeLead(); toast('Marcado como não lido'); }); return; }
+        if (e.target.closest('[data-del]')) {
+            if (!confirm('Apagar o pedido de ' + l.nome + '? Não é possível desfazer.')) return;
+            api('leads?id=' + encodeURIComponent(l.id), { method: 'DELETE' }).then(function () {
+                S.leads = S.leads.filter(function (x) { return x.id !== l.id; });
+                closeLead(); renderLeads(); renderBell(); renderDash(); toast('Pedido apagado');
+            }).catch(function (err) { toast('Não foi possível apagar', err.message, { err: true }); });
+        }
+    });
+
+    /* ───────────────────────── abordagem (modelos) ───────────────────────── */
+    var TONES = [['formal', 'Primeiro contacto'], ['proximo', 'Mais próximo'], ['whatsapp', 'WhatsApp curto'], ['seguimento', 'Seguimento do orçamento'], ['ia', 'Prompt para IA']];
+    var SVC_PHRASE = { 'Remodelação geral': 'uma remodelação geral', 'Casa de banho': 'a casa de banho', 'Cozinha': 'a cozinha', 'Pintura e pladur': 'os trabalhos de pintura e pladur', 'Pintura': 'os trabalhos de pintura', 'Instalação elétrica': 'a instalação elétrica', 'Canalização': 'os trabalhos de canalização', 'Carpintaria': 'os trabalhos de carpintaria', 'Alvenaria': 'os trabalhos de alvenaria' };
+    var SVC_LINE = {
+        'Remodelação geral': 'Numa remodelação completa coordenamos todas as frentes, da demolição aos acabamentos, com uma só equipa e um único responsável.',
+        'Casa de banho': 'Numa casa de banho tratamos de tudo: canalização, eletricidade, revestimentos, louças e base de duche ou banheira, sem ter de juntar vários empreiteiros.',
+        'Cozinha': 'Na cozinha tratamos dos pontos de água e eletricidade, revestimentos e montagem dos móveis, para que a obra fique fechada num só prazo.',
+        'Pintura e pladur': 'Em pintura e pladur preparamos bem as superfícies antes de pintar e fazemos paredes, divisórias e tetos falsos com acabamento limpo.',
+        'Instalação elétrica': 'Na parte elétrica tratamos do quadro, tomadas e iluminação, sempre com certificação.',
+        'Canalização': 'Em canalização resolvemos fugas, substituímos tubagens e fazemos novas instalações de água e esgotos.',
+        'Carpintaria': 'Em carpintaria fazemos roupeiros, portas e móveis por medida, ajustados ao seu espaço.',
+        'Alvenaria': 'Em alvenaria tratamos de paredes, reboco, pavimentos e pequenas reconstruções.'
+    };
+    function nextWeekdays(n) {
+        var out = [], d = new Date();
+        while (out.length < n) { d.setDate(d.getDate() + 1); if (d.getDay() !== 0 && d.getDay() !== 6) out.push(WEEKDAYS[d.getDay()]); }
+        return out;
+    }
+    function contactsNow() {
+        var c = {}; CONTACT_DEF.forEach(function (d) { c[d[0]] = S.published.contacts[d[0]] || d[2]; }); return c;
+    }
+    function subjectFor(l) { return 'Pedido de orçamento' + (l.servico && l.servico !== 'Por definir' ? ' · ' + l.servico : '') + ' | EAJ Remodelações'; }
+    function approach(l, tone) {
+        var first = (l.nome || '').trim().split(/\s+/)[0] || '';
+        var h = new Date().getHours(), greet = h < 12 ? 'Bom dia' : h < 20 ? 'Boa tarde' : 'Boa noite';
+        var svc = SVC_PHRASE[l.servico] || 'a sua obra', line = SVC_LINE[l.servico] || '';
+        var days = nextWeekdays(2), c = contactsNow();
+        var msg = (l.mensagem || '').replace(/\s+/g, ' ').trim();
+        var excerpt = msg ? (msg.length > 140 ? msg.slice(0, 137).replace(/\s+\S*$/, '') + '…' : msg.replace(/[.!?;,]+$/, '')) : '';
+        var sig = 'Com os melhores cumprimentos,\nÉrica, Alexandre e Jéssica\nEAJ Remodelações\n' + c.phone + ' · ' + c.email;
+        if (tone === 'formal') {
+            return greet + ' ' + first + ',\n\n' +
+                'Obrigado pelo seu pedido de orçamento para ' + svc + '.' + (excerpt ? ' Lemos com atenção o que nos descreveu: «' + excerpt + '».' : '') + '\n\n' +
+                (line ? line + '\n\n' : '') +
+                'Para lhe darmos um orçamento rigoroso, gostaríamos de visitar o espaço e tirar medidas. A visita não tem qualquer custo nem compromisso. ' +
+                'Teria disponibilidade na ' + days[0] + ' ou na ' + days[1] + ', ao fim da tarde? Se preferir outro dia, diga-nos qual.\n\n' +
+                'Ficamos a aguardar a sua resposta.\n\n' + sig;
+        }
+        if (tone === 'proximo') {
+            return 'Olá ' + first + ',\n\n' +
+                'Daqui é a equipa da EAJ Remodelações. Recebemos o seu pedido para ' + svc + ' e ficámos com vontade de ajudar.' + (excerpt ? ' Pelo que nos contou («' + excerpt + '»), parece-nos perfeitamente possível.' : '') + '\n\n' +
+                'O próximo passo é simples: passamos aí, vemos o espaço consigo e saímos com tudo o que precisamos para o orçamento. Demora cerca de meia hora e não paga nada.\n\n' +
+                'Dá-lhe jeito na ' + days[0] + ' ou na ' + days[1] + '? Também pode ligar-nos para o ' + c.phone + '.\n\nAté breve,\nÉrica, Alexandre e Jéssica\nEAJ Remodelações';
+        }
+        if (tone === 'whatsapp') {
+            return 'Olá ' + first + ', fala a EAJ Remodelações. Recebemos o seu pedido para ' + svc + '. ' +
+                'Podemos marcar uma visita gratuita para ver o espaço e preparar o orçamento? Temos disponibilidade na ' + days[0] + ' ou na ' + days[1] + ' ao fim da tarde. Qual lhe dá mais jeito?';
+        }
+        if (tone === 'seguimento') {
+            return 'Olá ' + first + ',\n\n' +
+                'Esperamos que esteja tudo bem. Há uns dias enviámos-lhe o orçamento para ' + svc + ' e queríamos saber se ficou com alguma dúvida.\n\n' +
+                'Se for útil, podemos ajustar materiais, prazos ou fazer a obra por fases para caber no que tem em mente.\n\n' +
+                'Quer que lhe liguemos 5 minutos para falarmos? Diga-nos a melhor hora.\n\n' + sig;
+        }
+        /* prompt para colar no ChatGPT ou no Claude */
+        return 'Escreve, em português de Portugal, uma resposta a um pedido de orçamento recebido pelo site da EAJ Remodelações, ' +
+            'uma empresa de remodelações em Batalha, Leiria e Porto de Mós, fundada em 2026 pelos irmãos Érica, Alexandre e Jéssica. ' +
+            'Tom: profissional, próximo e confiante, sem exageros nem emojis. Objetivo: marcar uma visita gratuita ao local para preparar o orçamento. ' +
+            'Propõe ' + days[0] + ' ou ' + days[1] + ' ao fim da tarde. Responde ao que o cliente escreveu e mostra que percebemos o pedido. Máximo 150 palavras. Inclui assinatura com ' + c.phone + ' e ' + c.email + '.\n\n' +
+            'Dados do pedido:\n- Nome: ' + l.nome + '\n- Tipo de obra: ' + l.servico + '\n- Telefone: ' + l.telefone + '\n- Email: ' + (l.email || 'não indicou') + '\n- Recebido: ' + fmtDate(l.criadoEm) + '\n- Mensagem: ' + (msg || '(sem descrição)') +
+            (l.notas ? '\n- Notas internas: ' + l.notas : '');
+    }
+
+    /* ───────────────────────── visão geral ───────────────────────── */
+    function renderDash() {
+        if ($('#app').hidden) return;
+        var L = S.leads, now = new Date();
+        var month = L.filter(function (l) { var d = new Date(l.criadoEm); return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear(); }).length;
+        var won = L.filter(function (l) { return l.estado === 'ganho'; }).length, lost = L.filter(function (l) { return l.estado === 'perdido'; }).length;
+        var novos = L.filter(function (l) { return l.estado === 'novo'; }).length;
+        $('#stats').innerHTML =
+            '<div class="stat' + (unread().length ? ' is-hot' : '') + '"><span>Por ler</span><b class="num">' + unread().length + '</b><small>' + novos + ' por contactar</small></div>' +
+            '<div class="stat"><span>Este mês</span><b class="num">' + month + '</b><small>pedidos recebidos</small></div>' +
+            '<div class="stat"><span>Total</span><b class="num">' + L.length + '</b><small>desde o início</small></div>' +
+            '<div class="stat"><span>Obras ganhas</span><b class="num">' + won + '</b><small>' + (won + lost ? Math.round(won / (won + lost) * 100) + '% dos pedidos fechados' : 'ainda sem pedidos fechados') + '</small></div>';
+        $('#dash-leads').innerHTML = L.slice(0, 6).map(function (l) {
+            return '<div class="mini" data-lead="' + l.id + '"><b>' + esc(l.nome) + '</b>' + chip(l.estado) + '<span>' + esc(l.servico) + ' · ' + esc(l.telefone) + '</span><span>' + ago(l.criadoEm) + '</span></div>';
+        }).join('');
+        if (!S.fields) return;
+        var nt = Object.keys(S.published.texts || {}).length, ni = Object.keys(S.published.images || {}).length;
+        $('#dash-site').innerHTML =
+            (S.storageMissing ? '' : '') +
+            '<dt>Última publicação</dt><dd>' + (S.lastPublished ? fmtDate(S.lastPublished) : (S.publishedAt || '—')) + '</dd>' +
+            '<dt>Textos alterados</dt><dd>' + nt + ' de ' + S.fields.texts.length + '</dd>' +
+            '<dt>Imagens trocadas</dt><dd>' + ni + ' de ' + S.fields.images.length + '</dd>' +
+            '<dt>Armazenamento</dt><dd>' + (S.storageMissing ? '<span style="color:var(--bad)">Por ligar</span>' : 'Ligado') + '</dd>';
+        var host = $('.view[data-view="painel"]'), old = $('.banner', host);
+        if (S.storageMissing && !old) host.insertAdjacentHTML('afterbegin', '<div class="banner"><div><b>Falta ligar o armazenamento</b>' + esc(S.storageMissing) + ' Na Vercel: Storage → Create → Blob → ligar a este projeto, e depois fazer Redeploy.</div></div>');
+    }
+
+    api('content').then(function (c) { if (c && c.updatedAt) S.lastPublished = c.updatedAt; }).catch(function () {});
+    boot();
+})();

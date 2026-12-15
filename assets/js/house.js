@@ -928,12 +928,15 @@
         sala: { t: 'Sala remodelada', d: 'Parede pintada, móvel de TV, sofá de canto, iluminação nova e quadro elétrico refeito.', w: ['Pintura', 'Eletricidade', 'Carpintaria'], s: 'Remodelação geral' },
         quarto: { t: 'Quarto remodelado', d: 'Cama de casal com cabeceira, mesas de cabeceira com candeeiros e roupeiro por medida.', w: ['Carpintaria', 'Pintura', 'Eletricidade'], s: 'Carpintaria' }
     };
+    window.__eajRoomInfo = info;
     function fillPanel(r) {
         if (!panel) return;
-        var i = info[r.key];
+        var base = info[r.key], o = (window.__eajCMS && window.__eajCMS.rooms && window.__eajCMS.rooms[r.key]) || {};
+        var i = { t: o.t || base.t, d: o.d || base.d, w: (o.w && o.w.length) ? o.w : base.w, s: base.s };
         panel.querySelector('[data-p="title"]').textContent = i.t;
         panel.querySelector('[data-p="desc"]').textContent = i.d;
-        panel.querySelector('[data-p="works"]').innerHTML = i.w.map(function (w) { return '<li>' + w + '</li>'; }).join('');
+        var ul = panel.querySelector('[data-p="works"]'); ul.innerHTML = '';
+        i.w.forEach(function (w) { var li = document.createElement('li'); li.textContent = w; ul.appendChild(li); });
         panel.querySelector('[data-p="quote"]').setAttribute('data-service', i.s);
         setPhase(r.done);
         renderSwitches();

@@ -1,0 +1,166 @@
+/* EAJ Remodelações — conteúdo editável pelo painel /admin
+   Lê /api/content e aplica textos, imagens, contactos, cores e fontes.
+   Em pré-visualização (?preview=1 dentro do painel) aplica o rascunho recebido por postMessage. */
+(function () {
+    'use strict';
+    var CACHE = 'eaj-cms-cache';
+    var isFile = location.protocol === 'file:';
+    var isPreview = /[?&]preview=1/.test(location.search) && window.parent !== window;
+    var defaults = new WeakMap();
+
+    var DEFAULT_TONES = { branco: '#ffffff', laranja: '#f5a66a', preto: '#0a0a0a', cinza: '#c5c8cd' };
+    var SYSTEM_SANS = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif';
+    var SYSTEM_SERIF = 'ui-serif, Georgia, serif';
+
+    function $$(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
+    function textNodes(el) {
+        return Array.prototype.filter.call(el.childNodes, function (n) { return n.nodeType === 3 && n.nodeValue.trim(); });
+    }
+    function getOwnText(el) { return textNodes(el).map(function (n) { return n.nodeValue.trim(); }).join(' '); }
+    function remember(el, kind, value) {
+        var d = defaults.get(el) || {};
+        if (!(kind in d)) { d[kind] = value; defaults.set(el, d); }
+        return d[kind];
+    }
+    function setOwnText(el, val) {
+        var nodes = textNodes(el);
+        if (!nodes.length) { el.appendChild(document.createTextNode(val)); return; }
+        nodes[0].nodeValue = val;
+        for (var i = 1; i < nodes.length; i++) nodes[i].nodeValue = '';
+        if (el.hasAttribute('data-count')) {
+            var n = parseInt(String(val).replace(/\D/g, ''), 10);
+            if (!isNaN(n)) el.setAttribute('data-count', String(n));
+        }
+    }
+    function digits(s) { return String(s || '').replace(/[^\d+]/g, ''); }
+    function shortPhone(p) { return String(p || '').replace(/^\+351\s*/, ''); }
+
+    /* ── CSS de cores e fontes (também guardado em cache para aplicar antes de desenhar) ── */
+    function buildCSS(c) {
+        var css = '', links = [];
+        var th = (c && c.theme) || {}, tones = th.tones || {};
+        Object.keys(tones).forEach(function (k) {
+            var t = tones[k] || {};
+            if (!t.bg && !t.text && !t.accent) return;
+            var sel = k === 'branco' ? 'html:not([data-tone])' : 'html[data-tone="' + k + '"]';
+            var v = '';
+            if (t.bg) v += '--bg:' + t.bg + ';--surface:color-mix(in srgb,' + t.bg + ' 94%,' + (t.text || '#000') + ');--raised:color-mix(in srgb,' + t.bg + ' 88%,' + (t.text || '#000') + ');';
+            if (t.text) v += '--text:' + t.text + ';--text-2:color-mix(in srgb,' + t.text + ' 78%,' + (t.bg || '#fff') + ');--muted:color-mix(in srgb,' + t.text + ' 64%,' + (t.bg || '#fff') + ');';
+            if (t.accent) v += '--accent:' + t.accent + ';--accent-ink:' + t.accent + ';--brand-2:' + t.accent + ';';
+            css += sel + '{' + v + '}';
+        });
+        var f = (c && c.fonts) || {};
+        ['sans', 'serif'].forEach(function (slot) {
+            var x = f[slot];
+            if (!x || !x.name || x.source === 'default') return;
+            var fam = x.name.replace(/["\\]/g, '');
+            if (x.source === 'upload' && x.url) css += '@font-face{font-family:"' + fam + '";src:url("' + x.url + '");font-display:swap;}';
+            if (x.source === 'google') links.push('https://fonts.googleapis.com/css2?family=' + encodeURIComponent(fam).replace(/%20/g, '+') + (slot === 'sans' ? ':wght@400;500;600;700' : '') + '&display=swap');
+            css += ':root{--' + slot + ':"' + fam + '",' + (slot === 'sans' ? SYSTEM_SANS : SYSTEM_SERIF) + ';}';
+        });
+        return { css: css, links: links };
+    }
+    function applyCSS(built) {
+        var st = document.getElementById('cms-style');
+        if (!st) { st = document.createElement('style'); st.id = 'cms-style'; document.head.appendChild(st); }
+        st.textContent = built.css;
+        $$('link[data-cms-font]').forEach(function (l) { if (built.links.indexOf(l.href) < 0) l.remove(); });
+        built.links.forEach(function (href) {
+            if (document.querySelector('link[data-cms-font][href="' + href + '"]')) return;
+            var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = href; l.setAttribute('data-cms-font', '');
+            document.head.appendChild(l);
+        });
+    }
+
+    /* ── aplica um documento de conteúdo inteiro (repõe primeiro o original) ── */
+    function apply(c) {
+        c = c || {};
+        var texts = c.texts || {}, images = c.images || {}, contacts = c.contacts || {};
+
+        $$('[data-cms]').forEach(function (el) {
+            var def = remember(el, 'text', getOwnText(el));
+            var v = texts[el.getAttribute('data-cms')];
+            setOwnText(el, (typeof v === 'string' && v.trim()) ? v : def);
+        });
+        $$('[data-cms-img]').forEach(function (el) {
+            var def = remember(el, 'src', el.getAttribute('src'));
+            var v = images[el.getAttribute('data-cms-img')];
+            var next = v || def;
+            if (el.getAttribute('src') !== next) {
+                el.removeAttribute('srcset');
+                el.setAttribute('src', next);
+                if (v) { var fig = el.closest('.media-missing'); if (fig) fig.classList.remove('media-missing'); }
+            }
+        });
+        $$('[data-cms-icon]').forEach(function (el) {
+            var v = images[el.getAttribute('data-cms-icon')];
+            el.classList.toggle('is-custom', !!v);
+            if (v) el.style.backgroundImage = 'url("' + v + '")';
+            else if (el.classList.contains('was-custom')) el.style.backgroundImage = 'url("assets/icons/' + el.getAttribute('data-icon') + '.webp")';
+            if (v) el.classList.add('was-custom');
+        });
+        /* contactos */
+        $$('[data-cms-c]').forEach(function (el) {
+            var k = el.getAttribute('data-cms-c'), def = remember(el, 'c', getOwnText(el));
+            var v = k === 'phoneShort' ? (contacts.phone ? shortPhone(contacts.phone) : '') : contacts[k];
+            setOwnText(el, v || def);
+        });
+        $$('[data-cms-href]').forEach(function (el) {
+            var k = el.getAttribute('data-cms-href'), def = remember(el, 'href', el.getAttribute('href'));
+            var v = '';
+            if (k === 'tel' && contacts.phone) v = 'tel:' + digits(contacts.phone);
+            if (k === 'mailto' && contacts.email) v = 'mailto:' + contacts.email;
+            if (k === 'instagram' && contacts.instagram) v = contacts.instagram;
+            if (k === 'facebook' && contacts.facebook) v = contacts.facebook;
+            el.setAttribute('href', v || def);
+        });
+        /* título e descrição da página */
+        var seo = c.seo || {};
+        remember(document.documentElement, 'title', document.title);
+        document.title = seo.title || defaults.get(document.documentElement).title;
+        var md = document.querySelector('meta[name="description"]');
+        if (md) { var dd = remember(md, 'd', md.getAttribute('content')); md.setAttribute('content', seo.description || dd); }
+
+        /* cores e fontes */
+        var built = buildCSS(c);
+        applyCSS(built);
+        var tones = (c.theme && c.theme.tones) || {}, map = {};
+        Object.keys(DEFAULT_TONES).forEach(function (k) { map[k] = (tones[k] && tones[k].bg) || DEFAULT_TONES[k]; });
+        window.__eajToneColors = map;
+        $$('.swatch[data-tone] i').forEach(function (i) { i.style.background = map[i.parentNode.getAttribute('data-tone')]; });
+
+        /* casa 3D: textos dos painéis das divisões */
+        window.__eajCMS = c;
+        if (!isPreview) {
+            try { localStorage.setItem(CACHE, JSON.stringify({ built: built, defaultTone: c.theme && c.theme.defaultTone, content: c })); } catch (e) {}
+            var dt = c.theme && c.theme.defaultTone, chosen = null;
+            try { chosen = localStorage.getItem('eaj-tone'); } catch (e) {}
+            if (dt && !chosen && window.EAJSetTone) window.EAJSetTone(dt, true);
+        }
+    }
+
+    window.EAJCMS = { apply: apply, contacts: function () { return (window.__eajCMS && window.__eajCMS.contacts) || {}; } };
+
+    /* 1) cache: aplica já o último conteúdo conhecido para não piscar */
+    var cached = null;
+    try { cached = JSON.parse(localStorage.getItem(CACHE) || 'null'); } catch (e) {}
+    if (cached && cached.content && !isPreview) apply(cached.content);
+
+    /* 2) servidor */
+    if (!isFile && !isPreview) {
+        fetch('/api/content', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (c) {
+            if (c && typeof c === 'object') apply(c);
+        }).catch(function () {});
+    }
+
+    /* 3) pré-visualização dentro do painel */
+    if (isPreview) {
+        document.documentElement.classList.add('is-preview');
+        window.addEventListener('message', function (e) {
+            if (e.origin !== location.origin || !e.data || e.data.type !== 'eaj-cms') return;
+            apply(e.data.content || {});
+            if (e.data.scrollTo) { var t = document.querySelector(e.data.scrollTo); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+        });
+        window.parent.postMessage({ type: 'eaj-cms-ready' }, location.origin);
+    }
+})();
