@@ -120,7 +120,10 @@
         ]).then(function (res) {
             S.published = normalize(res[0]);
             S.draft = clone(S.published);
-            S.fields = extract(new DOMParser().parseFromString(res[1], 'text/html'));
+            var docSite = new DOMParser().parseFromString(res[1], 'text/html');
+            S.fields = extract(docSite);
+            try { S.defaultReviews = JSON.parse((docSite.getElementById('reviews-default') || {}).textContent || '[]'); } catch (e) { S.defaultReviews = []; }
+            if (!S.published.reviews.length && S.defaultReviews.length) { S.published.reviews = clone(S.defaultReviews); S.draft.reviews = clone(S.defaultReviews); }
             S.roomDefaults = parseRooms(res[2]);
             renderAll();
             route();
@@ -596,7 +599,9 @@
                 '<div class="stack"><div class="grid-2" style="gap:12px"><label class="fld"><span>Nome no Google</span><input data-f="nome" value="' + esc(r.nome) + '" /></label>' +
                 '<label class="fld"><span>Estrelas</span><select data-f="estrelas">' + [5, 4, 3, 2, 1].map(function (n) { return '<option value="' + n + '"' + (Number(r.estrelas) === n ? ' selected' : '') + '>' + n + ' ' + (n === 1 ? 'estrela' : 'estrelas') + '</option>'; }).join('') + '</select></label>' +
                 '<label class="fld"><span>Localidade<small>opcional</small></span><input data-f="local" value="' + esc(r.local) + '" placeholder="ex.: Batalha" /></label>' +
-                '<label class="fld"><span>Quando<small>como aparece no Google</small></span><input data-f="data" value="' + esc(r.data) + '" placeholder="ex.: há 2 semanas" /></label></div>' +
+                '<label class="fld"><span>Quando<small>como aparece no Google</small></span><input data-f="data" value="' + esc(r.data) + '" placeholder="ex.: há 2 semanas" /></label>' +
+                '<label class="fld"><span>Onde foi publicada</span><input data-f="fonte" value="' + esc(r.fonte || 'Google') + '" placeholder="Google" /></label>' +
+                '<label class="fld"><span>Link<small>opcional; vazio abre o Google</small></span><input data-f="link" value="' + esc(r.link || '') + '" placeholder="https://…" /></label></div>' +
                 '<label class="fld"><span>Texto da avaliação</span><textarea data-f="texto" rows="3">' + esc(r.texto) + '</textarea></label></div></div>';
         }).join('') : '<div class="card empty-state">Ainda não há avaliações. Enquanto estiver vazio, o site mostra um convite para ver as avaliações no Google.</div>';
     }
@@ -606,7 +611,7 @@
         changed();
     });
     $('#add-review').addEventListener('click', function () {
-        S.draft.reviews.push({ nome: '', local: '', data: '', estrelas: 5, texto: '' });
+        S.draft.reviews.push({ nome: '', local: '', data: '', estrelas: 5, texto: '', fonte: 'Google', link: '' });
         renderReviews(); changed();
         var last = $$('#reviews [data-rev]').pop(); if (last) { last.scrollIntoView({ behavior: 'smooth', block: 'center' }); $('input', last).focus(); }
     });

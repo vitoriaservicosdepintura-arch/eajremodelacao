@@ -115,7 +115,7 @@
             if (k === 'googleReviews' && contacts.googleReviews) v = contacts.googleReviews;
             el.setAttribute('href', v || def);
         });
-        renderReviews(c.reviews || [], contacts.googleReviews);
+        renderReviews((c.reviews && c.reviews.length) ? c.reviews : DEFAULT_REVIEWS, contacts.googleReviews);
 
         /* título e descrição da página */
         var seo = c.seo || {};
@@ -144,6 +144,8 @@
 
     /* ── avaliações reais (coladas no painel) em carrossel ── */
     function esc(t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function (ch) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]; }); }
+    var DEFAULT_REVIEWS = [];
+    try { DEFAULT_REVIEWS = JSON.parse((document.getElementById('reviews-default') || {}).textContent || '[]'); } catch (e) {}
     function renderReviews(list, url) {
         var box = document.querySelector('[data-reviews]');
         if (!box) return;
@@ -154,7 +156,8 @@
         if (score) {
             if (list.length) {
                 var avg = list.reduce(function (a, r) { return a + (Number(r.estrelas) || 5); }, 0) / list.length;
-                score.innerHTML = '<b>' + avg.toFixed(1).replace('.', ',') + '</b>média de ' + list.length + (list.length === 1 ? ' avaliação' : ' avaliações') + ' no Google';
+                var fontes = list.map(function (r) { return r.fonte || 'Google'; }).filter(function (f, i, a) { return a.indexOf(f) === i; });
+                score.innerHTML = '<b>' + avg.toFixed(1).replace('.', ',') + '</b>média de ' + list.length + (list.length === 1 ? ' avaliação' : ' avaliações') + ' no ' + fontes.join(' e no ');
             } else score.textContent = '';
         }
         var track = box.querySelector('.reviews-track');
@@ -177,8 +180,9 @@
         } else cards = list.map(function (r) {
             var n = Math.max(1, Math.min(5, Number(r.estrelas) || 5));
             var ini = r.nome.trim().split(/\s+/).map(function (w) { return w[0]; }).slice(0, 2).join('').toUpperCase();
-            return '<a class="review" href="' + esc(link) + '" target="_blank" rel="noopener" aria-label="Avaliação de ' + esc(r.nome) + ' no Google">' +
-                '<div class="review-top"><div class="stars" aria-label="' + n + ' de 5">' + new Array(n + 1).join(star) + '</div><span class="review-src">Google</span></div>' +
+            var fonte = r.fonte || 'Google', href = r.link || (fonte === 'Google' ? link : link);
+            return '<a class="review" href="' + esc(href) + '" target="_blank" rel="noopener" aria-label="Avaliação de ' + esc(r.nome) + ' no ' + esc(fonte) + '">' +
+                '<div class="review-top"><div class="stars" aria-label="' + n + ' de 5">' + new Array(n + 1).join(star) + '</div><span class="review-src">' + esc(fonte) + ' · ' + n + '/5</span></div>' +
                 '<blockquote>' + esc(r.texto) + '</blockquote>' +
                 '<div class="who"><span class="avatar">' + esc(ini) + '</span><span><b>' + esc(r.nome) + '</b><small>' + esc([r.local, r.data].filter(Boolean).join(' · ')) + '</small></span></div></a>';
         });
@@ -194,7 +198,7 @@
     /* 1) cache: aplica já o último conteúdo conhecido para não piscar */
     var cached = null;
     try { cached = JSON.parse(localStorage.getItem(CACHE) || 'null'); } catch (e) {}
-    renderReviews([]);
+    renderReviews(DEFAULT_REVIEWS);
     if (cached && cached.content && !isPreview) apply(cached.content);
 
     /* 2) servidor */
