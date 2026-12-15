@@ -533,14 +533,6 @@
         /* exaustor */
         box(0.8, 0.1, 0.5, M.steel, -1.2, F + 1.78, -2.53, n);
         box(0.3, 0.75, 0.25, M.steel, -1.2, F + 2.2, -2.66, n);
-        /* prateleiras de carvalho com loiça */
-        [1.42, 1.85].forEach(function (y) {
-            box(0.95, 0.05, 0.26, M.oakSolid, -2.15, F + y, -2.66, n);
-            for (var k = 0; k < 3; k++) {
-                var bowl = cyl(0.08, 0.05, 0.07, k % 2 ? M.ceramic : M.cushionB, -2.45 + k * 0.3, F + y + 0.06, -2.66, n);
-                if (k === 2) bowl.scale.set(0.8, 2.4, 0.8);
-            }
-        });
         /* coluna de forno e micro-ondas */
         box(0.7, 2.2, 0.62, M.lacquer, 0.16, F + 1.1, -2.49, n);
         box(0.58, 0.5, 0.02, M.blackGlass, 0.16, F + 1.0, -2.17, n);
