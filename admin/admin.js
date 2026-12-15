@@ -133,6 +133,7 @@
         c = clone(c);
         ['texts', 'images', 'contacts', 'rooms', 'fonts'].forEach(function (k) { if (!c[k] || typeof c[k] !== 'object') c[k] = {}; });
         c.seo = c.seo || { title: '', description: '' };
+        if (!Array.isArray(c.reviews)) c.reviews = [];
         c.theme = c.theme || {}; c.theme.tones = c.theme.tones || {}; c.theme.defaultTone = c.theme.defaultTone || '';
         delete c.updatedAt; delete c.version;
         return c;
@@ -261,6 +262,7 @@
         conteudo: ['Textos', 'Escolha uma secção e altere os textos. Veja o resultado à direita.'],
         imagens: ['Imagens', 'Logótipo, fotografias e ícones de cada secção'],
         aparencia: ['Cores e fontes', 'As quatro cores do site e as letras dos títulos e do texto'],
+        avaliacoes: ['Avaliações', 'Avaliações reais do Google, mostradas em carrossel no site'],
         contactos: ['Contactos e Google', 'Telefone, email, morada, redes sociais e como o site aparece no Google'],
         casa: ['Casa 3D', 'Textos das divisões da casa animada']
     };
@@ -285,7 +287,7 @@
 
     function renderAll() {
         if (!S.fields) return;
-        renderSecTabs(); renderTexts(); renderImages(); renderLook(); renderContacts(); renderRooms(); renderDash();
+        renderSecTabs(); renderTexts(); renderImages(); renderLook(); renderContacts(); renderRooms(); renderReviews(); renderDash();
     }
 
     /* ───────────────────────── textos ───────────────────────── */
@@ -579,6 +581,47 @@
         var k = e.target.getAttribute('data-contact'), s = e.target.getAttribute('data-seo');
         if (k) { var v = e.target.value.trim(); if (v) S.draft.contacts[k] = v; else delete S.draft.contacts[k]; changed(); }
         if (s) { S.draft.seo[s] = e.target.value; serp(); changed(); }
+    });
+
+    /* ───────────────────────── avaliações ───────────────────────── */
+    var G_DEFAULT = 'https://www.google.com/search?q=EAJ+-+Remodela%C3%A7%C3%B5es+Cr%C3%ADticas&hl=pt-PT';
+    function renderReviews() {
+        $('#g-reviews').value = S.draft.contacts.googleReviews || '';
+        var R = S.draft.reviews;
+        $('#reviews').innerHTML = R.length ? R.map(function (r, i) {
+            return '<div class="card" data-rev="' + i + '"><div class="card-head"><h2>Avaliação ' + (i + 1) + '</h2><div class="row" style="flex:0 0 auto">' +
+                '<button type="button" class="icon-btn" data-rev-move="-1" aria-label="Subir"' + (i === 0 ? ' disabled' : '') + '>' + ico('up') + '</button>' +
+                '<button type="button" class="icon-btn" data-rev-move="1" aria-label="Descer"' + (i === R.length - 1 ? ' disabled' : '') + '>' + ico('down') + '</button>' +
+                '<button type="button" class="btn btn-danger btn-sm" data-rev-del>' + ico('trash') + 'Remover</button></div></div>' +
+                '<div class="stack"><div class="grid-2" style="gap:12px"><label class="fld"><span>Nome no Google</span><input data-f="nome" value="' + esc(r.nome) + '" /></label>' +
+                '<label class="fld"><span>Estrelas</span><select data-f="estrelas">' + [5, 4, 3, 2, 1].map(function (n) { return '<option value="' + n + '"' + (Number(r.estrelas) === n ? ' selected' : '') + '>' + n + ' ' + (n === 1 ? 'estrela' : 'estrelas') + '</option>'; }).join('') + '</select></label>' +
+                '<label class="fld"><span>Localidade<small>opcional</small></span><input data-f="local" value="' + esc(r.local) + '" placeholder="ex.: Batalha" /></label>' +
+                '<label class="fld"><span>Quando<small>como aparece no Google</small></span><input data-f="data" value="' + esc(r.data) + '" placeholder="ex.: há 2 semanas" /></label></div>' +
+                '<label class="fld"><span>Texto da avaliação</span><textarea data-f="texto" rows="3">' + esc(r.texto) + '</textarea></label></div></div>';
+        }).join('') : '<div class="card empty-state">Ainda não há avaliações. Enquanto estiver vazio, o site mostra um convite para ver as avaliações no Google.</div>';
+    }
+    $('#g-reviews').addEventListener('input', function (e) {
+        var v = e.target.value.trim();
+        if (v) S.draft.contacts.googleReviews = v; else delete S.draft.contacts.googleReviews;
+        changed();
+    });
+    $('#add-review').addEventListener('click', function () {
+        S.draft.reviews.push({ nome: '', local: '', data: '', estrelas: 5, texto: '' });
+        renderReviews(); changed();
+        var last = $$('#reviews [data-rev]').pop(); if (last) { last.scrollIntoView({ behavior: 'smooth', block: 'center' }); $('input', last).focus(); }
+    });
+    $('#reviews').addEventListener('input', function (e) {
+        var card = e.target.closest('[data-rev]'), f = e.target.getAttribute('data-f'); if (!card || !f) return;
+        S.draft.reviews[+card.getAttribute('data-rev')][f] = f === 'estrelas' ? Number(e.target.value) : e.target.value;
+        changed();
+    });
+    $('#reviews').addEventListener('change', function (e) { if (e.target.getAttribute('data-f') === 'estrelas') { var card = e.target.closest('[data-rev]'); S.draft.reviews[+card.getAttribute('data-rev')].estrelas = Number(e.target.value); changed(); } });
+    $('#reviews').addEventListener('click', function (e) {
+        var card = e.target.closest('[data-rev]'); if (!card) return;
+        var i = +card.getAttribute('data-rev'), R = S.draft.reviews;
+        if (e.target.closest('[data-rev-del]')) { if (!confirm('Remover esta avaliação?')) return; R.splice(i, 1); renderReviews(); changed(); return; }
+        var mv = e.target.closest('[data-rev-move]');
+        if (mv) { var j = i + Number(mv.getAttribute('data-rev-move')); if (j < 0 || j >= R.length) return; var t = R[i]; R[i] = R[j]; R[j] = t; renderReviews(); changed(); }
     });
 
     /* ───────────────────────── casa 3d ───────────────────────── */

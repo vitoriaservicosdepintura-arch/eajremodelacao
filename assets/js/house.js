@@ -154,6 +154,26 @@
         grape: mat(0x6b2f6b, { roughness: 0.4 }), cheese: mat(0xf2c44a, { roughness: 0.6 }),
         showerWater: new THREE.MeshBasicMaterial({ color: 0x9fd8f5, transparent: true, opacity: 0.9 })
     };
+    /* casa portuguesa: barra, cunhais e molduras pintados, portadas de madeira, azulejo */
+    M.trim = mat(0x1f4e9c, { roughness: 0.8 });
+    M.shutter = mat(0x2f5d3a, { roughness: 0.7 });
+    var azulejoTex = canvasTex(256, 256, function (g, w, h) {
+        var n = 4, c = w / n;
+        for (var y = 0; y < n; y++) for (var x = 0; x < n; x++) {
+            var ox = x * c, oy = y * c;
+            g.fillStyle = '#f7f4ec'; g.fillRect(ox, oy, c, c);
+            g.strokeStyle = '#1f4e9c'; g.fillStyle = '#1f4e9c'; g.lineWidth = 3;
+            g.beginPath(); g.arc(ox + c / 2, oy + c / 2, c * 0.26, 0, Math.PI * 2); g.stroke();
+            for (var k = 0; k < 4; k++) {
+                var a = k * Math.PI / 2 + Math.PI / 4;
+                g.beginPath(); g.ellipse(ox + c / 2 + Math.cos(a) * c * 0.17, oy + c / 2 + Math.sin(a) * c * 0.17, c * 0.12, c * 0.05, a, 0, Math.PI * 2); g.fill();
+            }
+            g.beginPath(); g.arc(ox + c / 2, oy + c / 2, c * 0.06, 0, Math.PI * 2); g.fill();
+            [[0, 0], [c, 0], [0, c], [c, c]].forEach(function (q) { g.beginPath(); g.arc(ox + q[0], oy + q[1], c * 0.16, 0, Math.PI * 2); g.stroke(); });
+            g.strokeStyle = 'rgba(31,78,156,0.25)'; g.lineWidth = 1.5; g.strokeRect(ox + 0.5, oy + 0.5, c - 1, c - 1);
+        }
+    }, 1, 1);
+    M.azulejo = mat(0xffffff, { map: azulejoTex, roughness: 0.25 });
     var roofMats = {
         tile: mat(0xffffff, { map: tileTex, roughness: 0.82, transparent: true }),
         ridge: mat(0x7c3524, { transparent: true }),
@@ -253,16 +273,19 @@
     part(base, 0, 0.6);
 
     /* paredes exteriores com janelas e porta */
-    function wall(len, openings, outerMat) {
+    function wall(len, openings, outerMat, cornerExt) {
         var g = new THREE.Group(), y0 = 0.24;
         openings = (openings || []).slice().sort(function (a, b) { return a.x0 - b.x0; });
         var cursor = -len / 2;
+        var OUT = T / 2 + 0.012, BARRA = 0.46;
         function seg(xa, xb, ya, yb) {
             if (xb - xa < 0.001 || yb - ya < 0.001) return;
             var mats = [outerMat, outerMat, M.renderIn, M.renderIn, outerMat, M.renderIn];
             var mesh = shadowy(new THREE.Mesh(new THREE.BoxGeometry(xb - xa, yb - ya, T), mats));
             mesh.position.set((xa + xb) / 2, y0 + (ya + yb) / 2, 0);
             g.add(mesh);
+            /* barra pintada junto ao chão */
+            if (ya < 0.001) { var bh = Math.min(BARRA, yb); box(xb - xa, bh, 0.024, M.trim, (xa + xb) / 2, y0 + bh / 2, OUT, g, true); }
         }
         openings.forEach(function (o) {
             seg(cursor, o.x0, 0, H); seg(o.x0, o.x1, 0, o.y0); seg(o.x0, o.x1, o.y1, H);
@@ -270,8 +293,25 @@
             box(ow, fw, T + 0.04, M.frame, cx, y0 + o.y1 - fw / 2, 0, g);
             box(fw, oh, T + 0.04, M.frame, o.x0 + fw / 2, cy, 0, g);
             box(fw, oh, T + 0.04, M.frame, o.x1 - fw / 2, cy, 0, g);
+            /* moldura pintada à volta do vão (cantaria) */
+            var mw = 0.13, mz = OUT + 0.004;
+            box(ow + mw * 2, mw, 0.03, M.trim, cx, y0 + o.y1 + mw / 2, mz, g, true);
+            box(mw, oh + (o.door ? 0 : mw), 0.03, M.trim, o.x0 - mw / 2, cy - (o.door ? 0 : mw / 2), mz, g, true);
+            box(mw, oh + (o.door ? 0 : mw), 0.03, M.trim, o.x1 + mw / 2, cy - (o.door ? 0 : mw / 2), mz, g, true);
+            if (!o.door && !o.noShutters) {
+                /* portadas de madeira abertas de cada lado */
+                var sw = ow / 2 - 0.02;
+                [-1, 1].forEach(function (sd) {
+                    var sx = sd < 0 ? o.x0 - mw - sw / 2 - 0.01 : o.x1 + mw + sw / 2 + 0.01;
+                    box(sw, oh - 0.04, 0.035, M.shutter, sx, cy, OUT + 0.02, g, true);
+                    for (var r = 0; r < 5; r++) box(sw - 0.06, 0.02, 0.02, M.frame, sx, y0 + o.y0 + (r + 1) * (oh / 6), OUT + 0.04, g, true);
+                });
+            }
             if (o.door) {
                 box(ow - fw * 2, oh - fw, 0.06, M.oakSolid, cx, y0 + o.y0 + (oh - fw) / 2, T / 2 - 0.02, g, true);
+                /* almofadas da porta e postigo */
+                [0.55, 1.35].forEach(function (py) { box(ow - fw * 2 - 0.22, 0.5, 0.02, M.walnut, cx, y0 + o.y0 + py, T / 2 + 0.02, g, true); });
+                var pg = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 0.22), M.glass); pg.position.set(cx, y0 + o.y0 + 1.85, T / 2 + 0.035); g.add(pg);
                 box(0.04, 0.22, 0.05, M.metal, o.x1 - 0.22, y0 + 1.0, T / 2 + 0.03, g);
             } else {
                 box(ow, fw, T + 0.08, M.stone, cx, y0 + o.y0 + fw / 2, 0.02, g);
@@ -283,7 +323,14 @@
             cursor = o.x1;
         });
         seg(cursor, len / 2, 0, H);
-        box(len + 0.04, 0.08, T + 0.08, M.stone, 0, y0 + H - 0.04, 0, g);
+        /* cornija branca no topo e cunhais pintados nos cantos */
+        box(len + 0.04, 0.16, T + 0.1, M.stone, 0, y0 + H - 0.08, 0, g);
+        var cw = 0.26, ext = cornerExt || 0;
+        [-1, 1].forEach(function (sd) {
+            var x = sd * (len / 2 + ext - cw / 2);
+            box(cw, H - 0.16, 0.026, M.trim, x, y0 + (H - 0.16) / 2, OUT + 0.002, g, true);
+            if (!ext) box(0.026, H - 0.16, T, M.trim, sd * (len / 2 + 0.013), y0 + (H - 0.16) / 2, 0, g, true);
+        });
         return g;
     }
     var frontPivot = new THREE.Group();
@@ -295,16 +342,20 @@
         O({ x0: 1.9, x1: 3.3, y0: 0.9, y1: 2.05 })
     ], M.render);
     front.position.y = -0.24;
+    var azu = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.5), M.azulejo);
+    azu.position.set(0.5 * KS + 0.62, 0.24 + 1.45, T / 2 + 0.02);
+    front.add(azu);
+    box(0.56, 0.56, 0.02, M.trim, azu.position.x, azu.position.y, T / 2 + 0.012, front, true);
     frontPivot.add(front);
     part(frontPivot, 0.18);
 
-    var back = wall(W, [O({ x0: -2.6, x1: -1.4, y0: 1.2, y1: 2.05 }), O({ x0: 2.4, x1: 3.2, y0: 1.5, y1: 2.05 })], M.render);
+    var back = wall(W, [O({ x0: -2.6, x1: -1.4, y0: 1.2, y1: 2.05 }), O({ x0: 2.4, x1: 3.2, y0: 1.5, y1: 2.05, noShutters: true })], M.render);
     back.position.set(0, 0, -D / 2 + T / 2);
     back.rotation.y = Math.PI;
     house.add(back);
     part(back, 0.1);
 
-    var left = wall(D - 2 * T, [O({ x0: -1.0, x1: 0.2, y0: 0.9, y1: 2.05 })], M.render);
+    var left = wall(D - 2 * T, [O({ x0: -1.0, x1: 0.2, y0: 0.9, y1: 2.05 })], M.render, T);
     left.position.set(-W / 2 + T / 2, 0, 0);
     left.rotation.y = Math.PI / 2;
     house.add(left);
@@ -313,7 +364,7 @@
     var rightPivot = new THREE.Group();
     rightPivot.position.set(W / 2 - T / 2, 0.24, 0);
     house.add(rightPivot);
-    var right = wall(D - 2 * T, [O({ x0: -2.2, x1: -1.4, y0: 1.5, y1: 2.05 }), O({ x0: 0.6, x1: 1.8, y0: 0.9, y1: 2.05 })], M.render);
+    var right = wall(D - 2 * T, [O({ x0: -2.2, x1: -1.4, y0: 1.5, y1: 2.05, noShutters: true }), O({ x0: 0.6, x1: 1.8, y0: 0.9, y1: 2.05 })], M.render, T);
     right.rotation.y = -Math.PI / 2;
     right.position.y = -0.24;
     rightPivot.add(right);
@@ -640,7 +691,7 @@
         box(0.02, 2.5, 3.2, M.paint, -3.79, F + 1.25, 1.18, n, true);
         box(0.42, 0.36, 2.2, M.walnut, -3.56, F + 0.3, 1.18, n);
         box(0.06, 0.88, 1.56, M.black, -3.72, F + 1.35, 1.18, n);
-        var tvCanvas = document.createElement('canvas'); tvCanvas.width = 960; tvCanvas.height = 540;
+        var tvCanvas = document.createElement('canvas'); tvCanvas.width = 1280; tvCanvas.height = 720;
         var tvTex = new THREE.CanvasTexture(tvCanvas); tvTex.encoding = THREE.sRGBEncoding;
         var tvOnMat = new THREE.MeshBasicMaterial({ map: tvTex, toneMapped: false });
         var screen = new THREE.Mesh(new THREE.PlaneGeometry(1.46, 0.8), M.tvScreen);
@@ -1076,13 +1127,13 @@
         }
     }
     /* narração do anúncio, com a voz portuguesa do sistema quando existe */
-    var LOOP = 24;
+    var LOOP = 30;
     var LINES = [
-        [0.4, 'EAJ Remodelações.'],
-        [4.2, 'A casa inteira, remodelada por uma só equipa.'],
-        [8.3, 'Cozinhas, casas de banho, pintura, eletricidade, canalização, carpintaria e alvenaria.'],
-        [14.8, 'Trabalhamos em Batalha, Leiria e Porto de Mós, com orçamento em vinte e quatro horas.'],
-        [19.8, 'Peça o seu orçamento pelo nove um um, um zero três, dois cinco seis.']
+        [0.8, 'EAJ Remodelações.'],
+        [5.4, 'A casa inteira, remodelada por uma só equipa.'],
+        [10.5, 'Cozinhas, casas de banho, pintura e pladur, eletricidade, canalização, carpintaria e alvenaria.'],
+        [17.4, 'Trabalhamos em Batalha, Leiria e Porto de Mós, e respondemos em até vinte e quatro horas.'],
+        [23.2, 'Peça já o seu orçamento.']
     ];
     function voice() {
         if (!('speechSynthesis' in window)) return null;
@@ -1108,79 +1159,225 @@
     }
 
     /* ── anúncio desenhado no ecrã da TV ── */
+    /* ── anúncio da TV: 30 s em 5 cenas, desenhado ao vivo numa textura 1280×720 ── */
+    var promoImg = (function () {
+        function img(src) { var i = new Image(); i.src = src; return i; }
+        var names = ['cozinha', 'banho', 'pintura', 'eletrica', 'canalizacao', 'carpintaria', 'alvenaria', 'geral'];
+        return {
+            logo: img('assets/img/logo-eaj-claro.png'),
+            icons: names.map(function (n) { return img('assets/icons/' + n + '.webp'); })
+        };
+    })();
+    var promoDust = (function () {
+        var r = rand(42), out = [];
+        for (var i = 0; i < 70; i++) out.push({ x: r() * 960, y: r() * 540, s: 0.6 + r() * 2.2, v: 6 + r() * 18, p: r() * 6.28 });
+        return out;
+    })();
+    var promoCuts = [5, 10, 17, 22.6], lastCut = -1;
+    function whoosh() {
+        var ctx = ac(); if (!ctx || !audio.music) return;
+        var len = 0.7, buf = ctx.createBuffer(1, ctx.sampleRate * len, ctx.sampleRate), d = buf.getChannelData(0);
+        for (var i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.sin(Math.PI * i / d.length);
+        var src = ctx.createBufferSource(); src.buffer = buf;
+        var bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 1.4;
+        bp.frequency.setValueAtTime(300, ctx.currentTime); bp.frequency.exponentialRampToValueAtTime(3200, ctx.currentTime + len);
+        var gn = ctx.createGain(); gn.gain.value = 0.22;
+        src.connect(bp); bp.connect(gn); gn.connect(ctx.destination); src.start();
+    }
     function drawPromo(t) {
-        var tv = devices.tv, c = tv.canvas, g = c.getContext('2d'), W = c.width, H = c.height;
+        var tv = devices.tv, c = tv.canvas, g = c.getContext('2d'), W = 960, H = 540;
         var lt = t % LOOP;
-        var bg = g.createLinearGradient(0, 0, W, H); bg.addColorStop(0, '#1b1612'); bg.addColorStop(1, '#0d0b09');
-        g.fillStyle = bg; g.fillRect(0, 0, W, H);
-        g.fillStyle = 'rgba(255,106,0,0.10)'; g.beginPath(); g.arc(W * 0.85, H * 0.2, 260, 0, Math.PI * 2); g.fill();
-        function sceneAlpha(a, b) { return Math.max(0, Math.min(1, (lt - a) / 0.45, (b - lt) / 0.45)); }
+        g.setTransform(c.width / W, 0, 0, c.height / H, 0, 0);
+        g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+        var cms = (window.__eajCMS && window.__eajCMS.contacts) || {};
+        var phone = (cms.phone || '+351 911 103 256').replace(/^\+351\s*/, ''), email = cms.email || 'geral@eajremodelacoes.com';
+        var ORANGE = '#ff6a00', CREAM = '#f5efe6', MUTED = '#b9aea2';
+        var cl = function (k) { return Math.max(0, Math.min(1, k)); };
+        var eo = function (k) { k = cl(k); return 1 - Math.pow(1 - k, 3); };
+        var eb = function (k) { k = cl(k); var c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(k - 1, 3) + c1 * Math.pow(k - 1, 2); };
+        var eio = function (k) { k = cl(k); return k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2; };
         function serif(px) { return '400 ' + px + 'px "Instrument Serif", Georgia, serif'; }
         function sans(px, w) { return (w || 500) + ' ' + px + 'px "Instrument Sans", system-ui, sans-serif'; }
-        var e = function (k) { return 1 - Math.pow(1 - Math.max(0, Math.min(1, k)), 3); };
-        g.textAlign = 'center'; g.textBaseline = 'middle';
-        /* 1. tijolos a cair e nome */
-        var a = sceneAlpha(0, 4);
+        function win(a, b, f) { return cl(Math.min((lt - a) / (f || 0.5), (b - lt) / (f || 0.5))); }
+        function rr(x, y, w, h, r) { g.beginPath(); if (g.roundRect) g.roundRect(x, y, w, h, r); else g.rect(x, y, w, h); }
+
+        /* fundo: gradiente quente, luz que passeia, grelha de planta e pó no ar */
+        var bg = g.createLinearGradient(0, 0, W, H); bg.addColorStop(0, '#1c1713'); bg.addColorStop(1, '#0b0908');
+        g.fillStyle = bg; g.fillRect(0, 0, W, H);
+        var lx = W * (0.5 + 0.38 * Math.sin(t * 0.25)), ly = H * (0.35 + 0.2 * Math.cos(t * 0.31));
+        var leak = g.createRadialGradient(lx, ly, 0, lx, ly, 520); leak.addColorStop(0, 'rgba(255,106,0,0.16)'); leak.addColorStop(1, 'rgba(255,106,0,0)');
+        g.fillStyle = leak; g.fillRect(0, 0, W, H);
+        g.strokeStyle = 'rgba(245,239,230,0.045)'; g.lineWidth = 1;
+        var off = (t * 8) % 48;
+        for (var gx = -48 + off; gx < W; gx += 48) { g.beginPath(); g.moveTo(gx, 0); g.lineTo(gx, H); g.stroke(); }
+        for (var gy = -48 + off; gy < H; gy += 48) { g.beginPath(); g.moveTo(0, gy); g.lineTo(W, gy); g.stroke(); }
+        promoDust.forEach(function (p) {
+            var y = (p.y - t * p.v) % H; if (y < 0) y += H;
+            g.globalAlpha = 0.25 + 0.25 * Math.sin(t * 1.3 + p.p);
+            g.fillStyle = CREAM; g.beginPath(); g.arc(p.x + Math.sin(t * 0.6 + p.p) * 8, y, p.s, 0, 6.283); g.fill();
+        });
+        g.globalAlpha = 1; g.textAlign = 'center'; g.textBaseline = 'middle';
+        var logo = promoImg.logo, logoOk = logo.complete && logo.naturalWidth;
+
+        /* 1 · logótipo com brilho a passar (0–5 s) */
+        var a = win(0, 5);
         if (a > 0) {
             g.globalAlpha = a;
-            var bw = 92, bh = 64, cx = W / 2, cy = H / 2 - 70;
-            [[-bw / 2 - 6, 0, '#f5efe6', 0], [bw / 2 + 6, 0, '#ff6a00', 0.15], [0, -bh - 10, '#f5efe6', 0.3]].forEach(function (b) {
-                var k = e((lt - 0.2 - b[3]) / 0.6), y = cy + b[1] - (1 - k) * 220;
-                g.fillStyle = b[2]; g.globalAlpha = a * Math.min(1, k * 2);
-                g.beginPath(); g.roundRect ? g.roundRect(cx + b[0] - bw / 2, y - bh / 2, bw, bh, 8) : g.rect(cx + b[0] - bw / 2, y - bh / 2, bw, bh); g.fill();
-            });
-            var k2 = e((lt - 1.1) / 0.8); g.globalAlpha = a * k2;
-            g.fillStyle = '#f5efe6'; g.font = serif(96); g.fillText('EAJ Remodelações', W / 2, H / 2 + 90 + (1 - k2) * 20);
+            var k = eb((lt - 0.3) / 1.1), sc = 0.82 + 0.18 * k, lw = 300 * sc, lh = logoOk ? lw * logo.naturalHeight / logo.naturalWidth : 270 * sc;
+            var lx0 = W / 2 - lw / 2, ly0 = H / 2 - lh / 2 - 34;
+            /* anel de luz atrás */
+            var ring = g.createRadialGradient(W / 2, ly0 + lh / 2, 10, W / 2, ly0 + lh / 2, 260);
+            ring.addColorStop(0, 'rgba(255,140,40,' + (0.28 * eo(lt / 1.4)) + ')'); ring.addColorStop(1, 'rgba(255,140,40,0)');
+            g.fillStyle = ring; g.fillRect(0, 0, W, H);
+            g.globalAlpha = a * eo((lt - 0.2) / 0.8);
+            if (logoOk) {
+                g.drawImage(logo, lx0, ly0 + (1 - k) * 30, lw, lh);
+                /* reflexo a atravessar o logótipo */
+                var sx = -200 + ((lt - 1.4) / 1.3) * (lw + 400);
+                if (lt > 1.4 && lt < 2.9) {
+                    var oc = tv.shine || (tv.shine = document.createElement('canvas')); oc.width = 600; oc.height = 600;
+                    var o = oc.getContext('2d'); o.clearRect(0, 0, 600, 600);
+                    o.drawImage(logo, 0, 0, 600, 600 * logo.naturalHeight / logo.naturalWidth);
+                    o.globalCompositeOperation = 'source-atop';
+                    var sg = o.createLinearGradient(sx * 600 / lw - 80, 0, sx * 600 / lw + 80, 600);
+                    sg.addColorStop(0, 'rgba(255,255,255,0)'); sg.addColorStop(0.5, 'rgba(255,255,255,0.85)'); sg.addColorStop(1, 'rgba(255,255,255,0)');
+                    o.fillStyle = sg; o.fillRect(0, 0, 600, 600);
+                    g.drawImage(oc, 0, 0, 600, 600 * logo.naturalHeight / logo.naturalWidth, lx0, ly0, lw, lh);
+                }
+            } else { g.fillStyle = CREAM; g.font = serif(96); g.fillText('EAJ', W / 2, H / 2 - 30); }
+            var k2 = eo((lt - 1.8) / 0.8);
+            g.globalAlpha = a * k2; g.fillStyle = MUTED; g.font = sans(20, 500);
+            g.fillText('Remodelações completas · Batalha · Leiria · Porto de Mós', W / 2, ly0 + lh + 44 + (1 - k2) * 14);
         }
-        /* 2. frase principal */
-        a = sceneAlpha(4, 8);
+
+        /* 2 · frase principal, palavra a palavra, com pincelada de rolo (5–10 s) */
+        a = win(5, 10);
         if (a > 0) {
-            g.globalAlpha = a; g.fillStyle = '#f5efe6';
-            var k3 = e((lt - 4.1) / 0.7), k4 = e((lt - 4.9) / 0.7);
-            g.font = serif(84); g.globalAlpha = a * k3; g.fillText('A casa inteira,', W / 2, H / 2 - 50 + (1 - k3) * 24);
-            g.globalAlpha = a * k4; g.fillText('remodelada por uma só equipa', W / 2, H / 2 + 46 + (1 - k4) * 24);
-            g.fillStyle = '#ff6a00'; g.globalAlpha = a; g.fillRect(W / 2 - 60 * e((lt - 5.6) / 0.8), H / 2 + 118, 120 * e((lt - 5.6) / 0.8), 4);
-        }
-        /* 3. serviços */
-        a = sceneAlpha(8, 14.5);
-        if (a > 0) {
-            g.globalAlpha = a; g.fillStyle = '#ff6a00'; g.font = sans(26, 600); g.fillText('O que fazemos', W / 2, 92);
-            var items = ['Cozinhas', 'Casas de banho', 'Pintura', 'Eletricidade', 'Canalização', 'Carpintaria', 'Alvenaria'];
-            items.forEach(function (it, i) {
-                var k = e((lt - 8.4 - i * 0.55) / 0.5), col = i % 2, row = Math.floor(i / 2);
-                var x = col ? W / 2 + 40 : W / 2 - 40, y = 170 + row * 82;
-                if (i === 6) { x = W / 2; }
-                g.globalAlpha = a * k; g.textAlign = i === 6 ? 'center' : (col ? 'left' : 'right');
-                g.fillStyle = '#f5efe6'; g.font = serif(54); g.fillText(it, x + (col ? 1 : -1) * (1 - k) * 30 * (i === 6 ? 0 : 1), y);
-            });
+            var words1 = ['A', 'casa', 'inteira,'], words2 = ['remodelada', 'por', 'uma', 'só', 'equipa'];
+            g.font = serif(76); g.textAlign = 'left';
+            function line(words, y, t0) {
+                var total = words.reduce(function (s, w) { return s + g.measureText(w + ' ').width; }, 0), x = W / 2 - total / 2;
+                words.forEach(function (w, i) {
+                    var kk = eo((lt - t0 - i * 0.12) / 0.6);
+                    g.save(); g.beginPath(); g.rect(x - 4, y - 52, g.measureText(w).width + 12, 104); g.clip();
+                    g.globalAlpha = a; g.fillStyle = CREAM; g.fillText(w, x, y + (1 - kk) * 80);
+                    g.restore();
+                    x += g.measureText(w + ' ').width;
+                });
+            }
+            /* pincelada laranja atrás da segunda linha */
+            var pk = eio((lt - 6.4) / 0.9);
+            if (pk > 0) {
+                g.globalAlpha = a * 0.95; g.fillStyle = ORANGE;
+                var px0 = 130, pw = (W - 260) * pk, py = H / 2 + 46;
+                g.beginPath(); g.moveTo(px0, py - 34);
+                for (var q = 0; q <= 20; q++) g.lineTo(px0 + pw * q / 20, py - 34 + Math.sin(q * 1.7) * 3);
+                for (q = 20; q >= 0; q--) g.lineTo(px0 + pw * q / 20, py + 36 + Math.cos(q * 1.3) * 4);
+                g.closePath(); g.fill();
+                g.globalAlpha = a * 0.25; g.fillStyle = '#fff';
+                for (q = 0; q < 6; q++) g.fillRect(px0, py - 26 + q * 11, pw, 1.4);
+            }
+            g.globalAlpha = a;
+            line(words1, H / 2 - 46, 5.2);
+            line(words2, H / 2 + 46, 5.6);
             g.textAlign = 'center';
         }
-        /* 4. onde trabalhamos */
-        a = sceneAlpha(14.5, 19.5);
+
+        /* 3 · serviços com os ícones 3D animados (10–17 s) */
+        a = win(10, 17);
         if (a > 0) {
             g.globalAlpha = a;
-            var k5 = e((lt - 14.7) / 0.7);
-            g.strokeStyle = '#ff6a00'; g.lineWidth = 6; g.beginPath();
-            var px = W / 2, py = H / 2 - 120 - (1 - k5) * 40;
-            g.arc(px, py, 30, Math.PI * 0.85, Math.PI * 2.15); g.lineTo(px, py + 62); g.closePath(); g.stroke();
-            g.beginPath(); g.arc(px, py, 10, 0, Math.PI * 2); g.stroke();
-            g.fillStyle = '#f5efe6'; g.font = serif(72); g.fillText('Batalha · Leiria · Porto de Mós', W / 2, H / 2 + 20);
-            var k6 = e((lt - 15.8) / 0.7); g.globalAlpha = a * k6;
-            g.fillStyle = '#d9cbbb'; g.font = sans(30, 500); g.fillText('Orçamento em 24 horas, sem compromisso', W / 2, H / 2 + 100);
+            var zoom = 1 + (lt - 10) * 0.006;
+            g.save(); g.translate(W / 2, H / 2); g.scale(zoom, zoom); g.translate(-W / 2, -H / 2);
+            g.fillStyle = ORANGE; g.font = sans(18, 600); g.fillText('O QUE FAZEMOS', W / 2, 58);
+            g.fillStyle = CREAM; g.font = serif(40); g.fillText('Uma equipa para a obra inteira', W / 2, 98);
+            var labels = ['Cozinhas', 'Casas de banho', 'Pintura e pladur', 'Eletricidade', 'Canalização', 'Carpintaria', 'Alvenaria', 'Remodelação geral'];
+            labels.forEach(function (lab, i) {
+                var col = i % 4, row = Math.floor(i / 4), cw = 196, ch = 170, x = W / 2 - 2 * cw - 18 + col * (cw + 12), y = 140 + row * (ch + 14);
+                var kk = eb((lt - 10.3 - i * 0.18) / 0.55);
+                if (kk <= 0) return;
+                g.save(); g.globalAlpha = a * cl(kk);
+                g.translate(x + cw / 2, y + ch / 2); g.scale(0.85 + 0.15 * kk, 0.85 + 0.15 * kk); g.translate(-cw / 2, -ch / 2);
+                rr(0, 0, cw, ch, 16); g.fillStyle = 'rgba(245,239,230,0.06)'; g.fill();
+                g.strokeStyle = 'rgba(245,239,230,0.12)'; g.lineWidth = 1; g.stroke();
+                var ic = promoImg.icons[i];
+                if (ic.complete && ic.naturalWidth) {
+                    var fw = ic.naturalWidth / 24, fr = Math.floor(((lt - 10.3 - i * 0.18) * 20) % 24 + 24) % 24;
+                    g.drawImage(ic, fr * fw, 0, fw, ic.naturalHeight, cw / 2 - 50, 14, 100, 100);
+                }
+                g.fillStyle = CREAM; g.font = sans(17, 500); g.fillText(lab, cw / 2, ch - 26);
+                g.restore();
+            });
+            g.restore();
         }
-        /* 5. contacto */
-        a = sceneAlpha(19.5, 24);
+
+        /* 4 · onde trabalhamos: mapa com pinos (17–22.6 s) */
+        a = win(17, 22.6);
         if (a > 0) {
             g.globalAlpha = a;
-            g.fillStyle = '#d9cbbb'; g.font = sans(28, 500); g.fillText('Peça o seu orçamento', W / 2, H / 2 - 110);
-            var k7 = e((lt - 19.8) / 0.7);
-            g.fillStyle = '#ff6a00'; g.font = serif(118); g.globalAlpha = a * k7; g.fillText('911 103 256', W / 2, H / 2 + (1 - k7) * 20);
-            g.globalAlpha = a; g.fillStyle = '#f5efe6'; g.font = sans(28, 500); g.fillText('geral@eajremodelacoes.com', W / 2, H / 2 + 110);
+            var towns = [['Leiria', 330, 330], ['Batalha', 520, 250], ['Porto de Mós', 650, 380]];
+            g.setLineDash([8, 10]); g.lineDashOffset = -lt * 30; g.strokeStyle = 'rgba(255,106,0,0.7)'; g.lineWidth = 3;
+            var lk = eio((lt - 17.6) / 1.4);
+            g.beginPath(); g.moveTo(towns[0][1], towns[0][2]);
+            var mx = towns[0][1] + (towns[1][1] - towns[0][1]) * Math.min(1, lk * 2), my = towns[0][2] + (towns[1][2] - towns[0][2]) * Math.min(1, lk * 2);
+            g.lineTo(mx, my);
+            if (lk > 0.5) { var k3 = (lk - 0.5) * 2; g.lineTo(towns[1][1] + (towns[2][1] - towns[1][1]) * k3, towns[1][2] + (towns[2][2] - towns[1][2]) * k3); }
+            g.stroke(); g.setLineDash([]);
+            towns.forEach(function (tw, i) {
+                var kk = eb((lt - 17.3 - i * 0.45) / 0.6); if (kk <= 0) return;
+                var px = tw[1], py = tw[2] - (1 - kk) * 60;
+                var pulse = (lt * 0.8 + i * 0.3) % 1;
+                g.globalAlpha = a * (1 - pulse) * 0.6; g.strokeStyle = ORANGE; g.lineWidth = 2;
+                g.beginPath(); g.ellipse(tw[1], tw[2] + 4, 10 + pulse * 34, 4 + pulse * 12, 0, 0, 6.283); g.stroke();
+                g.globalAlpha = a * cl(kk); g.fillStyle = ORANGE;
+                g.beginPath(); g.arc(px, py - 30, 16, Math.PI * 0.8, Math.PI * 2.2); g.lineTo(px, py); g.closePath(); g.fill();
+                g.fillStyle = '#1c1713'; g.beginPath(); g.arc(px, py - 30, 6, 0, 6.283); g.fill();
+                g.fillStyle = CREAM; g.font = serif(34); g.fillText(tw[0], px, py + 34);
+            });
+            var k4 = eo((lt - 19.2) / 0.7);
+            g.globalAlpha = a * k4; g.fillStyle = CREAM; g.font = serif(46); g.fillText('Perto de si, do orçamento à entrega', W / 2, 96 + (1 - k4) * 16);
+            g.fillStyle = MUTED; g.font = sans(20, 500); g.fillText('Resposta em até 24 horas', W / 2, 470);
         }
-        /* barra de progresso e marca d'água */
-        g.globalAlpha = 1; g.fillStyle = 'rgba(255,255,255,0.12)'; g.fillRect(0, H - 6, W, 6);
-        g.fillStyle = '#ff6a00'; g.fillRect(0, H - 6, W * (lt / LOOP), 6);
-        g.textAlign = 'left'; g.fillStyle = 'rgba(245,239,230,0.55)'; g.font = sans(20, 600); g.fillText('EAJ', 28, 36);
+
+        /* 5 · cartão final com contactos (22.6–30 s) */
+        a = win(22.6, 30, 0.6);
+        if (a > 0) {
+            g.globalAlpha = a;
+            if (logoOk) { var lw2 = 150, lh2 = lw2 * logo.naturalHeight / logo.naturalWidth, k5 = eb((lt - 22.8) / 0.7); g.globalAlpha = a * cl(k5); g.drawImage(logo, W / 2 - lw2 / 2, 40 + (1 - k5) * 20, lw2, lh2); }
+            var k6 = eo((lt - 23.3) / 0.6);
+            g.globalAlpha = a * k6; g.fillStyle = MUTED; g.font = sans(22, 500); g.fillText('Peça o seu orçamento', W / 2, 250);
+            var k7 = eb((lt - 23.7) / 0.7);
+            g.globalAlpha = a * cl(k7); g.fillStyle = ORANGE; g.font = serif(104);
+            g.save(); g.translate(W / 2, 330); g.scale(0.9 + 0.1 * k7, 0.9 + 0.1 * k7); g.fillText(phone, 0, 0); g.restore();
+            var pulse2 = (lt * 0.9) % 1;
+            g.globalAlpha = a * (1 - pulse2) * 0.35; g.strokeStyle = ORANGE; g.lineWidth = 2;
+            rr(W / 2 - 270 - pulse2 * 20, 272 - pulse2 * 12, 540 + pulse2 * 40, 116 + pulse2 * 24, 58); g.stroke();
+            var k8 = eo((lt - 24.4) / 0.6);
+            g.globalAlpha = a * k8; g.fillStyle = CREAM; g.font = sans(24, 500); g.fillText(email, W / 2, 430);
+            g.fillStyle = MUTED; g.font = sans(18, 500); g.fillText('Batalha · Leiria · Porto de Mós', W / 2, 468);
+        }
+
+        /* transição: passagem de rolo laranja entre cenas */
+        promoCuts.forEach(function (ct, i) {
+            var k = (lt - (ct - 0.45)) / 0.9;
+            if (k > 0 && k < 1) {
+                var x = -260 + eio(k) * (W + 520);
+                g.globalAlpha = 1; g.fillStyle = ORANGE;
+                g.beginPath(); g.moveTo(x - 220, 0); g.lineTo(x + 40, 0); g.lineTo(x - 20, H); g.lineTo(x - 280, H); g.closePath(); g.fill();
+                g.fillStyle = 'rgba(255,255,255,0.18)'; for (var q = 0; q < 9; q++) g.fillRect(x - 280, q * 60 + 8, 320, 2);
+                if (lastCut !== i && Math.abs(k - 0.2) < 0.2) { lastCut = i; whoosh(); }
+            }
+        });
+        if (lt < 1) lastCut = -1;
+
+        /* vinheta, marca d'água e barra de progresso */
+        g.globalAlpha = 1;
+        var vg = g.createRadialGradient(W / 2, H / 2, H * 0.35, W / 2, H / 2, W * 0.75); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,0.55)');
+        g.fillStyle = vg; g.fillRect(0, 0, W, H);
+        if (lt > 5 && lt < 22.6 && logoOk) { g.globalAlpha = 0.7; g.drawImage(logo, 22, 18, 64, 64 * logo.naturalHeight / logo.naturalWidth); }
+        g.globalAlpha = 1; g.fillStyle = 'rgba(255,255,255,0.1)'; g.fillRect(0, H - 4, W, 4);
+        g.fillStyle = ORANGE; g.fillRect(0, H - 4, W * (lt / LOOP), 4);
+        g.setTransform(1, 0, 0, 1, 0, 0);
         tv.tex.needsUpdate = true;
     }
 
@@ -1505,9 +1702,55 @@
     stage.classList.add('is-ready');
     request();
 
+    /* ── cores de tinta da fachada (paletas tradicionais portuguesas) ── */
+    var FACADES = [
+        { id: 'cal-anil', name: 'Cal e azul anil', wall: '#f6f3ec', trim: '#1f4e9c', shutter: '#2f5d3a' },
+        { id: 'cal-ocre', name: 'Cal e amarelo ocre', wall: '#f6f3ec', trim: '#d6a02a', shutter: '#5a3a22' },
+        { id: 'amarelo', name: 'Amarelo e branco', wall: '#ecc76a', trim: '#f7f4ee', shutter: '#2f5d3a' },
+        { id: 'rosa', name: 'Rosa velho', wall: '#e5b3a3', trim: '#f7f4ee', shutter: '#3f5e6e' },
+        { id: 'azul', name: 'Azul céu', wall: '#a9c8e2', trim: '#f7f4ee', shutter: '#20374f' },
+        { id: 'verde', name: 'Verde salva', wall: '#bccaa8', trim: '#f7f4ee', shutter: '#5a3a22' },
+        { id: 'terracota', name: 'Terracota', wall: '#c8714c', trim: '#f2e8d8', shutter: '#2b2b2b' },
+        { id: 'perola', name: 'Cinza pérola', wall: '#d9d8d3', trim: '#5d6266', shutter: '#5d6266' }
+    ];
+    var facadeMats = [[M.render, 'wall'], [roofMats.render, 'wall'], [M.trim, 'trim'], [M.shutter, 'shutter']];
+    function setFacade(id, instant) {
+        var f = FACADES.filter(function (x) { return x.id === id; })[0] || FACADES[0];
+        var from = facadeMats.map(function (m) { return m[0].color.clone(); });
+        var to = facadeMats.map(function (m) { return new THREE.Color(f[m[1]]); });
+        if (instant) facadeMats.forEach(function (m, i) { m[0].color.copy(to[i]); });
+        else tween(700, 0, function (k) { var e = easeOut(k); facadeMats.forEach(function (m, i) { m[0].color.copy(from[i]).lerp(to[i], e); }); });
+        state.facade = f.id;
+        try { localStorage.setItem('eaj-facade', f.id); } catch (e) {}
+        $$facade();
+        request();
+    }
+    var facBox = stage.querySelector('.facade');
+    function $$facade() {
+        if (!facBox) return;
+        facBox.querySelectorAll('[data-facade]').forEach(function (b) {
+            var on = b.getAttribute('data-facade') === state.facade;
+            b.classList.toggle('is-on', on); b.setAttribute('aria-pressed', String(on));
+        });
+    }
+    if (facBox) {
+        var list = facBox.querySelector('.facade-list');
+        list.innerHTML = FACADES.map(function (f) {
+            return '<button type="button" data-facade="' + f.id + '" title="' + f.name + '" aria-pressed="false"><i style="background:linear-gradient(135deg,' + f.wall + ' 0 58%,' + f.trim + ' 58% 100%)"></i><span>' + f.name + '</span></button>';
+        }).join('');
+        var toggle = facBox.querySelector('.facade-btn');
+        toggle.addEventListener('click', function (e) { e.stopPropagation(); var open = !facBox.classList.contains('is-open'); facBox.classList.toggle('is-open', open); toggle.setAttribute('aria-expanded', String(open)); });
+        list.addEventListener('click', function (e) { var b = e.target.closest('[data-facade]'); if (b) setFacade(b.getAttribute('data-facade')); });
+        document.addEventListener('click', function (e) { if (!facBox.contains(e.target)) { facBox.classList.remove('is-open'); toggle.setAttribute('aria-expanded', 'false'); } });
+    }
+    var savedFacade = null;
+    try { savedFacade = localStorage.getItem('eaj-facade'); } catch (e) {}
+    setFacade(savedFacade || 'cal-anil', true);
+
     /* para testes */
     window.__eajHouse = {
         open: function (p) { state.openTarget = state.open = p; state.intro = 1; parts.forEach(function (o) { o.position.y = o.userData.home.y; o.visible = true; }); request(); },
-        enter: enterRoom, exit: exitRoom
+        enter: enterRoom, exit: exitRoom, facade: setFacade,
+        promoFrame: function (t) { if (!devices.tv) return null; drawPromo(t); return devices.tv.canvas.toDataURL('image/jpeg', 0.8); }
     };
 })();

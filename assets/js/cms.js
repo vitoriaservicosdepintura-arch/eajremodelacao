@@ -112,8 +112,11 @@
             if (k === 'mailto' && contacts.email) v = 'mailto:' + contacts.email;
             if (k === 'instagram' && contacts.instagram) v = contacts.instagram;
             if (k === 'facebook' && contacts.facebook) v = contacts.facebook;
+            if (k === 'googleReviews' && contacts.googleReviews) v = contacts.googleReviews;
             el.setAttribute('href', v || def);
         });
+        renderReviews(c.reviews || [], contacts.googleReviews);
+
         /* título e descrição da página */
         var seo = c.seo || {};
         remember(document.documentElement, 'title', document.title);
@@ -137,6 +140,40 @@
             try { chosen = localStorage.getItem('eaj-tone'); } catch (e) {}
             if (dt && !chosen && window.EAJSetTone) window.EAJSetTone(dt, true);
         }
+    }
+
+    /* ── avaliações reais (coladas no painel) em carrossel ── */
+    function esc(t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function (ch) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]; }); }
+    function renderReviews(list, url) {
+        var box = document.querySelector('[data-reviews]');
+        if (!box) return;
+        var link = url || (box.querySelector('[data-cms-href="googleReviews"]') || {}).href || '#';
+        list = (list || []).filter(function (r) { return r && r.texto && r.nome; });
+        box.classList.toggle('has-reviews', list.length > 0);
+        var score = box.querySelector('[data-reviews-score]');
+        if (score) {
+            if (list.length) {
+                var avg = list.reduce(function (a, r) { return a + (Number(r.estrelas) || 5); }, 0) / list.length;
+                score.innerHTML = '<b>' + avg.toFixed(1).replace('.', ',') + '</b>média de ' + list.length + (list.length === 1 ? ' avaliação' : ' avaliações') + ' no Google';
+            } else score.textContent = '';
+        }
+        var track = box.querySelector('.reviews-track');
+        if (!track) return;
+        if (!list.length) { track.innerHTML = ''; return; }
+        var star = '<svg class="ico"><use href="#i-star" /></svg>';
+        var cards = list.map(function (r) {
+            var n = Math.max(1, Math.min(5, Number(r.estrelas) || 5));
+            var ini = r.nome.trim().split(/\s+/).map(function (w) { return w[0]; }).slice(0, 2).join('').toUpperCase();
+            return '<a class="review" href="' + esc(link) + '" target="_blank" rel="noopener" aria-label="Avaliação de ' + esc(r.nome) + ' no Google">' +
+                '<div class="review-top"><div class="stars" aria-label="' + n + ' de 5">' + new Array(n + 1).join(star) + '</div><span class="review-src">Google</span></div>' +
+                '<blockquote>' + esc(r.texto) + '</blockquote>' +
+                '<div class="who"><span class="avatar">' + esc(ini) + '</span><span><b>' + esc(r.nome) + '</b><small>' + esc([r.local, r.data].filter(Boolean).join(' · ')) + '</small></span></div></a>';
+        });
+        var loop = cards.slice();
+        while (loop.length < 6) loop = loop.concat(cards);
+        track.innerHTML = loop.concat(loop).join('');
+        track.style.setProperty('--dur', (loop.length * 8) + 's');
+        Array.prototype.forEach.call(track.children, function (el, i) { if (i >= loop.length) { el.setAttribute('aria-hidden', 'true'); el.tabIndex = -1; } });
     }
 
     window.EAJCMS = { apply: apply, contacts: function () { return (window.__eajCMS && window.__eajCMS.contacts) || {}; } };

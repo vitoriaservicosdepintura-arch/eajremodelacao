@@ -109,6 +109,10 @@
                     <canvas aria-label="Casa em 3D que se abre para mostrar as divisões em obra" role="img"></canvas>
                     <div class="house-ctrl" role="group" aria-label="Rodar e aproximar a casa">
                         <span class="hc-hint" data-cms="topo.span-1">Arraste para rodar · clique na casa e use a roda para aproximar</span>
+                        <div class="facade">
+                            <button type="button" class="facade-btn" aria-expanded="false" aria-label="Escolher a cor de tinta da fachada"><svg class="ico"><use href="#i-paint" /></svg><span>Cor da fachada</span></button>
+                            <div class="facade-list" role="group" aria-label="Cores de tinta da fachada"></div>
+                        </div>
                         <div class="rp-zoom">
                             <button type="button" data-oz="out" aria-label="Afastar"><svg class="ico"><use href="#i-minus" /></svg></button>
                             <button type="button" data-oz="reset" aria-label="Repor vista"><svg class="ico"><use href="#i-rotate" /></svg></button>
@@ -425,27 +429,18 @@
                         <h2 id="cli-t" class="rise" style="--d:60ms" data-cms="clientes.h2-1">O que dizem as pessoas para quem trabalhámos</h2>
                     </div>
                 </div>
-                <div class="quotes">
-                    <figure class="quote rise" style="margin:0">
-                        <div class="stars" aria-label="5 de 5"><svg class="ico"><use href="#i-star" /></svg><svg class="ico"><use href="#i-star" /></svg><svg class="ico"><use href="#i-star" /></svg><svg class="ico"><use href="#i-star" /></svg><svg class="ico"><use href="#i-star" /></svg></div>
-                        <blockquote data-cms="clientes.blockquote-1">A equipa transformou a nossa casa de banho. Cumpriram todos os prazos e o resultado ficou acima do que esperávamos.</blockquote>
-                        <figcaption class="who"><span class="avatar" data-cms="clientes.span-2">MP</span><span><b data-cms="clientes.b-1">Maria Pereira</b><small data-cms="clientes.small-1">Batalha</small></span></figcaption>
-                    </figure>
-                    <figure class="quote rise" style="margin:0;--d:60ms">
-                        <div class="stars" aria-label="5 de 5"><svg class="ico"><use href="#i-star" /></svg><svg class="ico"><use href="#i-star" /></svg><svg class="ico"><use href="#i-star" /></svg><svg class="ico"><use href="#i-star" /></svg><svg class="ico"><use href="#i-star" /></svg></div>
-                        <blockquote data-cms="clientes.blockquote-2">Remodelaram a nossa cozinha com pontualidade e organização. O trabalho ficou muito bem feito.</blockquote>
-                        <figcaption class="who"><span class="avatar" data-cms="clientes.span-3">JC</span><span><b data-cms="clientes.b-2">João Carvalho</b><small data-cms="clientes.small-2">Porto de Mós</small></span></figcaption>
-                    </figure>
-                    <figure class="quote rise" style="margin:0">
-                        <div class="stars" aria-label="5 de 5"><svg class="ico"><use href="#i-star" /></svg><svg class="ico"><use href="#i-star" /></svg><svg class="ico"><use href="#i-star" /></svg><svg class="ico"><use href="#i-star" /></svg><svg class="ico"><use href="#i-star" /></svg></div>
-                        <blockquote data-cms="clientes.blockquote-3">Trataram da obra do princípio ao fim e entregaram antes do prazo. O escritório ficou exatamente como eu queria.</blockquote>
-                        <figcaption class="who"><span class="avatar" data-cms="clientes.span-4">AS</span><span><b data-cms="clientes.b-3">Ana Santos</b><small data-cms="clientes.small-3">Leiria</small></span></figcaption>
-                    </figure>
-                    <figure class="quote rise" style="margin:0;--d:60ms">
-                        <div class="stars" aria-label="5 de 5"><svg class="ico"><use href="#i-star" /></svg><svg class="ico"><use href="#i-star" /></svg><svg class="ico"><use href="#i-star" /></svg><svg class="ico"><use href="#i-star" /></svg><svg class="ico"><use href="#i-star" /></svg></div>
-                        <blockquote data-cms="clientes.blockquote-4">Não tive de me preocupar com nada. Coordenaram todos os trabalhos e a moradia ficou irreconhecível.</blockquote>
-                        <figcaption class="who"><span class="avatar" data-cms="clientes.span-5">RL</span><span><b data-cms="clientes.b-4">Ricardo Lima</b><small data-cms="clientes.small-4">Batalha</small></span></figcaption>
-                    </figure>
+                <div class="reviews rise" style="--d:120ms" data-reviews>
+                    <div class="reviews-viewport" aria-label="Avaliações de clientes no Google">
+                        <div class="reviews-track"></div>
+                    </div>
+                    <div class="reviews-empty">
+                        <svg class="ico"><use href="#i-star" /></svg>
+                        <p data-cms="clientes.p-2">As opiniões dos nossos clientes estão publicadas no Google. Leia-as lá ou deixe a sua.</p>
+                    </div>
+                    <div class="reviews-foot">
+                        <p class="reviews-score" data-reviews-score></p>
+                        <a class="btn btn-secondary" data-cms-href="googleReviews" href="https://www.google.com/search?sca_esv=952753f4411e875b&amp;sxsrf=AKL5yDjzm5XtO2pZmACsTt9gaWCXFjgkPA:1797373829888&amp;uds=AE2AFgbf06ZzDvczg9XBG5Z3qflXVB8r3xks4O9YhlQd47iHob_BTtzbRb1zrv2anxUbp2E98ZqMc4XPs-B6znSVhy559LQW1pSLMwqO0s5VR331B9gkUvq4hoPtLyd6L1IspjPKj5lTXfRZ2AXEnwM2gwD06mj6dA&amp;q=EAJ+-+Remodela%C3%A7%C3%B5es+Cr%C3%ADticas&amp;si=AE1YtOqiKPb2pdLXAi8quZ9vbH4aVq_aX8-3H9iFBLpRNK95c2YTw5WAR366VMLveBYAZzzNq-8uXpLN9HMwJZinYUjpOO6JI1OvFypRcZY7ZMGTXfdlI1fkpFPhOn6dBUgjt-QijJiKOZJGGRsrBP_w-TmF5A4Plg%3D%3D&amp;hl=pt-PT&amp;sa=X&amp;ved=2ahUKEwjZp6Klu9aYAxVcVqQEHc15KiYQ_4MLegQINxAQ&amp;biw=1314&amp;bih=579&amp;dpr=1" target="_blank" rel="noopener"><span data-cms="clientes.span-6">Ver todas as avaliações no Google</span><svg class="ico"><use href="#i-arrow-up-right" /></svg></a>
+                    </div>
                 </div>
             </div>
         </section>

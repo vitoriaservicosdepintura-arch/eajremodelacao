@@ -39,11 +39,16 @@ function clean(c) {
         if (Object.keys(o).length) rooms[k] = o;
     });
     const contacts = cleanMap(c.contacts, 200);
-    ['instagram', 'facebook'].forEach(k => { if (contacts[k] && !/^https:\/\//.test(contacts[k])) delete contacts[k]; });
+    ['instagram', 'facebook', 'googleReviews'].forEach(k => { if (contacts[k] && !/^https:\/\//.test(contacts[k])) delete contacts[k]; });
     const images = cleanMap(c.images, 400);
     Object.keys(images).forEach(k => { if (!/^(\/api\/file\?p=|https:\/\/|assets\/|images\/)/.test(images[k])) delete images[k]; });
+    const reviews = (Array.isArray(c.reviews) ? c.reviews : []).slice(0, 60).map(r => ({
+        nome: str(r && r.nome, 80) || '', local: str(r && r.local, 60) || '', data: str(r && r.data, 40) || '',
+        estrelas: Math.max(1, Math.min(5, parseInt(r && r.estrelas, 10) || 5)), texto: str(r && r.texto, 1500) || ''
+    })).filter(r => r.nome.trim() && r.texto.trim());
     return {
         version: 1,
+        reviews,
         updatedAt: new Date().toISOString(),
         texts: cleanMap(c.texts, 2000),
         images, contacts, rooms, fonts,
