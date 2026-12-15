@@ -355,7 +355,7 @@
     house.add(back);
     part(back, 0.1);
 
-    var left = wall(D - 2 * T, [O({ x0: -1.0, x1: 0.2, y0: 0.9, y1: 2.05 })], M.render, T);
+    var left = wall(D - 2 * T, [O({ x0: 0.6, x1: 1.6, y0: 0.9, y1: 2.05 })], M.render, T);
     left.position.set(-W / 2 + T / 2, 0, 0);
     left.rotation.y = Math.PI / 2;
     house.add(left);
@@ -535,10 +535,10 @@
         box(0.3, 0.75, 0.25, M.steel, -1.2, F + 2.2, -2.66, n);
         /* prateleiras de carvalho com loiça */
         [1.42, 1.85].forEach(function (y) {
-            box(1.4, 0.05, 0.26, M.oakSolid, -3.05, F + y, -2.66, n);
-            for (var k = 0; k < 4; k++) {
-                var bowl = cyl(0.08, 0.05, 0.07, k % 2 ? M.ceramic : M.cushionB, -3.55 + k * 0.32, F + y + 0.06, -2.66, n);
-                if (k === 3) bowl.scale.set(0.8, 2.4, 0.8);
+            box(0.95, 0.05, 0.26, M.oakSolid, -2.15, F + y, -2.66, n);
+            for (var k = 0; k < 3; k++) {
+                var bowl = cyl(0.08, 0.05, 0.07, k % 2 ? M.ceramic : M.cushionB, -2.45 + k * 0.3, F + y + 0.06, -2.66, n);
+                if (k === 2) bowl.scale.set(0.8, 2.4, 0.8);
             }
         });
         /* coluna de forno e micro-ondas */
@@ -674,7 +674,7 @@
         var ladder = new THREE.Group(); ladder.position.set(-3.05, F, 1.2); o.add(ladder);
         [[0, -0.32, 0.18], [0.5, -0.32, 0.18], [0, 0.32, -0.18], [0.5, 0.32, -0.18]].forEach(function (l) { var leg = box(0.06, 1.7, 0.06, M.metal, l[0], 0.83, l[1], ladder); leg.rotation.x = l[2]; });
         for (var s = 0; s < 4; s++) box(0.56, 0.04, 0.1, M.metal, 0.25, 0.3 + s * 0.38, -0.27 + s * 0.065, ladder);
-        box(0.02, 1.7, 2.2, M.paint, -3.79, F + 0.85, 1.55, o);
+        box(0.02, 1.7, 2.2, M.paint, -3.765, F + 0.85, 1.55, o);
         box(2.2, 0.6, 0.9, M.sheet, -1.6, F + 0.3, 0.9, o);
         box(0.5, 0.05, 0.34, M.graphite, -2.4, F + 0.02, 2.0, o);
         box(0.42, 0.02, 0.26, M.paint, -2.4, F + 0.05, 2.0, o);
@@ -688,7 +688,10 @@
     })(S.obra);
     (function (n) {
         /* parede pintada e móvel de TV */
-        box(0.02, 2.5, 3.2, M.paint, -3.79, F + 1.25, 1.18, n, true);
+        /* painel ripado de madeira atrás da TV, afastado da parede para não tremer */
+        box(0.03, 2.3, 2.5, M.oakSolid, -3.755, F + 1.2, 1.18, n, true);
+        for (var sl = 0; sl < 17; sl++) box(0.035, 2.3, 0.06, M.walnut, -3.725, F + 1.2, 1.18 - 1.2 + sl * 0.15, n, true);
+        var ledStrip = box(0.02, 0.02, 2.4, M.led, -3.72, F + 0.06, 1.18, n, true);
         box(0.42, 0.36, 2.2, M.walnut, -3.56, F + 0.3, 1.18, n);
         box(0.06, 0.88, 1.56, M.black, -3.72, F + 1.35, 1.18, n);
         var tvCanvas = document.createElement('canvas'); tvCanvas.width = 1280; tvCanvas.height = 720;
@@ -976,7 +979,7 @@
     var info = {
         cozinha: { t: 'Cozinha remodelada', d: 'Móveis lacados, bancada e ilha em pedra, forno e frigorífico encastrados, placa de indução e iluminação suspensa.', w: ['Alvenaria', 'Canalização', 'Eletricidade', 'Carpintaria'], s: 'Cozinha' },
         banho: { t: 'Casa de banho remodelada', d: 'Banheira de hidromassagem, duche com chuveiro de teto, sanita suspensa, móvel com lavatório e espelho com luz.', w: ['Canalização', 'Revestimentos', 'Eletricidade'], s: 'Casa de banho' },
-        sala: { t: 'Sala remodelada', d: 'Parede pintada, móvel de TV, sofá de canto, iluminação nova e quadro elétrico refeito.', w: ['Pintura', 'Eletricidade', 'Carpintaria'], s: 'Remodelação geral' },
+        sala: { t: 'Sala remodelada', d: 'Painel ripado em madeira, móvel de TV, sofá de canto, iluminação nova e quadro elétrico refeito.', w: ['Pintura', 'Eletricidade', 'Carpintaria'], s: 'Remodelação geral' },
         quarto: { t: 'Quarto remodelado', d: 'Cama de casal com cabeceira, mesas de cabeceira com candeeiros e roupeiro por medida.', w: ['Carpintaria', 'Pintura', 'Eletricidade'], s: 'Carpintaria' }
     };
     window.__eajRoomInfo = info;
@@ -1448,8 +1451,8 @@
             f.k += (f.target - f.k) * (reduce ? 1 : 1 - Math.exp(-dt * 5));
             if (Math.abs(f.target - f.k) > 0.002) busy = true;
             var eased = f.k * f.k * (3 - 2 * f.k);
-            f.doorL.rotation.y = -eased * 1.95;
-            f.doorR.rotation.y = eased * 1.95;
+            f.doorL.rotation.y = -eased * 1.48;
+            f.doorR.rotation.y = eased * 1.48;
             f.light.intensity = eased * 1.4;
             M.fridgeIn.emissiveIntensity = eased * 0.45;
         }

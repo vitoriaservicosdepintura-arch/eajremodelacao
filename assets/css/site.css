@@ -755,3 +755,35 @@ html[data-tone="laranja"] .nav .brand { background: #fff; border-radius: 10px; p
 .footer .brand-logo { height: 120px; }
 @media (max-width: 900px) { .brand-logo { height: 52px; } }
 @media (max-width: 640px) { .brand-logo { height: 48px; } .footer .brand-logo { height: 96px; } }
+
+/* tamanho padrão: cada secção cabe no ecrã a 100%, sem espaços em excesso */
+.section { padding: clamp(48px, 8vh, 80px) 0; }
+.sec-head { margin-bottom: 32px; gap: 24px; }
+.sec-head h2, .contact h2 { margin-top: 12px; font-size: clamp(30px, 3.2vw, 44px); }
+.sec-head p { font-size: 16px; }
+.story { gap: 48px; }
+.story-text .lead { font-size: 20px; }
+.story-text p + p { margin-top: 14px; }
+.facts { margin-top: 40px; }
+.fact { padding: 20px 24px 20px 0; }
+.fact b { font-size: 40px; }
+.sub-head { margin: 56px 0 20px; }
+.sub-head h3 { font-size: 30px; }
+.area { margin-top: 48px; padding: 24px 28px; }
+.area h3 { font-size: 26px; }
+.svc { padding: 16px 20px 20px; }
+.svc-icon { width: 84px; height: 84px; margin: -2px 0 6px -8px; }
+.ba-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
+.ba + .ba { margin-top: 0; }
+.ba-head { margin-bottom: 14px; }
+.ba-head h3 { font-size: 24px; }
+.ba-frame { aspect-ratio: 4 / 3; max-height: 62vh; }
+.job-media, .done-media { aspect-ratio: 16 / 10; }
+.contact { gap: 48px; }
+.footer { padding: 56px 0 24px; }
+.wordmark { margin-top: 40px; font-size: min(8vw, 112px); }
+@media (max-width: 900px) {
+    .section { padding: 56px 0; }
+    .ba-pair { grid-template-columns: 1fr; gap: 40px; }
+    .sec-head { margin-bottom: 24px; }
+}
