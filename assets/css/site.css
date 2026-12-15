@@ -904,3 +904,15 @@ html[data-tone="laranja"] .chat-form button { background: var(--text); color: va
     .room-panel p { display: none; }
     .rp-works { margin-top: 8px; }
 }
+
+/* cartões de avaliação mais pequenos */
+.review { width: 300px; flex: 0 0 300px; padding: 18px 20px; border-radius: 14px; }
+.review blockquote { margin-top: 10px; font-size: 16px; line-height: 1.4; -webkit-line-clamp: 4; }
+.review .stars .ico { width: 13px; height: 13px; flex-basis: 13px; }
+.review-src { font-size: 11px; }
+.review .who { margin-top: 14px; gap: 10px; }
+.review .who .avatar { width: 32px; height: 32px; font-size: 12px; }
+.review .who b { font-size: 14px; }
+.review .who small { font-size: 12px; }
+.reviews-track { gap: 12px; }
+@media (max-width: 640px) { .review { width: 260px; flex-basis: 260px; padding: 16px; } .review blockquote { font-size: 15px; } }
