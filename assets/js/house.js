@@ -836,7 +836,7 @@
     var easeBack = function (t) { var c = 1.4; return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2); };
     var smooth = function (a, b, t) { t = Math.min(1, Math.max(0, (t - a) / (b - a))); return t * t * (3 - 2 * t); };
 
-    var shiftNow = 0, wide = false;
+    var shiftNow = 0, shiftNowY = 0, wide = false;
     var state = { oAz: 0, oPol: 0, oZoom: 1, wheelArmed: false, focus: null, uAz: 0, uPol: 0, uZoom: 1, dragging: false, open: 0, openTarget: 0, mx: 0, my: 0, mxT: 0, myT: 0, t0: null, intro: reduce ? 1 : 0, room: null, hover: null, cut: 0, cutT: 0 };
     var cam = { az: 0.62, pol: 1.02, r: 23, tx: 0.2, ty: 1.3, tz: 0 };
     var radiusBase = 23;
@@ -878,7 +878,7 @@
 
     function desiredCam(p) {
         if (state.room) {
-            var v = state.focus || rooms[state.room].view, narrow = camera.aspect < 1 ? 1.5 : (state.focus ? 1 : 1.3);
+            var v = state.focus || rooms[state.room].view, narrow = camera.aspect < 1 ? (state.focus ? 1.35 : 1.8) : (state.focus ? 1 : 1.3);
             var pol = Math.min(1.42, Math.max(0.18, v.pol + state.uPol));
             return { az: v.az + state.uAz, pol: pol, r: v.r * narrow * state.uZoom, tx: v.tx, ty: v.ty, tz: v.tz };
         }
@@ -1666,9 +1666,13 @@
         var devBusy = updateDevices(dt, now);
         var pinP = applyOpen(state.open);
         var shiftT = wide ? size.w * (state.room ? 0.14 : 0.24) : 0;
-        if (Math.abs(shiftT - shiftNow) > 0.5) moving = true;
-        shiftNow += (shiftT - shiftNow) * (reduce ? 1 : 1 - Math.exp(-dt * 3.2));
-        if (wide) camera.setViewOffset(size.w, size.h, -shiftNow, 0, size.w, size.h); else camera.clearViewOffset();
+        /* telemóvel dentro de uma divisão: a cena sobe para ficar acima do painel de baixo */
+        var shiftTY = (!wide && state.room) ? size.h * 0.2 : 0;
+        if (Math.abs(shiftT - shiftNow) > 0.5 || Math.abs(shiftTY - shiftNowY) > 0.5) moving = true;
+        var kk = reduce ? 1 : 1 - Math.exp(-dt * 3.2);
+        shiftNow += (shiftT - shiftNow) * kk;
+        shiftNowY += (shiftTY - shiftNowY) * kk;
+        if (Math.abs(shiftNow) > 0.5 || Math.abs(shiftNowY) > 0.5) camera.setViewOffset(size.w, size.h, -shiftNow, shiftNowY, size.w, size.h); else camera.clearViewOffset();
         placeCamera();
         renderer.render(scene, camera);
         placePins(pinP);

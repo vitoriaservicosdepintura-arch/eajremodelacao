@@ -690,7 +690,7 @@ html[data-tone="laranja"] .switch.is-on .sw-ico, html[data-tone="laranja"] .swit
 .brand .logo-claro { display: none; }
 html[data-tone="preto"] .nav .logo-std, .footer .logo-std { display: none; }
 html[data-tone="preto"] .nav .logo-claro, .footer .logo-claro { display: block; }
-html[data-tone="laranja"] .nav .brand { background: #fff; border-radius: 10px; padding: 4px 8px; }
+
 .footer .brand-logo { height: 96px; }
 @media (max-width: 640px) { .brand-logo { height: 42px; } .footer .brand-logo { height: 80px; } }
 
@@ -793,3 +793,20 @@ html[data-tone="laranja"] .nav .brand { background: #fff; border-radius: 10px; p
 .review-cta { display: inline-flex; align-items: center; gap: 8px; margin-top: 18px; font-size: 14px; font-weight: 500; color: var(--accent-ink); }
 .section-dark .review-cta, html[data-tone="preto"] .review-cta { color: var(--accent); }
 .review-cta .ico { width: 16px; height: 16px; }
+
+/* telemóvel: ao entrar numa divisão a casa ocupa o ecrã e o painel fica compacto em baixo */
+@media (max-width: 900px) {
+    .hero.in-room .hero-grid { display: none; }
+    .hero.in-room .house { min-height: 0; }
+    .room-panel { padding: 12px 14px 14px; max-height: 48%; overflow-y: auto; border-radius: 16px; }
+    .room-panel h3 { margin-top: 8px; font-size: 20px; }
+    .rp-top .seg button, .rp-top [data-phase] { height: 32px; font-size: 13px; }
+    .room-panel .rp-view { display: none; }
+    .room-panel .btn { margin-top: 10px; height: 42px; font-size: 14px; }
+    body:has(.hero.in-room) .tone { opacity: 0; pointer-events: none; }
+}
+
+/* logótipo no tema laranja: transparente, com o laranja escurecido para se ler no fundo pêssego */
+.brand .logo-laranja { display: none; }
+html[data-tone="laranja"] .nav .logo-std, html[data-tone="laranja"] .nav .logo-claro { display: none; }
+html[data-tone="laranja"] .nav .logo-laranja { display: block; }
