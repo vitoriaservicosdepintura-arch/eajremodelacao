@@ -827,7 +827,7 @@
         $('#lead-list').innerHTML = (list.length ? bar : '') + list.map(function (l) {
             return '<div role="button" tabindex="0" class="lead' + (l.lido ? '' : ' is-unread') + (l.id === S.openId ? ' is-active' : '') + (S.sel.has(l.id) ? ' is-sel' : '') + '" data-lead="' + l.id + '">' +
                 '<label class="lead-check" data-stop><input type="checkbox" data-sel="' + l.id + '"' + (S.sel.has(l.id) ? ' checked' : '') + ' aria-label="Selecionar ' + esc(l.nome) + '" /></label><i></i>' +
-                '<span><span class="l-name">' + esc(l.nome) + '</span><span class="l-sub">' + esc((l.mensagem || 'Sem descrição').replace(/\s+/g, ' ')) + '</span></span>' +
+                '<span><span class="l-name">' + esc(l.nome) + (l.fotos && l.fotos.length ? ' <span class="ph-count">' + ico('image') + l.fotos.length + '</span>' : '') + '</span><span class="l-sub">' + esc((l.mensagem || 'Sem descrição').replace(/\s+/g, ' ')) + '</span></span>' +
                 '<span class="l-col-3"><span class="l-name" style="font-weight:500">' + esc(l.servico) + '</span><span class="l-sub">' + esc(l.canal === 'assistente' ? 'Assistente do site' : (l.origem && l.origem.cidade ? l.origem.cidade : '')) + '</span></span>' +
                 '<span class="l-col-4 num"><span class="l-name" style="font-weight:400">' + esc(l.telefone) + '</span><span class="l-sub">' + esc(l.email || '') + '</span></span>' +
                 chip(l.estado) + '<span class="l-time">' + ago(l.criadoEm) + '</span>' +
@@ -924,6 +924,8 @@
             '<a href="' + (email ? 'mailto:' + esc(email) : '#') + '" class="' + (email ? '' : 'is-off') + '">' + ico('mail') + 'Email</a></div>' +
             '<div class="dr-sec"><h3>Estado</h3><div class="dr-state">' + STATES.map(function (s) { return '<button type="button" class="chip st-' + s[0] + (l.estado === s[0] ? ' is-on' : '') + '" data-state="' + s[0] + '">' + s[1] + '</button>'; }).join('') + '</div></div>' +
             '<div class="dr-sec"><h3>Mensagem do cliente</h3><div class="dr-msg' + (l.mensagem ? '' : ' empty') + '">' + esc(l.mensagem || 'O cliente não escreveu descrição.') + '</div></div>' +
+            (l.fotos && l.fotos.length ? '<div class="dr-sec"><h3>Fotografias do cliente</h3><div class="photos" data-photos>' + l.fotos.map(function (p) { return '<a class="ph" data-ph="' + esc(p) + '" href="#" aria-label="Abrir fotografia"><span>A carregar…</span></a>'; }).join('') + '</div></div>' : '') +
+            (l.analiseIA ? '<div class="dr-sec"><h3>Análise preliminar da IA</h3><div class="ai-box"><p>' + esc(l.analiseIA) + '</p><small>Gerada automaticamente a partir das fotografias. Confirme na visita antes de orçamentar.</small></div></div>' : '') +
             (l.conversa && l.conversa.length ? '<div class="dr-sec"><h3>Conversa com o assistente do site</h3><div class="convo">' + l.conversa.map(function (m) { return '<p class="' + (m.role === 'user' ? 'c-user' : 'c-bot') + '"><b>' + (m.role === 'user' ? esc(l.nome.split(' ')[0] || 'Cliente') : 'Assistente') + '</b>' + esc(m.content) + '</p>'; }).join('') + '</div></div>' : '') +
             '<div class="dr-sec"><h3>' + (l.canal === 'assistente' ? 'Dados recolhidos pelo assistente' : 'Dados do formulário') + '</h3><dl class="dl">' +
             '<dt>Origem</dt><dd>' + (l.canal === 'assistente' ? 'Assistente do site (chat)' : 'Formulário do site') + '</dd>' +
@@ -948,6 +950,20 @@
             '</div>' +
             '<div class="dr-foot"><button type="button" class="btn btn-danger btn-sm" data-del>' + ico('trash') + 'Excluir pedido</button><button type="button" class="btn btn-ghost btn-sm" data-unread>Marcar como não lido</button></div>';
         $('#ap-text').value = approach(l, S.tone);
+        loadPhotos();
+    }
+    /* as fotografias são privadas: pedem-se com a sessão e mostram-se como blob */
+    var photoCache = {};
+    function loadPhotos() {
+        $$('[data-ph]', $('#drawer')).forEach(function (a) {
+            var p = a.getAttribute('data-ph');
+            function show(url) { a.innerHTML = '<img alt="" src="' + url + '">'; a.href = url; a.target = '_blank'; a.rel = 'noopener'; }
+            if (photoCache[p]) return show(photoCache[p]);
+            fetch('/api/lead-file?p=' + encodeURIComponent(p), { headers: { Authorization: 'Bearer ' + S.token } })
+                .then(function (r) { if (!r.ok) throw 0; return r.blob(); })
+                .then(function (b) { photoCache[p] = URL.createObjectURL(b); show(photoCache[p]); })
+                .catch(function () { a.innerHTML = '<span>Indisponível</span>'; });
+        });
     }
     function device(ua) {
         ua = ua || '';
@@ -1052,7 +1068,7 @@
             'Tom: profissional, próximo e confiante, sem exageros nem emojis. Objetivo: marcar uma visita gratuita ao local para preparar o orçamento. ' +
             'Propõe ' + days[0] + ' ou ' + days[1] + ' ao fim da tarde. Responde ao que o cliente escreveu e mostra que percebemos o pedido. Máximo 150 palavras. Inclui assinatura com ' + c.phone + ' e ' + c.email + '.\n\n' +
             'Dados do pedido:\n- Nome: ' + l.nome + '\n- Tipo de obra: ' + l.servico + '\n- Telefone: ' + l.telefone + '\n- Email: ' + (l.email || 'não indicou') + '\n- Recebido: ' + fmtDate(l.criadoEm) + '\n- Mensagem: ' + (msg || '(sem descrição)') +
-            (l.notas ? '\n- Notas internas: ' + l.notas : '');
+            (l.notas ? '\n- Notas internas: ' + l.notas : '') + (l.analiseIA ? '\n- Análise preliminar das fotografias: ' + l.analiseIA : '');
     }
 
     /* ───────────────────────── visão geral ───────────────────────── */

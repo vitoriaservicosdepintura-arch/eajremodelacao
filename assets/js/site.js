@@ -441,6 +441,47 @@
     var form = $('#form');
     var formBtn = form.querySelector('button[type="submit"]');
     var formOk = $('#form-ok');
+    var formBtnText = formBtn.textContent;
+
+    /* fotografias do pedido: até 4, reduzidas no navegador antes de enviar */
+    var photos = [], fotoInput = $('#f-fotos'), fotoList = $('#photo-list'), fotoAdd = $('#photo-add');
+    function drawPhotos() {
+        fotoList.innerHTML = '';
+        photos.forEach(function (p, i) {
+            var d = document.createElement('div'); d.className = 'photo';
+            d.innerHTML = '<img alt="" src="' + p.url + '"><button type="button" aria-label="Remover fotografia">×</button>';
+            d.querySelector('button').addEventListener('click', function () { URL.revokeObjectURL(p.url); photos.splice(i, 1); drawPhotos(); });
+            fotoList.appendChild(d);
+        });
+        fotoAdd.hidden = photos.length >= 4;
+    }
+    function addPhotos(files) {
+        Array.prototype.slice.call(files || []).filter(function (f) { return /^image\//.test(f.type); }).forEach(function (f) {
+            if (photos.length < 4) photos.push({ file: f, url: URL.createObjectURL(f) });
+        });
+        drawPhotos();
+    }
+    if (fotoInput) {
+        fotoAdd.addEventListener('click', function () { fotoInput.click(); });
+        fotoInput.addEventListener('change', function () { addPhotos(fotoInput.files); fotoInput.value = ''; });
+        var box = $('#photo-box');
+        ['dragover', 'dragleave', 'drop'].forEach(function (ev) {
+            box.addEventListener(ev, function (e) { e.preventDefault(); box.classList.toggle('is-drop', ev === 'dragover'); if (ev === 'drop') addPhotos(e.dataTransfer.files); });
+        });
+    }
+    function shrink(file) {
+        return new Promise(function (resolve) {
+            var img = new Image(), url = URL.createObjectURL(file);
+            img.onload = function () {
+                var k = Math.min(1, 1280 / Math.max(img.naturalWidth, img.naturalHeight));
+                var c = document.createElement('canvas'); c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+                c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
+                resolve({ name: file.name, type: 'image/jpeg', data: c.toDataURL('image/jpeg', 0.8).split(',')[1] });
+            };
+            img.onerror = function () { URL.revokeObjectURL(url); resolve(null); };
+            img.src = url;
+        });
+    }
     function mailtoFallback(d) {
         var to = (window.EAJCMS && window.EAJCMS.contacts().email) || 'geral@eajremodelacoes.com';
         var body = 'Nome: ' + d.nome + '\nTelefone: ' + d.telefone + '\nEmail: ' + (d.email || '-') + '\nTipo de obra: ' + d.servico + '\n\n' + d.mensagem;
@@ -460,14 +501,23 @@
         if (location.protocol === 'file:') { mailtoFallback(d); return; }
         formBtn.disabled = true;
         formOk.classList.remove('is-on', 'is-err');
-        fetch('/api/leads', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(d) })
+        var fa = $('#form-analysis'); fa.hidden = true;
+        var L = window.EAJ_LANG || 'pt';
+        if (photos.length) formBtn.textContent = { en: 'Sending and analysing the photos…', es: 'Enviando y analizando las fotos…' }[L] || 'A enviar e a analisar as fotografias…';
+        d.lang = L;
+        Promise.all(photos.map(function (p) { return shrink(p.file); })).then(function (list) {
+            d.fotos = list.filter(Boolean);
+            return fetch('/api/leads', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(d) });
+        })
             .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
-            .then(function () {
+            .then(function (res) {
+                if (res && res.analise) { $('#fa-text').textContent = res.analise; fa.hidden = false; }
+                photos.forEach(function (p) { URL.revokeObjectURL(p.url); }); photos = []; drawPhotos();
                 form.reset();
                 formOk.lastChild.nodeValue = 'Recebemos o seu pedido, ' + d.nome.split(' ')[0] + '. Vamos responder em até 24 horas.';
                 formOk.classList.add('is-on');
             })
             .catch(function () { mailtoFallback(d); })
-            .then(function () { formBtn.disabled = false; });
+            .then(function () { formBtn.disabled = false; formBtn.textContent = formBtnText; });
     });
 })();

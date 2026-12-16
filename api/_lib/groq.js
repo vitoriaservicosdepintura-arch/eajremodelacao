@@ -25,4 +25,23 @@ async function chat({ system, messages, json, maxTokens, temperature }) {
     }
     throw last || new Error('IA indisponível');
 }
-module.exports = { chat };
+/* modelos com visão (aceitam imagens) */
+const VISION = [process.env.GROQ_VISION_MODEL, 'meta-llama/llama-4-scout-17b-16e-instruct', 'meta-llama/llama-4-maverick-17b-128e-instruct'].filter(Boolean);
+async function vision({ system, text, images, maxTokens }) {
+    const key = process.env.GROQ_API_KEY;
+    if (!key) { const e = new Error('Falta a chave GROQ_API_KEY nas variáveis da Vercel.'); e.status = 503; throw e; }
+    const content = [{ type: 'text', text }].concat(images.slice(0, 4).map(im => ({ type: 'image_url', image_url: { url: 'data:' + im.type + ';base64,' + im.data } })));
+    let last;
+    for (const model of [...new Set(VISION)]) {
+        try {
+            const r = await fetch(URL_, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key },
+                body: JSON.stringify({ model, temperature: 0.3, max_tokens: maxTokens || 700, messages: [{ role: 'system', content: system }, { role: 'user', content }] }) });
+            const d = await r.json().catch(() => ({}));
+            if (!r.ok) { last = new Error((d.error && d.error.message) || ('Groq ' + r.status)); continue; }
+            const txt = (((d.choices || [])[0] || {}).message || {}).content || '';
+            if (txt.trim()) return txt.trim();
+        } catch (e) { last = e; }
+    }
+    throw last || new Error('IA indisponível');
+}
+module.exports = { chat, vision };

@@ -482,9 +482,23 @@
                         </select>
                     </div>
                     <div class="field"><label for="f-msg" data-cms="contacto.label-5">Descrição</label><textarea id="f-msg" name="mensagem" placeholder="Que divisões, que trabalhos e para quando"></textarea></div>
+                    <div class="field">
+                        <label for="f-fotos">Fotografias <small class="opt">opcional, até 4</small></label>
+                        <div class="photo-box" id="photo-box">
+                            <input type="file" id="f-fotos" accept="image/*" multiple hidden />
+                            <div class="photo-list" id="photo-list"></div>
+                            <button type="button" class="photo-add" id="photo-add"><svg class="ico"><use href="#i-plus" /></svg><span>Adicionar fotografias do espaço</span></button>
+                        </div>
+                        <p class="photo-hint">Ao enviar fotografias, o assistente faz uma análise preliminar do que vê. O orçamento é sempre confirmado pela nossa equipa.</p>
+                    </div>
                     <div class="hp" aria-hidden="true"><label for="f-web">Website</label><input id="f-web" name="website" tabindex="-1" autocomplete="off" /></div>
                     <button class="btn btn-primary" type="submit" data-cms="contacto.button-1">Enviar pedido de orçamento</button>
                     <p class="form-note" data-cms="contacto.p-3">Sem compromisso. Respondemos em até 24 horas.</p>
+                    <div class="form-analysis" id="form-analysis" hidden>
+                        <div class="fa-head"><svg class="ico"><use href="#i-check-circle" /></svg><b>Análise preliminar do assistente</b></div>
+                        <p class="fa-text" id="fa-text" data-notr></p>
+                        <p class="fa-note">Esta análise é automática e não substitui a avaliação no local. O seu pedido e as fotografias foram encaminhados para o nosso gestor de orçamentos, que vai confirmar e responder em até 24 horas.</p>
+                    </div>
                     <p class="form-ok" id="form-ok" role="status"><svg class="ico"><use href="#i-check-circle" /></svg>O seu email abriu com o pedido preenchido. Só falta carregar em enviar.</p>
                 </form>
             </div>

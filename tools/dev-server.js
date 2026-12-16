@@ -7,7 +7,7 @@ process.chdir(root);
 const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.png': 'image/png', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.json': 'application/json', '.txt': 'text/plain' };
 http.createServer((req, res) => {
     const u = new URL(req.url, 'http://x');
-    const m = u.pathname.match(/^\/api\/([a-z]+)$/);
+    const m = u.pathname.match(/^\/api\/([a-z-]+)$/);
     if (m && fs.existsSync(path.join(root, 'api', m[1] + '.js'))) return require(path.join(root, 'api', m[1] + '.js'))(req, res);
     let p = path.join(root, decodeURIComponent(u.pathname));
     if (!p.startsWith(root)) { res.statusCode = 403; return res.end(); }
