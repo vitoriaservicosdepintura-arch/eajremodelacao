@@ -916,3 +916,6 @@ html[data-tone="laranja"] .chat-form button { background: var(--text); color: va
 .review .who small { font-size: 12px; }
 .reviews-track { gap: 12px; }
 @media (max-width: 640px) { .review { width: 260px; flex-basis: 260px; padding: 16px; } .review blockquote { font-size: 15px; } }
+
+/* pré-visualização do painel: destaca o que está a ser editado */
+.is-preview .cms-flash { outline: 3px solid #ff6a00; outline-offset: 4px; border-radius: 6px; transition: outline-color 300ms ease; }

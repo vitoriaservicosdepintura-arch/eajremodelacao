@@ -131,7 +131,12 @@
 
     /* ── cartões 3D: inclinam ligeiramente para o cursor ── */
     if (fine && !reduce) {
-        $$('[data-tilt]').forEach(function (card) {
+        $$('[data-tilt]').forEach(initTilt);
+    }
+    function initTilt(card) {
+        if (!fine || reduce || card.__tilt) return;
+        card.__tilt = true;
+        {
             card.addEventListener('pointermove', function (e) {
                 var r = card.getBoundingClientRect();
                 var x = (e.clientX - r.left) / r.width - 0.5;
@@ -143,7 +148,7 @@
                 card.style.removeProperty('--rx');
                 card.style.removeProperty('--ry');
             });
-        });
+        }
     }
 
     /* ── ícones 3D: sequência de imagens que toca ao entrar e ao passar o rato ── */
@@ -195,7 +200,10 @@
     });
 
     /* ── antes e depois: varre ao entrar e depois arrasta-se ── */
-    $$('[data-ba]').forEach(function (box) {
+    $$('[data-ba]').forEach(initBA);
+    function initBA(box) {
+        if (box.__ba) return;
+        box.__ba = true;
         var pos = 100, dragging = false, touched = false;
         function set(p) {
             pos = Math.max(0, Math.min(100, p));
@@ -227,7 +235,15 @@
             setTimeout(function () { requestAnimationFrame(anim); }, 250);
         }, { threshold: 0.55 });
         obs.observe(box);
-    });
+    }
+    /* cartões acrescentados no painel (cms.js) ganham o mesmo comportamento */
+    window.EAJInit = function (root) {
+        if (root.matches && root.matches('[data-tilt]')) initTilt(root);
+        $$('[data-tilt]', root).forEach(initTilt);
+        if (root.matches && root.matches('[data-ba]')) initBA(root);
+        $$('[data-ba]', root).forEach(initBA);
+        root.classList.add('in'); $$('.rise, .trowel, .ruler', root).forEach(function (el) { el.classList.add('in'); });
+    };
 
     /* ── filtro dos concluídos ── */
     var filters = $$('.filter');

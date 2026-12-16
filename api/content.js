@@ -47,8 +47,12 @@ function clean(c) {
         estrelas: Math.max(1, Math.min(5, parseInt(r && r.estrelas, 10) || 5)), texto: str(r && r.texto, 1500) || '',
         fonte: str(r && r.fonte, 40) || 'Google', link: /^https:\/\//.test(str(r && r.link, 400) || '') ? str(r.link, 400) : ''
     })).filter(r => r.nome.trim() && r.texto.trim());
+    const TYPES = ['ba', 'done', 'job', 'svc', 'value', 'step'];
+    const added = (Array.isArray(c.added) ? c.added : []).filter(a => a && /^[a-z0-9]{4,12}$/.test(a.id || '') && TYPES.includes(a.type)).slice(0, 60).map(a => ({ id: a.id, type: a.type }));
+    const hidden = (Array.isArray(c.hidden) ? c.hidden : []).filter(k => typeof k === 'string' && /^[a-z0-9.\-]{1,80}$/i.test(k)).slice(0, 100);
     return {
         version: 1,
+        added, hidden,
         reviews,
         updatedAt: new Date().toISOString(),
         texts: cleanMap(c.texts, 2000),

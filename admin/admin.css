@@ -346,3 +346,9 @@ h1, h2, h3, p { margin: 0; }
 .lead-del:hover { background: var(--bad-soft); color: var(--bad); }
 .lead.is-sel { background: #fff6ef; }
 @media (max-width: 900px) { .lead { grid-template-columns: 20px 10px 1fr auto 32px; } .lead .chip { display: none; } }
+
+.group-tools { display: flex; flex-wrap: wrap; gap: 8px; padding-bottom: 4px; border-bottom: 1px dashed var(--line); }
+.group.is-hidden > summary { color: var(--muted); }
+.group.is-hidden .group-body .tf { opacity: .55; }
+.group.is-added { border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); }
+.group > summary .chip { height: 20px; font-size: 11px; }

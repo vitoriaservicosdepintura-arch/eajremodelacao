@@ -154,6 +154,7 @@
             clearTimeout(T); T = setTimeout(function () { traduzirPagina(IDIOMA.code); }, 180);
         }).observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ATRS });
         var g = null; try { g = localStorage.getItem('eaj_lang'); } catch (e) {}
+        if (/[?&]preview=1/.test(location.search)) g = 'pt';   /* pré-visualização do painel: sempre em português */
         if (!g) { var n = (navigator.language || 'pt').toLowerCase(); if (n.indexOf('en') === 0) g = 'en'; else if (n.indexOf('es') === 0) g = 'es'; }
         if (g && g !== 'pt') escolher(g, false); else desenhar();
     }
