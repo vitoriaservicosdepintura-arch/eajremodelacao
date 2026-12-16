@@ -999,3 +999,9 @@ html[data-tone="laranja"] .rp-phase [data-phase="depois"]:not(.is-on) { border-c
     .room-panel.is-min h3, .room-panel.is-min .rp-switches, .room-panel.is-min .rp-view, .room-panel.is-min .btn { display: none; }
 }
 @media (max-width: 900px) { html.room-full .hero-pin { z-index: 80; } }
+/* menu do telemóvel: o desfoque da barra encolhia o menu à altura da barra */
+@media (max-width: 900px) {
+    .nav.is-open, .nav.is-open.is-solid { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--bg); }
+    .nav-links { height: calc(100dvh - 64px); bottom: auto; }
+    html:has(.nav.is-open) { overflow: hidden; }
+}
