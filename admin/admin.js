@@ -306,6 +306,7 @@
     var VIEW_META = {
         painel: ['Visão geral', 'Pedidos de orçamento e estado do site'],
         pedidos: ['Pedidos', 'Mensagens enviadas pelo formulário do site'],
+        orcamentos: ['Orçamentos', 'Propostas preparadas com IA, revistas por si antes de enviar'],
         conteudo: ['Textos', 'Escolha uma secção e altere os textos. Veja o resultado à direita.'],
         imagens: ['Imagens', 'Logótipo, fotografias e ícones de cada secção'],
         aparencia: ['Cores e fontes', 'As quatro cores do site e as letras dos títulos e do texto'],
@@ -326,6 +327,8 @@
         $('#view-title').textContent = VIEW_META[view][0];
         $('#view-sub').textContent = VIEW_META[view][1];
         if (['conteudo', 'imagens', 'aparencia'].indexOf(view) >= 0) mountPreview(view);
+        if (view === 'orcamentos') { renderOrcList(); loadPrecos(); }
+        if (view !== 'pedidos' && S.openId) closeLead();
         $('#side').classList.remove('is-open');
         if (view === 'conteudo') { var s = SECTIONS.filter(function (x) { return x[0] === S.section; })[0]; if (s) scrollPreview(s[2]); }
     }
@@ -333,6 +336,7 @@
     $('#side-btn').addEventListener('click', function () { $('#side').classList.toggle('is-open'); });
 
     function renderAll() {
+        renderOrcList();
         if (!S.fields) return;
         renderSecTabs(); renderTexts(); renderImages(); renderLook(); renderContacts(); renderRooms(); renderReviews(); renderDash();
     }
@@ -652,6 +656,7 @@
         ['phone', 'Telefone', '+351 911 103 256', 'Aparece no menu, no contacto e no rodapé.'],
         ['email', 'Email', 'geral@eajremodelacoes.com', 'Também é o email usado quando o formulário não consegue enviar.'],
         ['address', 'Morada', 'Rua 2, 31, 2440-474 Batalha', ''],
+        ['nif', 'NIF da empresa', '', 'Aparece nos orçamentos.'],
         ['instagram', 'Instagram (endereço)', 'https://www.instagram.com/eaj_remodelacoes', ''],
         ['instagramHandle', 'Instagram (nome)', '@eaj_remodelacoes', ''],
         ['facebook', 'Facebook (endereço)', 'https://www.facebook.com/EAJRemodelacoes', '']
@@ -759,7 +764,7 @@
             S.seen = ids;
             try { localStorage.setItem('eaj-admin-seen', JSON.stringify(ids.slice(0, 500))); } catch (e) {}
             S.leads = leads;
-            renderLeads(); renderBell(); renderDash();
+            renderLeads(); renderBell(); renderDash(); renderOrcList();
             if (fresh.length) notify(fresh);
             if (S.openId) { var cur = leadById(S.openId); if (cur && !$('#drawer').contains(document.activeElement)) renderDrawer(cur); }
         }).catch(function (err) {
@@ -938,6 +943,8 @@
             '<dt>Dispositivo</dt><dd>' + esc(device(o.navegador)) + '</dd>' +
             '<dt>Referência</dt><dd class="num" style="color:var(--muted)">' + esc(l.id) + '</dd>' +
             '</dl></div>' +
+            '<div class="orc-cta"><div><b>' + (l.orcamento ? 'Orçamento ' + esc(l.orcamento.numero) : 'Orçamento') + '</b><span>' + (l.orcamento ? esc(ORC_STATE[l.orcamento.estado] || '') + ' · ' + eur(orcTotals(l.orcamento).total) : 'A IA analisa o pedido' + (l.fotos && l.fotos.length ? ' e as fotografias' : '') + ' e prepara uma proposta com preços.') + '</span></div>' +
+            '<button type="button" class="btn btn-accent btn-sm" data-orc>' + ico(l.orcamento ? 'calc' : 'sparkle') + (l.orcamento ? 'Abrir orçamento' : 'Criar orçamento com IA') + '</button></div>' +
             '<div class="approach"><div class="ap-head"><b>' + ico('sparkle') + 'Abordagem ao cliente</b></div>' +
             '<div class="ap-tones">' + TONES.map(function (t) { return '<button type="button" data-tone="' + t[0] + '" class="' + (S.tone === t[0] ? 'is-on' : '') + '">' + t[1] + '</button>'; }).join('') + '</div>' +
             '<div class="ap-body"><textarea class="inp" id="ap-text"></textarea><div class="ap-btns">' +
@@ -976,6 +983,7 @@
     $('#drawer').addEventListener('click', function (e) {
         var l = leadById(S.openId); if (!l) return;
         if (e.target.closest('[data-close]')) return closeLead();
+        if (e.target.closest('[data-orc]')) { openQuote(l.id, !l.orcamento); return; }
         var st = e.target.closest('[data-state]');
         if (st) { patchLead(l.id, { estado: st.getAttribute('data-state') }).then(renderDrawer); return; }
         var tn = e.target.closest('[data-tone]');
@@ -1070,6 +1078,197 @@
             'Dados do pedido:\n- Nome: ' + l.nome + '\n- Tipo de obra: ' + l.servico + '\n- Telefone: ' + l.telefone + '\n- Email: ' + (l.email || 'não indicou') + '\n- Recebido: ' + fmtDate(l.criadoEm) + '\n- Mensagem: ' + (msg || '(sem descrição)') +
             (l.notas ? '\n- Notas internas: ' + l.notas : '') + (l.analiseIA ? '\n- Análise preliminar das fotografias: ' + l.analiseIA : '');
     }
+
+
+    /* ───────────────────────── gestor de orçamentos ───────────────────────── */
+    var ORC_STATE = { rascunho: 'Rascunho', enviado: 'Enviado ao cliente', aceite: 'Aceite', recusado: 'Recusado' };
+    function eur(v) { return (Math.round((v || 0) * 100) / 100).toLocaleString('pt-PT', { style: 'currency', currency: 'EUR' }); }
+    function orcTotals(o) {
+        var sub = (o.itens || []).reduce(function (a, i) { return a + (Number(i.quantidade) || 0) * (Number(i.preco) || 0); }, 0);
+        var desc = sub * (Number(o.desconto) || 0) / 100, base = sub - desc, iva = base * (Number(o.iva) || 0) / 100;
+        return { sub: sub, desc: desc, base: base, iva: iva, total: base + iva };
+    }
+    function renderOrcList() {
+        var box = $('#orc-list'); if (!box) return;
+        var L = S.leads.filter(function (l) { return l.orcamento; });
+        box.innerHTML = L.length ? '<div class="orc-row orc-headrow"><span>Número</span><span>Cliente</span><span>Obra</span><span>Total</span><span>Estado</span><span>Atualizado</span></div>' + L.map(function (l) {
+            var o = l.orcamento;
+            return '<button type="button" class="orc-row" data-orc-open="' + l.id + '"><span class="num"><b>' + esc(o.numero) + '</b></span><span>' + esc(l.nome) + '</span><span>' + esc(l.servico) + '</span><span class="num"><b>' + eur(orcTotals(o).total) + '</b></span><span><span class="chip orc-' + o.estado + '">' + ORC_STATE[o.estado] + '</span></span><span class="l-time">' + ago(o.atualizadoEm) + '</span></button>';
+        }).join('') : '<div class="empty-state">Ainda não há orçamentos. Abra um pedido em <a class="link" href="#pedidos">Pedidos</a> e carregue em "Criar orçamento com IA".</div>';
+    }
+    document.addEventListener('click', function (e) { var b = e.target.closest('[data-orc-open]'); if (b) openQuote(b.getAttribute('data-orc-open'), false); });
+
+    /* tabela de preços */
+    function loadPrecos() {
+        if (S.precos) return renderPrecos();
+        api('quote?precos=1').then(function (r) { S.precos = r.precos; S.precosBase = r.base; renderPrecos(); }).catch(function (err) { $('#precos').innerHTML = '<p class="hint">' + esc(err.message) + '</p>'; });
+    }
+    function renderPrecos() {
+        $('#precos').innerHTML = (S.precosBase ? '<div class="banner" style="margin-bottom:12px"><div><b>Valores de referência</b>Estes preços são uma base inicial. Ajuste-os aos preços da EAJ e carregue em Guardar tabela.</div></div>' : '') +
+            '<div class="pr-row pr-head"><span>Trabalho</span><span>Unidade</span><span>Mín. (€)</span><span>Máx. (€)</span><span></span></div>' +
+            S.precos.map(function (r, i) {
+                return '<div class="pr-row" data-pr="' + i + '"><input class="inp" data-f="servico" value="' + esc(r.servico) + '" /><input class="inp" data-f="unidade" value="' + esc(r.unidade) + '" /><input class="inp num" data-f="min" inputmode="decimal" value="' + r.min + '" /><input class="inp num" data-f="max" inputmode="decimal" value="' + r.max + '" /><button type="button" class="lead-del" data-pr-del aria-label="Remover linha">' + ico('trash') + '</button></div>';
+            }).join('');
+    }
+    $('#precos').addEventListener('input', function (e) { var row = e.target.closest('[data-pr]'); if (!row) return; var f = e.target.getAttribute('data-f'); S.precos[+row.getAttribute('data-pr')][f] = f === 'min' || f === 'max' ? Number(String(e.target.value).replace(',', '.')) || 0 : e.target.value; });
+    $('#precos').addEventListener('click', function (e) { if (e.target.closest('[data-pr-del]')) { S.precos.splice(+e.target.closest('[data-pr]').getAttribute('data-pr'), 1); renderPrecos(); } });
+    $('#precos-add').addEventListener('click', function () { S.precos.push({ servico: '', unidade: 'm²', min: 0, max: 0 }); renderPrecos(); var r = $$('#precos [data-pr]').pop(); if (r) $('input', r).focus(); });
+    $('#precos-save').addEventListener('click', function () {
+        api('quote?precos=1', { method: 'PUT', body: { precos: S.precos } }).then(function (r) { S.precos = r.precos; S.precosBase = false; renderPrecos(); toast('Tabela de preços guardada', 'Os próximos orçamentos usam estes valores.'); })
+            .catch(function (err) { toast('Não foi possível guardar', err.message, { err: true }); });
+    });
+
+    /* editor */
+    var Q = { id: null, orc: null, dirty: false };
+    function blankOrc() { return { numero: '', data: new Date().toISOString().slice(0, 10), validade: 30, itens: [{ descricao: '', quantidade: 1, unidade: 'un', preco: 0 }], iva: 23, desconto: 0, prazo: '', resumo: '', condicoes: 'Orçamento sujeito a confirmação após visita ao local. Inclui mão de obra e materiais correntes, salvo indicação em contrário. Pagamento faseado a combinar.', notas: '', pressupostos: '', estado: 'rascunho' }; }
+    function openQuote(id, generate) {
+        var l = leadById(id); if (!l) return;
+        Q.id = id; Q.orc = clone(l.orcamento || blankOrc()); Q.dirty = false;
+        $('#qe').hidden = false; document.body.style.overflow = 'hidden';
+        renderQuote();
+        if (generate) generateQuote();
+    }
+    function closeQuote() {
+        if (Q.dirty && !confirm('Tem alterações por guardar no orçamento. Fechar na mesma?')) return;
+        $('#qe').hidden = true; document.body.style.overflow = ''; Q.id = null;
+    }
+    $('#qe-close').addEventListener('click', closeQuote);
+    function qeLead() { return leadById(Q.id); }
+    function renderQuote() {
+        var l = qeLead(), o = Q.orc, t = orcTotals(o);
+        $('#qe-title').textContent = 'Orçamento ' + (o.numero || '(novo)') + ' · ' + l.nome;
+        $('#qe-sub').textContent = l.servico + (o.geradoPorIA ? ' · proposta da IA, reveja antes de enviar' : '');
+        $('#qe-form').innerHTML =
+            '<div class="qe-sec"><h3>Estado</h3><div class="dr-state">' + Object.keys(ORC_STATE).map(function (k) { return '<button type="button" class="chip orc-' + k + (o.estado === k ? ' is-on' : '') + '" data-qstate="' + k + '">' + ORC_STATE[k] + '</button>'; }).join('') + '</div></div>' +
+            '<div class="qe-sec"><h3>Para a IA</h3><label class="fld"><span>Notas para gerar ou refazer<small>opcional</small></span><textarea class="inp" id="qe-notas-ia" rows="2" placeholder="ex.: área de 6 m², cliente quer base de duche de 120 cm, sem trocar o pavimento">' + esc(Q.notasIA || '') + '</textarea></label></div>' +
+            (o.analiseFotos ? '<div class="qe-sec"><h3>O que a IA viu nas fotografias</h3><div class="ai-box"><p>' + esc(o.analiseFotos) + '</p><small>Uso interno: não aparece no documento.</small></div></div>' : '') +
+            '<div class="qe-sec"><h3>Resumo para o cliente</h3><textarea class="inp" data-q="resumo" rows="3">' + esc(o.resumo) + '</textarea></div>' +
+            '<div class="qe-sec"><h3>Trabalhos <span style="font-weight:400">· quantidade, unidade e preço unitário sem IVA</span></h3>' +
+            o.itens.map(function (i, k) {
+                return '<div class="qi" data-qi="' + k + '"><textarea class="inp" data-qf="descricao" rows="1" placeholder="Descrição do trabalho">' + esc(i.descricao) + '</textarea><input class="inp num" data-qf="quantidade" inputmode="decimal" value="' + i.quantidade + '" title="Quantidade" aria-label="Quantidade" /><input class="inp" data-qf="unidade" value="' + esc(i.unidade) + '" title="Unidade" aria-label="Unidade" /><input class="inp num" data-qf="preco" inputmode="decimal" value="' + i.preco + '" title="Preço unitário (€)" aria-label="Preço unitário" /><span class="num qi-total">' + eur(i.quantidade * i.preco) + '</span><button type="button" class="lead-del" data-qi-del aria-label="Remover">' + ico('trash') + '</button></div>';
+            }).join('') +
+            '<button type="button" class="btn btn-soft btn-sm" id="qi-add" style="margin-top:8px">' + ico('plus') + 'Adicionar trabalho</button></div>' +
+            '<div class="qe-sec qe-grid"><label class="fld"><span>Desconto (%)</span><input class="inp num" data-q="desconto" inputmode="decimal" value="' + o.desconto + '" /></label>' +
+            '<label class="fld"><span>IVA</span><select data-q="iva">' + [23, 13, 6, 0].map(function (v) { return '<option value="' + v + '"' + (Number(o.iva) === v ? ' selected' : '') + '>' + v + '%' + (v === 6 ? ' (reabilitação em habitação, se aplicável)' : v === 0 ? ' (isento / autoliquidação)' : '') + '</option>'; }).join('') + '</select></label>' +
+            '<label class="fld"><span>Validade (dias)</span><input class="inp num" data-q="validade" inputmode="numeric" value="' + o.validade + '" /></label>' +
+            '<label class="fld"><span>Prazo de execução</span><input class="inp" data-q="prazo" value="' + esc(o.prazo) + '" placeholder="ex.: 2 a 3 semanas" /></label></div>' +
+            '<div class="qe-totals"><div><span>Subtotal</span><b class="num">' + eur(t.sub) + '</b></div>' + (t.desc ? '<div><span>Desconto</span><b class="num">− ' + eur(t.desc) + '</b></div>' : '') + '<div><span>IVA ' + o.iva + '%</span><b class="num">' + eur(t.iva) + '</b></div><div class="qt-total"><span>Total</span><b class="num">' + eur(t.total) + '</b></div></div>' +
+            '<div class="qe-sec"><h3>Pressupostos e o que confirmar na visita</h3><textarea class="inp" data-q="pressupostos" rows="3">' + esc(o.pressupostos) + '</textarea></div>' +
+            '<div class="qe-sec"><h3>Condições</h3><textarea class="inp" data-q="condicoes" rows="3">' + esc(o.condicoes) + '</textarea></div>' +
+            '<div class="qe-sec"><h3>Notas internas</h3><textarea class="inp" data-q="notas" rows="2" placeholder="Não aparecem no documento">' + esc(o.notas) + '</textarea></div>';
+        $$('#qe-form textarea[data-qf]').forEach(autoRows);
+        drawDoc();
+    }
+    function autoRows(t) { t.style.height = 'auto'; t.style.height = Math.max(38, t.scrollHeight) + 'px'; }
+    function refreshTotals() {
+        var o = Q.orc, t = orcTotals(o);
+        $$('#qe-form [data-qi]').forEach(function (row) { var i = o.itens[+row.getAttribute('data-qi')]; $('.qi-total', row).textContent = eur(i.quantidade * i.preco); });
+        var box = $('.qe-totals');
+        box.innerHTML = '<div><span>Subtotal</span><b class="num">' + eur(t.sub) + '</b></div>' + (t.desc ? '<div><span>Desconto</span><b class="num">− ' + eur(t.desc) + '</b></div>' : '') + '<div><span>IVA ' + o.iva + '%</span><b class="num">' + eur(t.iva) + '</b></div><div class="qt-total"><span>Total</span><b class="num">' + eur(t.total) + '</b></div>';
+    }
+    var drawDocSoon = debounce(function () { drawDoc(); }, 250);
+    $('#qe-form').addEventListener('input', function (e) {
+        var el = e.target, o = Q.orc;
+        if (el.id === 'qe-notas-ia') { Q.notasIA = el.value; return; }
+        var f = el.getAttribute('data-q'), qf = el.getAttribute('data-qf');
+        if (f) o[f] = (f === 'desconto' || f === 'iva' || f === 'validade') ? Number(String(el.value).replace(',', '.')) || 0 : el.value;
+        if (qf) { var i = o.itens[+el.closest('[data-qi]').getAttribute('data-qi')]; i[qf] = (qf === 'quantidade' || qf === 'preco') ? Number(String(el.value).replace(',', '.')) || 0 : el.value; if (el.tagName === 'TEXTAREA') autoRows(el); }
+        Q.dirty = true; refreshTotals(); drawDocSoon();
+    });
+    $('#qe-form').addEventListener('change', function (e) { if (e.target.getAttribute('data-q') === 'iva') { Q.orc.iva = Number(e.target.value); Q.dirty = true; refreshTotals(); drawDoc(); } });
+    $('#qe-form').addEventListener('click', function (e) {
+        var o = Q.orc;
+        if (e.target.closest('#qi-add')) { o.itens.push({ descricao: '', quantidade: 1, unidade: 'un', preco: 0 }); Q.dirty = true; renderQuote(); var r = $$('#qe-form [data-qi]').pop(); if (r) $('textarea', r).focus(); return; }
+        if (e.target.closest('[data-qi-del]')) { o.itens.splice(+e.target.closest('[data-qi]').getAttribute('data-qi'), 1); Q.dirty = true; renderQuote(); return; }
+        var st = e.target.closest('[data-qstate]');
+        if (st) { o.estado = st.getAttribute('data-qstate'); Q.dirty = true; $$('[data-qstate]').forEach(function (b) { b.classList.toggle('is-on', b === st); }); }
+    });
+    function generateQuote() {
+        var b = $('#qe-ai'); b.disabled = true; b.innerHTML = ico('sparkle') + 'A analisar o pedido' + ((qeLead().fotos || []).length ? ' e as fotografias…' : '…');
+        $('#qe-form').classList.add('is-busy');
+        api('quote?id=' + encodeURIComponent(Q.id), { method: 'POST', body: { notas: Q.notasIA || '' } }).then(function (r) {
+            var keep = { numero: Q.orc.numero, estado: Q.orc.estado, notas: Q.orc.notas, desconto: Q.orc.desconto };
+            Q.orc = Object.assign(r.orcamento, keep); Q.dirty = true;
+            renderQuote(); toast('Proposta preparada pela IA', 'Reveja os trabalhos e os preços antes de enviar.');
+        }).catch(function (err) { toast('A IA não conseguiu preparar o orçamento', err.message, { err: true }); })
+            .then(function () { b.disabled = false; b.innerHTML = ico('sparkle') + 'Gerar com IA'; $('#qe-form').classList.remove('is-busy'); });
+    }
+    $('#qe-ai').addEventListener('click', function () {
+        if ((Q.orc.itens || []).some(function (i) { return i.descricao; }) && !confirm('A IA vai preparar uma proposta nova e substituir os trabalhos atuais. Continuar?')) return;
+        generateQuote();
+    });
+    function saveQuote(extra) {
+        Object.assign(Q.orc, extra || {});
+        return api('quote?id=' + encodeURIComponent(Q.id), { method: 'PUT', body: { orcamento: Q.orc } }).then(function (l) {
+            S.leads = S.leads.map(function (x) { return x.id === l.id ? l : x; });
+            Q.orc = clone(l.orcamento); Q.dirty = false;
+            renderQuote(); renderLeads(); renderDash(); renderOrcList();
+            if (S.openId === l.id) renderDrawer(l);
+            return l;
+        });
+    }
+    $('#qe-save').addEventListener('click', function () { saveQuote().then(function () { toast('Orçamento guardado'); }).catch(function (err) { toast('Não foi possível guardar', err.message, { err: true }); }); });
+
+    /* documento com o logótipo (para PDF e envio) */
+    function docHTML(forPrint) {
+        var l = qeLead(), o = Q.orc, t = orcTotals(o), c = contactsNow(), origin = location.origin;
+        var nif = S.published.contacts.nif || '';
+        var d = o.data ? new Date(o.data + 'T12:00:00') : new Date(), val = new Date(d.getTime() + (o.validade || 30) * 86400000);
+        var fd = function (x) { return x.toLocaleDateString('pt-PT', { day: '2-digit', month: 'long', year: 'numeric' }); };
+        var p = function (txt) { return esc(txt || '').replace(/\n/g, '<br>'); };
+        return '<!DOCTYPE html><html lang="pt-PT"><head><meta charset="utf-8"><title>Orçamento ' + esc(o.numero || '') + ' · EAJ Remodelações</title><style>' +
+            '@page{size:A4;margin:16mm 14mm}*{box-sizing:border-box}body{margin:0;font:13px/1.5 "Helvetica Neue",Arial,sans-serif;color:#1d1a16;background:' + (forPrint ? '#fff' : '#e9e5df') + '}' +
+            '.sheet{max-width:800px;margin:' + (forPrint ? '0 auto' : '18px auto') + ';background:#fff;padding:' + (forPrint ? '0' : '36px 40px') + ';' + (forPrint ? '' : 'box-shadow:0 10px 40px rgba(0,0,0,.12);border-radius:6px') + '}' +
+            'header{display:flex;justify-content:space-between;align-items:flex-start;gap:24px;padding-bottom:18px;border-bottom:3px solid #ff6a00}header img{height:86px}' +
+            '.co{text-align:right;font-size:12px;color:#4a443c;line-height:1.6}.co b{font-size:15px;color:#1d1a16}' +
+            'h1{margin:22px 0 4px;font:400 30px/1.1 Georgia,serif}.meta{display:flex;gap:28px;color:#7a7268;font-size:12px}.meta b{color:#1d1a16}' +
+            '.cli{margin:18px 0;padding:14px 16px;background:#f6f4f1;border-radius:8px;display:grid;grid-template-columns:1fr 1fr;gap:4px 24px;font-size:12.5px}.cli span{color:#7a7268}' +
+            '.res{margin:14px 0 6px}table{width:100%;border-collapse:collapse;margin-top:10px}th{text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:#7a7268;border-bottom:1px solid #d6cfc6;padding:8px 6px}' +
+            'td{padding:9px 6px;border-bottom:1px solid #ece7e0;vertical-align:top}.r{text-align:right;white-space:nowrap}' +
+            '.tot{margin-left:auto;width:300px;margin-top:12px}.tot div{display:flex;justify-content:space-between;padding:5px 6px}.tot .g{margin-top:6px;padding:10px 12px;background:#1d1a16;color:#fff;border-radius:8px;font-size:16px;font-weight:700}' +
+            'h3{margin:20px 0 6px;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:#ff6a00}.small{font-size:12px;color:#4a443c}' +
+            '.sign{display:flex;justify-content:space-between;gap:40px;margin-top:38px}.sign div{flex:1;border-top:1px solid #1d1a16;padding-top:6px;font-size:11.5px;color:#4a443c}' +
+            'footer{margin-top:26px;padding-top:10px;border-top:1px solid #ece7e0;font-size:10.5px;color:#7a7268;text-align:center}' +
+            '</style></head><body><div class="sheet">' +
+            '<header><img src="' + origin + '/assets/img/logo-eaj.png" alt="EAJ Remodelações"><div class="co"><b>EAJ Remodelações</b><br>' + esc(c.address) + '<br>' + esc(c.phone) + ' · ' + esc(c.email) + (nif ? '<br>NIF ' + esc(nif) : '') + '<br>Obras em todo o país</div></header>' +
+            '<h1>Orçamento</h1><div class="meta"><span>N.º <b>' + esc(o.numero || 'a atribuir') + '</b></span><span>Data <b>' + fd(d) + '</b></span><span>Válido até <b>' + fd(val) + '</b></span></div>' +
+            '<div class="cli"><div><span>Cliente</span><br><b>' + esc(l.nome) + '</b></div><div><span>Tipo de obra</span><br><b>' + esc(l.servico) + '</b></div><div><span>Telefone</span><br>' + esc(l.telefone) + '</div><div><span>Email</span><br>' + esc(l.email || '—') + '</div></div>' +
+            (o.resumo ? '<p class="res">' + p(o.resumo) + '</p>' : '') +
+            '<table><thead><tr><th>Descrição</th><th class="r">Qtd.</th><th>Un.</th><th class="r">Preço un.</th><th class="r">Total</th></tr></thead><tbody>' +
+            (o.itens || []).filter(function (i) { return i.descricao; }).map(function (i) { return '<tr><td>' + esc(i.descricao) + '</td><td class="r">' + String(i.quantidade).replace('.', ',') + '</td><td>' + esc(i.unidade) + '</td><td class="r">' + eur(i.preco) + '</td><td class="r">' + eur(i.quantidade * i.preco) + '</td></tr>'; }).join('') +
+            '</tbody></table><div class="tot"><div><span>Subtotal</span><b>' + eur(t.sub) + '</b></div>' + (t.desc ? '<div><span>Desconto ' + o.desconto + '%</span><b>− ' + eur(t.desc) + '</b></div>' : '') +
+            '<div><span>IVA ' + o.iva + '%</span><b>' + eur(t.iva) + '</b></div><div class="g"><span>Total</span><span>' + eur(t.total) + '</span></div></div>' +
+            (o.prazo ? '<h3>Prazo de execução</h3><p class="small">' + p(o.prazo) + '</p>' : '') +
+            (o.pressupostos ? '<h3>Notas e pressupostos</h3><p class="small">' + p(o.pressupostos) + '</p>' : '') +
+            (o.condicoes ? '<h3>Condições</h3><p class="small">' + p(o.condicoes) + '</p>' : '') +
+            '<div class="sign"><div>Pela EAJ Remodelações</div><div>Aceito o orçamento (nome, data e assinatura)</div></div>' +
+            '<footer>EAJ Remodelações · ' + esc(c.phone) + ' · ' + esc(c.email) + ' · Valores em euros. Orçamento sujeito a confirmação após visita ao local.</footer>' +
+            '</div>' + (forPrint ? '<script>window.onload=function(){setTimeout(function(){window.print()},300)}<\/script>' : '') + '</body></html>';
+    }
+    function drawDoc() { $('#qe-frame').srcdoc = docHTML(false); }
+    $('#qe-print').addEventListener('click', function () {
+        var w = window.open('', '_blank'); if (!w) { toast('O navegador bloqueou a janela', 'Permita janelas deste site para imprimir.', { err: true }); return; }
+        w.document.open(); w.document.write(docHTML(true)); w.document.close();
+    });
+    function summaryText() {
+        var l = qeLead(), o = Q.orc, t = orcTotals(o), c = contactsNow(), first = (l.nome || '').split(' ')[0];
+        return 'Olá ' + first + ',\n\nConforme combinado, enviamos o orçamento ' + (o.numero || '') + ' para ' + (l.servico || 'a sua obra').toLowerCase() + '.\n\n' +
+            (o.resumo ? o.resumo + '\n\n' : '') +
+            (o.itens || []).filter(function (i) { return i.descricao; }).map(function (i) { return '• ' + i.descricao + ': ' + eur(i.quantidade * i.preco); }).join('\n') +
+            '\n\nTotal com IVA (' + o.iva + '%): ' + eur(t.total) + (o.prazo ? '\nPrazo estimado: ' + o.prazo : '') + '\nVálido por ' + o.validade + ' dias.\n\n' +
+            'Segue em anexo o orçamento em PDF. Qualquer dúvida, estamos ao dispor.\n\nCom os melhores cumprimentos,\nÉrica, Alexandre e Jéssica\nEAJ Remodelações\n' + c.phone + ' · ' + c.email;
+    }
+    function markSent() { if (Q.orc.estado === 'rascunho') return saveQuote({ estado: 'enviado' }); return Q.dirty ? saveQuote() : Promise.resolve(); }
+    $('#qe-mail').addEventListener('click', function () {
+        var l = qeLead(); if (!l.email) { toast('O cliente não deixou email', 'Use o WhatsApp ou ligue.', { err: true }); return; }
+        location.href = 'mailto:' + l.email + '?subject=' + encodeURIComponent('Orçamento ' + (Q.orc.numero || '') + ' · EAJ Remodelações') + '&body=' + encodeURIComponent(summaryText());
+        markSent().then(function () { toast('Marcado como enviado', 'Lembre-se de anexar o PDF (botão PDF / imprimir).'); });
+    });
+    $('#qe-wa').addEventListener('click', function () {
+        window.open('https://wa.me/' + waNumber(qeLead().telefone) + '?text=' + encodeURIComponent(summaryText().replace('Segue em anexo o orçamento em PDF. ', 'Envio a seguir o orçamento em PDF. ')), '_blank', 'noopener');
+        markSent().then(function () { toast('Marcado como enviado'); });
+    });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && Q.id && !$('#qe').hidden) closeQuote(); });
 
     /* ───────────────────────── visão geral ───────────────────────── */
     function renderDash() {

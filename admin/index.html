@@ -43,6 +43,8 @@
         <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14" /><path d="M12 5v14" /></symbol>
         <symbol id="i-up" viewBox="0 0 24 24"><path d="m18 15-6-6-6 6" /></symbol>
         <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" /></symbol>
+        <symbol id="i-calc" viewBox="0 0 24 24"><rect width="16" height="20" x="4" y="2" rx="2" /><path d="M8 6h8" /><path d="M16 14v4" /><path d="M16 10h.01" /><path d="M12 10h.01" /><path d="M8 10h.01" /><path d="M12 14h.01" /><path d="M8 14h.01" /><path d="M12 18h.01" /><path d="M8 18h.01" /></symbol>
+        <symbol id="i-print" viewBox="0 0 24 24"><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" /><path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6" /><rect x="6" y="14" width="12" height="8" rx="1" /></symbol>
         <symbol id="i-type" viewBox="0 0 24 24"><path d="m15 16 2.536-7.328a1.02 1.02 1 0 1 1.928 0L22 16" /><path d="M15.697 14h5.606" /><path d="m2 16 4.039-9.69a.5.5 0 0 1 .923 0L11 16" /><path d="M3.304 13h6.392" /></symbol>
     </svg>
 
@@ -68,6 +70,7 @@
                 <p class="side-group">Clientes</p>
                 <a href="#painel" data-view="painel"><svg class="ico"><use href="#i-dash" /></svg>Visão geral</a>
                 <a href="#pedidos" data-view="pedidos"><svg class="ico"><use href="#i-inbox" /></svg>Pedidos<b class="count" id="nav-count" hidden>0</b></a>
+                <a href="#orcamentos" data-view="orcamentos"><svg class="ico"><use href="#i-calc" /></svg>Orçamentos</a>
                 <p class="side-group">Site</p>
                 <a href="#conteudo" data-view="conteudo"><svg class="ico"><use href="#i-text" /></svg>Textos</a>
                 <a href="#imagens" data-view="imagens"><svg class="ico"><use href="#i-image" /></svg>Imagens</a>
@@ -134,6 +137,13 @@
                     </div>
                 </section>
 
+                <!-- orçamentos -->
+                <section class="view" data-view="orcamentos" hidden>
+                    <div class="card flush"><div class="card-head" style="padding:20px 20px 0"><div><h2>Orçamentos</h2><p>Criados a partir dos pedidos. Abra um pedido e carregue em "Criar orçamento com IA".</p></div></div><div id="orc-list"></div></div>
+                    <div class="card"><div class="card-head"><div><h2>Tabela de preços da empresa</h2><p>A IA usa estes intervalos para calcular os orçamentos. Ajuste aos vossos preços (mão de obra e materiais correntes, sem IVA).</p></div><button type="button" class="btn btn-primary btn-sm" id="precos-save">Guardar tabela</button></div>
+                        <div id="precos"></div><button type="button" class="btn btn-soft btn-sm" id="precos-add" style="margin-top:12px"><svg class="ico"><use href="#i-plus" /></svg>Adicionar linha</button></div>
+                </section>
+
                 <!-- textos -->
                 <section class="view split" data-view="conteudo" hidden>
                     <div class="editor">
@@ -174,6 +184,25 @@
                     <p class="hint">Textos que aparecem ao clicar numa divisão da casa 3D, no topo do site.</p>
                     <div class="grid-2" id="rooms"></div>
                 </section>
+            </div>
+        </div>
+
+        <!-- editor de orçamento -->
+        <div class="qe" id="qe" hidden>
+            <div class="qe-bar">
+                <div><b id="qe-title">Orçamento</b><small id="qe-sub"></small></div>
+                <div class="qe-actions">
+                    <button type="button" class="btn btn-accent btn-sm" id="qe-ai"><svg class="ico"><use href="#i-sparkle" /></svg>Gerar com IA</button>
+                    <button type="button" class="btn btn-ghost btn-sm" id="qe-print"><svg class="ico"><use href="#i-print" /></svg>PDF / imprimir</button>
+                    <button type="button" class="btn btn-ghost btn-sm" id="qe-mail"><svg class="ico"><use href="#i-mail" /></svg>Email</button>
+                    <button type="button" class="btn btn-ghost btn-sm" id="qe-wa"><svg class="ico"><use href="#i-wa" /></svg>WhatsApp</button>
+                    <button type="button" class="btn btn-primary btn-sm" id="qe-save">Guardar</button>
+                    <button type="button" class="icon-btn" id="qe-close" aria-label="Fechar"><svg class="ico"><use href="#i-x" /></svg></button>
+                </div>
+            </div>
+            <div class="qe-body">
+                <div class="qe-form" id="qe-form"></div>
+                <div class="qe-doc"><iframe id="qe-frame" title="Documento do orçamento"></iframe></div>
             </div>
         </div>
 
