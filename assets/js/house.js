@@ -829,7 +829,7 @@
     var smooth = function (a, b, t) { t = Math.min(1, Math.max(0, (t - a) / (b - a))); return t * t * (3 - 2 * t); };
 
     var shiftNow = 0, shiftNowY = 0, wide = false;
-    var state = { oAz: 0, oPol: 0, oZoom: 1, wheelArmed: false, focus: null, uAz: 0, uPol: 0, uZoom: 1, dragging: false, open: 0, openTarget: 0, mx: 0, my: 0, mxT: 0, myT: 0, t0: null, intro: reduce ? 1 : 0, room: null, hover: null, cut: 0, cutT: 0 };
+    var state = { oAz: 0, oPol: 0, oZoom: 1, wheelArmed: false, focus: null, uAz: 0, uPol: 0, uZoom: 1, panX: 0, panY: 0, dragging: false, open: 0, openTarget: 0, mx: 0, my: 0, mxT: 0, myT: 0, t0: null, intro: reduce ? 1 : 0, room: null, hover: null, cut: 0, cutT: 0 };
     var cam = { az: 0.62, pol: 1.02, r: 23, tx: 0.2, ty: 1.3, tz: 0 };
     var radiusBase = 23;
 
@@ -924,7 +924,23 @@
         return (fitCache[k] = { c: c, t: tgt });
     }
 
+    /* deslocar a vista (arrastar para cima/baixo dentro de uma divisão) */
+    var pv = { dir: new THREE.Vector3(), right: new THREE.Vector3(), up: new THREE.Vector3() };
+    function withPan(o) {
+        if (!state.panX && !state.panY) return o;
+        var dir = pv.dir.set(Math.sin(o.pol) * Math.sin(o.az), Math.cos(o.pol), Math.sin(o.pol) * Math.cos(o.az));
+        var right = pv.right.crossVectors(pv.up.copy(dir).negate(), UPV).normalize();
+        var up = pv.up.crossVectors(right, pv.dir.clone().negate());
+        o.tx += right.x * state.panX + up.x * state.panY;
+        o.ty += right.y * state.panX + up.y * state.panY;
+        o.tz += right.z * state.panX + up.z * state.panY;
+        return o;
+    }
     function desiredCam(p) {
+        if (state.room) return withPan(desiredCamBase(p));
+        return desiredCamBase(p);
+    }
+    function desiredCamBase(p) {
         if (!wide) {
             if (region.dirty) measureRegion();
             if (state.room && !state.focus) {
@@ -1013,12 +1029,12 @@
         var r = rooms[key];
         if (!r || state.open < 0.45) return;
         state.room = key;
-        state.uAz = 0; state.uPol = 0; state.uZoom = 1;
+        state.uAz = 0; state.uPol = 0; state.uZoom = 1; state.panX = 0; state.panY = 0;
         state.cutT = 1;
         stage.classList.add('in-room');
         if (hero) hero.classList.add('in-room');
         Object.keys(rooms).forEach(function (k) { var o = rooms[k]; var show = k === key; o.obra.visible = show ? o.obra.visible : false; o.novo.visible = show ? o.novo.visible : false; });
-        if (!r.done) swapRoom(r, true);
+        if (r.done) { allOff(); swapRoom(r, false); }
         fillPanel(r);
         setHover(null);
         markRegion(); setTimeout(markRegion, 120); setTimeout(markRegion, 480);
@@ -1028,7 +1044,7 @@
         if (!state.room) return;
         allOff();
         state.room = null;
-        state.uAz = 0; state.uPol = 0; state.uZoom = 1;
+        state.uAz = 0; state.uPol = 0; state.uZoom = 1; state.panX = 0; state.panY = 0;
         state.cutT = 0;
         stage.classList.remove('in-room');
         if (hero) hero.classList.remove('in-room');
@@ -1063,6 +1079,8 @@
     }
     function setPhase(isNovo) {
         if (!panel) return;
+        var cr = state.room && rooms[state.room], ti = cr && info[cr.key];
+        if (ti) panel.querySelector('[data-p="title"]').textContent = isNovo ? ti.t : cr.name + ' em obra';
         panel.querySelectorAll('[data-phase]').forEach(function (b) {
             var on = (b.getAttribute('data-phase') === 'depois') === isNovo;
             b.classList.toggle('is-on', on);
@@ -1477,8 +1495,8 @@
             state.focus = on ? FOCUS.tv : null;
         }
         if (id === 'shower') { devices.shower.on = on; devices.shower.group.visible = on; showerSound(on); state.focus = on ? FOCUS.shower : null; }
-        if (on && id !== 'light') { state.uAz = 0; state.uPol = 0; state.uZoom = 1; }
-        if (!on && (id === 'fridge' || id === 'tv' || id === 'shower')) { state.uAz = 0; state.uPol = 0; state.uZoom = 1; }
+        if (on && id !== 'light') { state.uAz = 0; state.uPol = 0; state.uZoom = 1; state.panX = 0; state.panY = 0; }
+        if (!on && (id === 'fridge' || id === 'tv' || id === 'shower')) { state.uAz = 0; state.uPol = 0; state.uZoom = 1; state.panX = 0; state.panY = 0; }
         renderSwitches();
         request();
     }
@@ -1605,8 +1623,15 @@
         request();
     }
     function resetView() {
-        if (state.room) { state.uAz = 0; state.uPol = 0; state.uZoom = 1; }
+        if (state.room) { state.uAz = 0; state.uPol = 0; state.uZoom = 1; state.panX = 0; state.panY = 0; }
         else { state.oAz = 0; state.oPol = 0; state.oZoom = 1; if (hero) hero.classList.remove('house-zoomed'); }
+        request();
+    }
+    function panBy(dx, dy) {
+        var k = cam.r * 0.0019;
+        state.panX = Math.min(4, Math.max(-4, state.panX - dx * k));
+        state.panY = Math.min(4, Math.max(-4, state.panY + dy * k));
+        stage.classList.add('was-moved');
         request();
     }
     function rotateBy(dx, dy) {
@@ -1636,7 +1661,10 @@
         var ids = Object.keys(ptrs);
         if (ids.length === 1) {
             moved += Math.abs(dx) + Math.abs(dy);
-            if (moved > 4) rotateBy(dx, dy);
+            if (moved > 4) {
+                if (state.room && (e.pointerType !== 'mouse' || e.shiftKey || (e.buttons & 2))) { rotateBy(dx, 0); panBy(0, dy); }
+                else rotateBy(dx, dy);
+            }
         } else if (ids.length === 2) {
             var a = ptrs[ids[0]], b = ptrs[ids[1]], dist = Math.hypot(a.x - b.x, a.y - b.y);
             if (lastPinch) zoomBy(lastPinch / dist);
@@ -1665,8 +1693,11 @@
         if (k === 'in') zoomBy(0.8); else if (k === 'out') zoomBy(1.25); else resetView();
     });
     canvas.addEventListener('dblclick', resetView);
+    canvas.addEventListener('contextmenu', function (e) { if (state.room) e.preventDefault(); });
     if (panel) {
         panel.addEventListener('click', function (e) {
+            var pb = e.target.closest('[data-pan]');
+            if (pb) { panBy(0, pb.getAttribute('data-pan') === 'up' ? -45 : 45); return; }
             var z = e.target.closest('[data-zoom]');
             if (!z) return;
             var k = z.getAttribute('data-zoom');

@@ -7,7 +7,7 @@
     <meta name="description" content="Remodelações completas em todo o país, com sede na Batalha: casas de banho, cozinhas, pintura, pladur, eletricidade, canalização, carpintaria e alvenaria, coordenadas por uma só equipa. Fundada em 2026 por três irmãos. Tel. +351 911 103 256" />
     <meta name="theme-color" content="#ffffff" />
     <link rel="icon" type="image/png" href="assets/img/logo-eaj.png" />
-    <link rel="stylesheet" href="assets/css/site.css" />
+    <link rel="stylesheet" href="assets/css/site.css?v=20261216c" />
     <script>
         document.documentElement.classList.remove('no-js');
         try {
@@ -132,8 +132,8 @@
                     <div class="room-panel" role="region" aria-label="Divisão remodelada" aria-hidden="true">
                         <div class="rp-top">
                             <div class="rp-phase" role="group" aria-label="Comparar">
-                                <button type="button" data-phase="antes" aria-pressed="false">Em obra</button>
-                                <button type="button" data-phase="depois" aria-pressed="true">Remodelada</button>
+                                <button type="button" data-phase="antes" aria-pressed="true" class="is-on">Em obra</button>
+                                <button type="button" data-phase="depois" aria-pressed="false">Remodelada</button>
                             </div>
                             <button class="rp-back" type="button" data-back><svg class="ico"><use href="#i-arrow-left" /></svg>Voltar à casa</button>
                         </div>
@@ -142,8 +142,10 @@
                         <p data-p="desc"></p>
                         <ul class="rp-works" data-p="works"></ul>
                         <div class="rp-view">
-                            <span class="rp-hint">Arraste para rodar · role ou use dois dedos para aproximar</span>
+                            <span class="rp-hint">Arraste para os lados para rodar e para cima ou baixo para mover · dois dedos para aproximar</span>
                             <div class="rp-zoom" role="group" aria-label="Aproximar">
+                                <button type="button" data-pan="up" aria-label="Mover a vista para cima"><svg class="ico"><use href="#i-arrow-up" /></svg></button>
+                                <button type="button" data-pan="down" aria-label="Mover a vista para baixo"><svg class="ico rp-down"><use href="#i-arrow-up" /></svg></button>
                                 <button type="button" data-zoom="out" aria-label="Afastar"><svg class="ico"><use href="#i-minus" /></svg></button>
                                 <button type="button" data-zoom="reset" aria-label="Repor vista"><svg class="ico"><use href="#i-rotate" /></svg></button>
                                 <button type="button" data-zoom="in" aria-label="Aproximar"><svg class="ico"><use href="#i-plus" /></svg></button>
@@ -573,11 +575,11 @@
     </div>
 
     <script type="application/json" id="reviews-default">[{"nome": "Ricardo Silva", "estrelas": 5, "data": "há uma semana", "fonte": "Google", "texto": "Contratei esta empresa para pintar duas divisões da minha casa e fiquei muito satisfeito. Em apenas dois dias prepararam, pintaram, arrumaram e limparam tudo. …"}, {"nome": "Revisor de habitissimo", "estrelas": 4, "data": "há 2 meses", "fonte": "habitissimo", "link": "https://www.habitissimo.pt/pro/ej-remodelacoes", "texto": "Posso dizer e para já que, foi rápido no contacto, rápido a ir ao local, pontual, tomou notas, deu ideias e rápido no orçamento bem detalhado e aberto a …"}, {"nome": "Emanuel Coelho", "estrelas": 5, "data": "há 2 meses", "fonte": "Google", "texto": "Pedi orçamento para umas reparações ainda da tempestade Kristen. Foram rápidos a orçamentar e a realizar as obras que não precisavam de terceiros (encomendas de material). Um telhado, electricidade e madeiras dos roupeiros"}, {"nome": "Revisor de habitissimo", "estrelas": 4, "data": "há 2 meses", "fonte": "habitissimo", "link": "https://www.habitissimo.pt/pro/ej-remodelacoes", "texto": "Foi a primeira vez que recorri a este contacto .Expliquei o problema,fui bem recebida,bem aconselhada e o trabalho decorreu de uma forma profissional e muito amável. Obrigada, Eduardo."}, {"nome": "João Pedrosa", "estrelas": 5, "data": "há 9 meses", "fonte": "Google", "texto": "Excelentes profissionais! Prazos cumpridos e qualidade na execução"}]</script>
-    <script src="assets/js/cms.js"></script>
+    <script src="assets/js/cms.js?v=20261216c"></script>
     <script src="assets/js/three.min.js"></script>
-    <script src="assets/js/house.js"></script>
-    <script src="assets/js/site.js"></script>
-    <script src="assets/js/i18n.js"></script>
-    <script src="assets/js/chat.js"></script>
+    <script src="assets/js/house.js?v=20261216c"></script>
+    <script src="assets/js/site.js?v=20261216c"></script>
+    <script src="assets/js/i18n.js?v=20261216c"></script>
+    <script src="assets/js/chat.js?v=20261216c"></script>
 </body>
 </html>
