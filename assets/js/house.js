@@ -868,7 +868,77 @@
         return pinP;
     }
 
+    /* ── telemóvel/tablet: enquadrar a divisão (ou a casa) no espaço que fica mesmo visível ── */
+    var UPV = new THREE.Vector3(0, 1, 0), fv = { dir: new THREE.Vector3(), right: new THREE.Vector3(), up: new THREE.Vector3(), d: new THREE.Vector3(), w: new THREE.Vector3() };
+    var region = { top: 0, bottom: 1, dirty: true };
+    function markRegion() { region.dirty = true; request(); }
+    function measureRegion() {
+        region.dirty = false;
+        var sr = stage.getBoundingClientRect(), top = 0, bot = size.h;
+        var nav = document.querySelector('.nav');
+        if (nav) top = Math.max(top, nav.getBoundingClientRect().bottom - sr.top);
+        if (state.room) {
+            if (panel) { var pr = panel.getBoundingClientRect(); if (pr.height && pr.top - sr.top > size.h * 0.3) bot = Math.min(bot, pr.top - sr.top); }
+        } else {
+            var ctrl = stage.querySelector('.house-ctrl');
+            if (ctrl && ctrl.offsetParent) top = Math.max(top, ctrl.getBoundingClientRect().bottom - sr.top);
+            bot -= 58; /* botões redondos no fundo (paletas, assistente) */
+        }
+        top += 6; bot -= 6;
+        if (bot - top < size.h * 0.35) { top = 0; bot = size.h; }
+        region.top = top; region.bottom = bot;
+    }
+    function boxCorners(x0, x1, y0, y1, z0, z1) {
+        var out = [];
+        house.updateMatrixWorld(true);
+        [x0, x1].forEach(function (x) { [y0, y1].forEach(function (y) { [z0, z1].forEach(function (z) { out.push(house.localToWorld(new THREE.Vector3(x, y, z))); }); }); });
+        return out;
+    }
+    function fitRadius(corners, tgt, az, pol, margin) {
+        var dir = fv.dir.set(Math.sin(pol) * Math.sin(az), Math.cos(pol), Math.sin(pol) * Math.cos(az));
+        var right = fv.right.crossVectors(fv.w.copy(dir).negate(), UPV).normalize();
+        var up = fv.up.crossVectors(right, fv.w.copy(dir).negate());
+        var t = Math.tan(camera.fov * Math.PI / 360);
+        var th = t * camera.aspect * margin, tv = t * ((region.bottom - region.top) / size.h) * margin;
+        var r = 0;
+        corners.forEach(function (c) {
+            var d = fv.d.subVectors(c, tgt), along = d.dot(dir);
+            r = Math.max(r, Math.abs(d.dot(right)) / th + along, Math.abs(d.dot(up)) / tv + along);
+        });
+        return r;
+    }
+    var fitCache = {};
+    function roomFit(key) {
+        if (fitCache[key]) return fitCache[key];
+        var r = rooms[key], c = boxCorners(r.x0, r.x1, F, F + 1.7, r.z0, r.z1), tgt = new THREE.Vector3();
+        c.forEach(function (v) { tgt.add(v); }); tgt.multiplyScalar(1 / c.length); tgt.y = house.localToWorld(new THREE.Vector3(0, F + 0.5, 0)).y;
+        return (fitCache[key] = { c: c, t: tgt });
+    }
+    function houseFit(open) {
+        var k = open ? 'houseOpen' : 'houseShut';
+        if (fitCache[k]) return fitCache[k];
+        var x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
+        Object.keys(rooms).forEach(function (n) { var r = rooms[n]; x0 = Math.min(x0, r.x0); x1 = Math.max(x1, r.x1); z0 = Math.min(z0, r.z0); z1 = Math.max(z1, r.z1); });
+        var pad = 0.35, c = boxCorners(x0 - pad, x1 + pad, 0, open ? F + 1.4 : F + H + 1.9, z0 - pad, z1 + pad), tgt = new THREE.Vector3();
+        c.forEach(function (v) { tgt.add(v); }); tgt.multiplyScalar(1 / c.length);
+        return (fitCache[k] = { c: c, t: tgt });
+    }
+
     function desiredCam(p) {
+        if (!wide) {
+            if (region.dirty) measureRegion();
+            if (state.room && !state.focus) {
+                var v0 = rooms[state.room].view, f = roomFit(state.room);
+                var pol0 = Math.min(1.42, Math.max(0.18, v0.pol + state.uPol));
+                return { az: v0.az + state.uAz, pol: pol0, r: fitRadius(f.c, f.t, v0.az, v0.pol, 0.94) * state.uZoom, tx: f.t.x, ty: f.t.y, tz: f.t.z };
+            }
+            if (!state.room) {
+                var az = 0.62 + p * 0.12, pl = 1.02 - p * 0.22, hs = houseFit(false), ho = houseFit(true);
+                var rr = fitRadius(hs.c, hs.t, az, pl, 0.95) * (1 - p) + fitRadius(ho.c, ho.t, az, pl, 0.95) * p;
+                return { az: az + state.oAz + state.mx * 0.12, pol: Math.min(1.45, Math.max(0.3, pl + state.my * 0.05 + state.oPol)), r: rr * state.oZoom,
+                    tx: hs.t.x * (1 - p) + ho.t.x * p, ty: hs.t.y * (1 - p) + ho.t.y * p, tz: hs.t.z * (1 - p) + ho.t.z * p };
+            }
+        }
         if (state.room) {
             var v = state.focus || rooms[state.room].view, narrow = camera.aspect < 1 ? (state.focus ? 1.35 : 1.8) : (state.focus ? 1 : 1.3);
             var pol = Math.min(1.42, Math.max(0.18, v.pol + state.uPol));
@@ -905,6 +975,7 @@
         wide = window.innerWidth > 900;
         radiusBase = !wide ? (camera.aspect < 0.9 ? 33 : camera.aspect < 1.2 ? 29 : 27) : (camera.aspect > 1.7 ? 26.5 : 29);
         camera.updateProjectionMatrix();
+        markRegion();
         request();
     }
 
@@ -950,6 +1021,7 @@
         if (!r.done) swapRoom(r, true);
         fillPanel(r);
         setHover(null);
+        markRegion(); setTimeout(markRegion, 120); setTimeout(markRegion, 480);
         request();
     }
     function exitRoom() {
@@ -963,6 +1035,7 @@
         Object.keys(rooms).forEach(function (k) { var o = rooms[k]; o.obra.visible = !o.done; o.novo.visible = o.done; });
         if (panel) panel.setAttribute('aria-hidden', 'true');
         var focusPin = pinsWrap && pinsWrap.querySelector('[data-room]');
+        markRegion(); setTimeout(markRegion, 480);
         request();
         return focusPin;
     }
@@ -1673,7 +1746,7 @@
         var pinP = applyOpen(state.open);
         var shiftT = wide ? size.w * (state.room ? 0.14 : 0.24) : 0;
         /* telemóvel dentro de uma divisão: a cena sobe para ficar acima do painel de baixo */
-        var shiftTY = (!wide && state.room) ? size.h * 0.2 : 0;
+        var shiftTY = !wide ? size.h / 2 - (region.top + region.bottom) / 2 : 0;
         if (Math.abs(shiftT - shiftNow) > 0.5 || Math.abs(shiftTY - shiftNowY) > 0.5) moving = true;
         var kk = reduce ? 1 : 1 - Math.exp(-dt * 3.2);
         shiftNow += (shiftT - shiftNow) * kk;
