@@ -876,7 +876,7 @@
         region.dirty = false;
         var sr = stage.getBoundingClientRect(), top = 0, bot = size.h;
         var nav = document.querySelector('.nav');
-        if (nav) top = Math.max(top, nav.getBoundingClientRect().bottom - sr.top);
+        if (nav && !state.room) top = Math.max(top, nav.getBoundingClientRect().bottom - sr.top);
         if (state.room) {
             if (panel) { var pr = panel.getBoundingClientRect(); if (pr.height && pr.top - sr.top > size.h * 0.3) bot = Math.min(bot, pr.top - sr.top); }
         } else {
@@ -1033,6 +1033,8 @@
         state.cutT = 1;
         stage.classList.add('in-room');
         if (hero) hero.classList.add('in-room');
+        if (!wide) { document.documentElement.classList.add('room-full'); if (panel) { panel.classList.remove('is-min'); var mb = panel.querySelector('[data-min]'); if (mb) mb.setAttribute('aria-expanded', 'true'); } }
+        resize(); fitCache = {};
         Object.keys(rooms).forEach(function (k) { var o = rooms[k]; var show = k === key; o.obra.visible = show ? o.obra.visible : false; o.novo.visible = show ? o.novo.visible : false; });
         if (r.done) { allOff(); swapRoom(r, false); }
         fillPanel(r);
@@ -1048,6 +1050,8 @@
         state.cutT = 0;
         stage.classList.remove('in-room');
         if (hero) hero.classList.remove('in-room');
+        document.documentElement.classList.remove('room-full');
+        resize(); fitCache = {};
         Object.keys(rooms).forEach(function (k) { var o = rooms[k]; o.obra.visible = !o.done; o.novo.visible = o.done; });
         if (panel) panel.setAttribute('aria-hidden', 'true');
         var focusPin = pinsWrap && pinsWrap.querySelector('[data-room]');
@@ -1098,6 +1102,11 @@
                 if (wantNovo !== r.done) swapRoom(r, wantNovo);
                 setPhase(wantNovo);
                 renderSwitches();
+            } else if (b.hasAttribute('data-min')) {
+                var mini = panel.classList.toggle('is-min');
+                b.setAttribute('aria-expanded', String(!mini));
+                b.setAttribute('aria-label', mini ? 'Abrir painel' : 'Recolher painel');
+                markRegion();
             } else if (b.hasAttribute('data-back')) {
                 var f = exitRoom();
                 var pin = pinsWrap && pinsWrap.querySelector('[data-room="' + r.key + '"]');
@@ -1628,7 +1637,7 @@
         request();
     }
     function panBy(dx, dy) {
-        var k = cam.r * 0.0019;
+        var k = cam.r * 0.00078;
         state.panX = Math.min(4, Math.max(-4, state.panX - dx * k));
         state.panY = Math.min(4, Math.max(-4, state.panY + dy * k));
         stage.classList.add('was-moved');
@@ -1648,7 +1657,7 @@
     canvas.addEventListener('pointerdown', function (e) {
         ptrs[e.pointerId] = { x: e.clientX, y: e.clientY };
         state.wheelArmed = true;
-        if (e.pointerType === 'mouse' || state.room) canvas.setPointerCapture(e.pointerId);
+        if (e.pointerType === 'mouse' || state.room) { try { canvas.setPointerCapture(e.pointerId); } catch (er) {} }
         state.dragging = true; moved = 0;
         stage.classList.add('is-dragging');
         var ids = Object.keys(ptrs);
@@ -1697,7 +1706,7 @@
     if (panel) {
         panel.addEventListener('click', function (e) {
             var pb = e.target.closest('[data-pan]');
-            if (pb) { panBy(0, pb.getAttribute('data-pan') === 'up' ? -45 : 45); return; }
+            if (pb) { panBy(0, pb.getAttribute('data-pan') === 'up' ? -80 : 80); return; }
             var z = e.target.closest('[data-zoom]');
             if (!z) return;
             var k = z.getAttribute('data-zoom');
@@ -1869,6 +1878,7 @@
 
     /* para testes */
     window.__eajHouse = {
+        debug: function () { return { cam: cam, region: region, size: size, aspect: camera.aspect, wide: wide }; },
         open: function (p) { state.openTarget = state.open = p; state.intro = 1; parts.forEach(function (o) { o.position.y = o.userData.home.y; o.visible = true; }); request(); },
         enter: enterRoom, exit: exitRoom, facade: setFacade,
         promoFrame: function (t) { if (!devices.tv) return null; drawPromo(t); return devices.tv.canvas.toDataURL('image/jpeg', 0.8); }
