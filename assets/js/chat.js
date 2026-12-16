@@ -6,7 +6,9 @@
     var KEY = 'eaj-chat', state = { open: false, msgs: [], cid: null, busy: false };
     try { var s = JSON.parse(sessionStorage.getItem(KEY) || 'null'); if (s) { state.msgs = s.msgs || []; state.cid = s.cid || null; } } catch (e) {}
     var launcher = root.querySelector('.chat-launch'), panel = root.querySelector('.chat-panel'), list = root.querySelector('.chat-msgs'),
-        form = root.querySelector('.chat-form'), input = root.querySelector('.chat-form textarea'), chips = root.querySelector('.chat-chips');
+        form = root.querySelector('.chat-form'), input = root.querySelector('.chat-form textarea'), chips = root.querySelector('.chat-chips'),
+        fileIn = root.querySelector('.chat-file'), photoBtn = root.querySelector('.chat-photo');
+    function T(pt, en, es) { var L = window.EAJ_LANG; return L === 'en' ? en : L === 'es' ? es : pt; }
 
     function save() { try { sessionStorage.setItem(KEY, JSON.stringify({ msgs: state.msgs.slice(-30), cid: state.cid })); } catch (e) {} }
     function contacts() { return (window.EAJCMS && window.EAJCMS.contacts()) || {}; }
@@ -35,7 +37,10 @@
     }
     function renderAll() {
         list.querySelectorAll('.chat-msg:not(.is-hello), .chat-acts, .chat-typing').forEach(function (n) { n.remove(); });
-        state.msgs.forEach(function (m) { bubble(m.role, fmt(m.content)); });
+        state.msgs.forEach(function (m) {
+            if (m.fotos) bubble('user', '<div class="chat-pics">' + new Array(m.fotos + 1).join('<span class="chat-pic-ph"><svg class="ico"><use href="#i-camera" /></svg></span>') + '</div>' + (m.texto ? '<span>' + fmt(m.texto) + '</span>' : ''));
+            else bubble(m.role, fmt(m.content));
+        });
         chips.hidden = state.msgs.length > 0;
     }
     function toggle(open) {
@@ -45,15 +50,22 @@
         panel.setAttribute('aria-hidden', String(!state.open));
         if (state.open) setTimeout(function () { input.focus(); list.scrollTop = list.scrollHeight; }, 250);
     }
-    function sendMsg(text) {
+    function sendMsg(text, fotos, previews) {
         text = (text || '').trim();
-        if (!text || state.busy) return;
-        state.msgs.push({ role: 'user', content: text }); save();
-        bubble('user', fmt(text)); chips.hidden = true;
+        if ((!text && !fotos) || state.busy) return;
+        if (fotos) {
+            var label = '[' + T('Fotografia enviada', 'Photo sent', 'Foto enviada') + (fotos.length > 1 ? ' ×' + fotos.length : '') + ']';
+            state.msgs.push({ role: 'user', content: label + (text ? ' ' + text : ''), fotos: fotos.length, texto: text }); save();
+            bubble('user', '<div class="chat-pics">' + previews.map(function (u) { return '<img src="' + u + '" alt="">'; }).join('') + '</div>' + (text ? '<span>' + fmt(text) + '</span>' : ''));
+        } else {
+            state.msgs.push({ role: 'user', content: text }); save();
+            bubble('user', fmt(text));
+        }
+        chips.hidden = true;
         input.value = ''; autosize();
         state.busy = true; form.classList.add('is-busy');
         var typing = document.createElement('div'); typing.className = 'chat-typing'; typing.innerHTML = '<i></i><i></i><i></i>'; list.appendChild(typing); list.scrollTop = list.scrollHeight;
-        fetch('/api/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ messages: state.msgs.slice(-16), cid: state.cid, lang: window.EAJ_LANG || 'pt' }) })
+        fetch('/api/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ messages: state.msgs.slice(-16).map(function (m) { return { role: m.role, content: m.content }; }), cid: state.cid, lang: window.EAJ_LANG || 'pt', fotos: fotos || undefined }) })
             .then(function (r) { return r.json().then(function (d) { if (!r.ok) throw d; return d; }); })
             .then(function (d) {
                 typing.remove();
@@ -72,6 +84,29 @@
             })
             .then(function () { state.busy = false; form.classList.remove('is-busy'); });
     }
+    function shrink(file) {
+        return new Promise(function (resolve, reject) {
+            var url = URL.createObjectURL(file), img = new Image();
+            img.onload = function () {
+                var k = Math.min(1, 1280 / Math.max(img.naturalWidth, img.naturalHeight));
+                var c = document.createElement('canvas'); c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+                c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
+                var du = c.toDataURL('image/jpeg', 0.8);
+                resolve({ type: 'image/jpeg', data: du.split(',')[1], preview: du });
+            };
+            img.onerror = function () { URL.revokeObjectURL(url); reject(); };
+            img.src = url;
+        });
+    }
+    photoBtn.addEventListener('click', function () { if (!state.busy) fileIn.click(); });
+    fileIn.addEventListener('change', function () {
+        var files = Array.prototype.filter.call(fileIn.files || [], function (f) { return /^image\//.test(f.type); }).slice(0, 3);
+        fileIn.value = '';
+        if (!files.length) return;
+        Promise.all(files.map(shrink)).then(function (list) {
+            sendMsg(input.value, list.map(function (x) { return { type: x.type, data: x.data }; }), list.map(function (x) { return x.preview; }));
+        }).catch(function () { bubble('bot', esc(T('Não consegui abrir essa imagem. Experimente outra fotografia.', 'I couldn’t open that image. Please try another photo.', 'No pude abrir esa imagen. Pruebe con otra foto.'))); });
+    });
     function autosize() { input.style.height = 'auto'; input.style.height = Math.min(120, input.scrollHeight) + 'px'; }
 
     launcher.addEventListener('click', function () { toggle(); });

@@ -938,3 +938,15 @@ html[data-tone="laranja"] .chat-form button { background: var(--text); color: va
 .fa-head .ico { width: 18px; height: 18px; color: var(--accent); }
 .fa-text { margin-top: 10px; font-size: 15px; line-height: 1.55; white-space: pre-line; color: var(--text); }
 .fa-note { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); font-size: 13px; color: var(--text-2); }
+
+/* assistente: fotografias */
+.chat-form .chat-photo { background: transparent; color: var(--muted); border: 1px solid var(--line-2); }
+html[data-tone="laranja"] .chat-form .chat-photo { background: transparent; color: var(--muted); }
+.chat-form .chat-photo:hover { color: var(--accent); border-color: var(--accent); }
+.chat-msg.is-user .chat-pics { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+.chat-msg .chat-pics img { width: 92px; height: 92px; object-fit: cover; border-radius: 10px; display: block; }
+.chat-msg .chat-pics + span { display: block; margin-top: 6px; }
+.chat-msg .chat-pics .chat-pic-ph { width: 92px; height: 92px; border-radius: 10px; display: grid; place-items: center; background: rgba(255,255,255,.18); }
+.chat-msg .chat-pics .chat-pic-ph .ico { width: 22px; height: 22px; }
+.chat-msg.is-user:has(.chat-pics) { padding: 5px; }
+.chat-msg.is-user:has(.chat-pics) > span { padding: 2px 8px 4px; }
