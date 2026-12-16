@@ -1005,3 +1005,5 @@ html[data-tone="laranja"] .rp-phase [data-phase="depois"]:not(.is-on) { border-c
     .nav-links { height: calc(100dvh - 64px); bottom: auto; }
     html:has(.nav.is-open) { overflow: hidden; }
 }
+/* a talocha revela-se quando o cartão entra no ecrã (um elemento todo recortado nunca é detetado como visível) */
+.job.in .trowel, .done.in .trowel { clip-path: inset(0 0 0 0 round var(--r-card)); }

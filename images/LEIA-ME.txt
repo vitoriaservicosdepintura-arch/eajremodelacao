@@ -1,4 +1,1 @@
-Coloque aqui as fotos do site com estes nomes:
-before1.png, after1.png  (Antes e depois, projeto 01)
-before2.png, after2.png  (Antes e depois, projeto 02)
-ongoing.png, hero.png    (obras em andamento e concluídos)
+Imagens de exemplo (tiradas da casa 3D do site). Para pôr fotografias reais, use o painel: Imagens.
