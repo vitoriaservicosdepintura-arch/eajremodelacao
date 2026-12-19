@@ -8,7 +8,7 @@
 
     /* Enquanto for true, a voz só aparece em páginas abertas com ?voz=teste.
        Passar a false publica a voz para todos os visitantes. */
-    var SO_EM_TESTE = true;
+    var SO_EM_TESTE = false;
 
     var root = document.getElementById('chat');
     if (!root) return;
