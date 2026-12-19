@@ -1166,7 +1166,7 @@ html.mansion-open, html.mansion-open body { overflow: hidden; overscroll-behavio
 .m-seg button:focus-visible, .m-close:focus-visible, .m-sw:focus-visible, .m-rooms button:focus-visible, .m-hot:focus-visible { outline: 3px solid var(--hm-gold); outline-offset: 2px; }
 .m-floors { display: none; }
 .m-ui[data-view="top"] .m-floors { display: inline-flex; }
-.m-close { margin-left: auto; display: inline-flex; align-items: center; gap: 8px; height: 48px; padding: 0 18px; border: 0; border-radius: 14px; background: var(--hm-navy); color: #fff; font: 600 14px var(--sans); cursor: pointer; }
+.m-close { margin-left: 0; display: inline-flex; align-items: center; gap: 8px; height: 48px; padding: 0 18px; border: 0; border-radius: 14px; background: var(--hm-navy); color: #fff; font: 600 14px var(--sans); cursor: pointer; }
 .m-close .ico { width: 18px; height: 18px; }
 .m-side { position: absolute; top: 86px; width: 260px; padding: 16px; border-radius: 20px; background: rgba(255,255,255,.86); backdrop-filter: blur(14px); box-shadow: 0 20px 50px -30px rgba(10,40,60,.5); max-height: calc(100% - 180px); overflow: auto; }
 .m-side h2 { margin: 2px 4px 10px; font: 700 18px var(--hm-display); color: var(--hm-navy); }
@@ -1293,8 +1293,8 @@ html.mansion-open .nav, html.mansion-open .chat-launch, html.mansion-open .tone,
 
 .m-rooms-btn { display: none; align-items: center; gap: 8px; height: 48px; padding: 0 16px; border: 0; border-radius: 14px; background: rgba(255,255,255,.86); backdrop-filter: blur(12px); color: var(--hm-navy); font: 600 14px var(--sans); cursor: pointer; box-shadow: 0 10px 30px -18px rgba(10,40,60,.45); }
 .m-rooms-btn .ico { width: 17px; height: 17px; }
-.m-ui[data-view="int"] .m-rooms-btn { display: inline-flex; margin-left: auto; }
-.m-ui[data-view="int"] .m-rooms-btn + .m-close { margin-left: 0; }
+.m-ui[data-view="int"] .m-rooms-btn { display: inline-flex; }
+
 .m-ui[data-view="int"] .m-rooms { display: none; }
 .m-ui[data-view="int"].sheet-rooms .m-rooms { display: block; }
 @media (max-width: 900px) { .m-rooms-btn { display: none !important; } .m-ui[data-view="int"].sheet-rooms .m-rooms { display: grid; } }
@@ -1423,3 +1423,31 @@ html.tour-open, html.tour-open body { overflow: hidden; }
     .t-gbtn { flex: 1; justify-content: center; padding: 0 10px; font-size: 13px; }
     .t-charge { width: 100%; text-align: center; }
 }
+
+/* ── botão de som global e painel Tecnologia recolhível ── */
+.m-mute { margin-left: auto; display: inline-flex; align-items: center; gap: 8px; height: 48px; padding: 0 16px; border: 0; border-radius: 14px; background: rgba(255,255,255,.86); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); color: var(--hm-navy); font: 600 14px var(--sans); cursor: pointer; box-shadow: 0 10px 30px -18px rgba(10,40,60,.45); }
+.m-mute .ico { width: 18px; height: 18px; }
+.m-mute[aria-pressed="true"] { background: #1c2a38; color: #fff; }
+.m-mute:focus-visible { outline: 3px solid var(--hm-gold); outline-offset: 2px; }
+@media (max-width: 760px) { .m-mute span { display: none; } .m-mute { padding: 0 13px; } }
+.hm-tech { transition: width 260ms var(--ease), padding 260ms var(--ease); }
+.hm-tech-toggle { position: absolute; top: 9px; right: 9px; z-index: 2; width: 28px; height: 28px; display: grid; place-items: center; border: 0; border-radius: 50%; background: rgba(255,255,255,.12); color: #fff; cursor: pointer; transition: background 200ms; }
+.hm-tech-toggle:hover { background: rgba(255,255,255,.24); }
+.hm-tech-toggle .ico { width: 14px; height: 14px; }
+.hm-tech-head { padding-right: 34px; }
+.hm-tech-head .chev { display: none; }
+.hm-tech.is-collapsed { width: auto; padding: 10px 46px 10px 14px; }
+.hm-tech.is-collapsed ul { display: none; }
+.hm-tech.is-collapsed .hm-tech-head { margin: 0; padding: 0 0 0 0; border-bottom: 0; }
+.hm-tech.is-collapsed .hm-tech-toggle { top: 50%; transform: translateY(-50%); }
+
+/* ── botão destacado da porta de entrada ── */
+.m-door { position: absolute; left: 0; top: 0; z-index: 6; display: block; width: 44px; height: 44px; margin: 0; transform: translate(-50%, -50%); padding: 0; border: 0; background: none; cursor: pointer; pointer-events: auto; transition: opacity 250ms; }
+.m-door-ring { position: absolute; left: 0; top: 0; width: 44px; height: 44px; border-radius: 50%; background: radial-gradient(circle, #f7d79a 0 28%, #e2b571 30% 100%); box-shadow: 0 0 0 5px rgba(255,255,255,.95), 0 0 0 10px rgba(226,181,113,.4), 0 10px 26px rgba(0,0,0,.55); animation: mdoorpulse 2s ease-out infinite; }
+.m-door-lbl { position: absolute; left: 22px; top: 56px; transform: translateX(-50%); display: inline-flex; align-items: center; gap: 8px; padding: 9px 16px 9px 14px; border-radius: 999px; background: linear-gradient(180deg, #f1cb8c, #d9a95c); color: #1a2330; box-shadow: 0 12px 28px -10px rgba(0,0,0,.65), inset 0 0 0 1px rgba(255,255,255,.5); white-space: nowrap; transition: transform 200ms; }
+.m-door-lbl .ico { width: 17px; height: 17px; flex: 0 0 17px; }
+.m-door-lbl b { font: 800 14px/1 var(--hm-display, var(--sans)); letter-spacing: .02em; text-transform: uppercase; }
+.m-door:hover .m-door-lbl, .m-door:focus-visible .m-door-lbl { transform: translateX(-50%) translateY(-2px) scale(1.05); }
+.m-door:focus-visible .m-door-ring { outline: 3px solid #fff; outline-offset: 4px; }
+@keyframes mdoorpulse { 0% { box-shadow: 0 0 0 5px rgba(255,255,255,.95), 0 0 0 0 rgba(226,181,113,.7), 0 10px 26px rgba(0,0,0,.55); } 100% { box-shadow: 0 0 0 5px rgba(255,255,255,.95), 0 0 0 28px rgba(226,181,113,0), 0 10px 26px rgba(0,0,0,.55); } }
+@media (prefers-reduced-motion: reduce) { .m-door-ring { animation: none; } }

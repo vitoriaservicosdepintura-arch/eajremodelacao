@@ -176,7 +176,7 @@
         black: std({ color: 0x191b1d, roughness: 0.36, clearcoat: 0.2 }),
         blackGlass: std({ color: 0x080a0c, roughness: 0.05, metalness: 0.45, envMapIntensity: 1.7, clearcoat: 1, clearcoatRoughness: 0.03 }),
         steel: std({ color: 0xc8cbcd, roughness: 0.24, metalness: 0.94, envMapIntensity: 1.4 }),
-        carPaint: std({ color: 0x1b1f25, roughness: 0.18, metalness: 0.8, envMapIntensity: 2.0, clearcoat: 1, clearcoatRoughness: 0.04 }),
+        carPaint: std({ color: 0x2a3b57, roughness: 0.26, metalness: 0.78, envMapIntensity: 2.2, clearcoat: 1, clearcoatRoughness: 0.03 }),
         cream: std({ map: TX.cream, color: 0xffffff, roughness: 0.95, sheen: 0.4, sheenRoughness: 0.8 }),
         creamLight: std({ map: TX.cream, color: 0xffffff, roughness: 0.95, sheen: 0.4, sheenRoughness: 0.8 }),
         linen: std({ map: TX.linen, color: 0xffffff, roughness: 0.96, sheen: 0.35, sheenRoughness: 0.8 }),
@@ -544,6 +544,7 @@
     B(ground, M.concrete, -10.3, 9.3, 0, G, -5.3, 5.3);
     B(ground, M.wood, -2, 5.2, 0.06, G, 5.3, 6.2, true); /* degrau de entrada em madeira */
     B(ground, M.wood, 5.2, 8.4, 0.06, G, 5.3, 6.6, true);
+    var DOOR_OB = [6.2, 7.5, 4.95, 5.4, G], GATE_OB = [9.8, 13.1, 2.5, 2.95, G];
     var garage = G2(ground, 'garagem');
     B(garage, M.concrete, 9.1, 13.8, 0, G, -5.3, 2.9);
     wallZ(garage, M.facadeStone, 13.65, -5.3, 2.9, G, U - 0.3, 0.3);
@@ -553,6 +554,18 @@
     B(garage, M.facadeSlats, 9.8, 13.1, G + 2.16, 2.75, 2.66, 2.72);
     B(garage, M.frame, 9.76, 9.82, G, 2.78, 2.6, 2.76); B(garage, M.frame, 13.08, 13.14, G, 2.78, 2.6, 2.76);
     B(garage, M.frame, 9.8, 13.1, G + 2.13, G + 2.17, 2.6, 2.76);
+    /* folha do portão seccional (fechada por omissão): sobe e enrola-se sob a testeira */
+    var gateDoor = (function () {
+        var g = grp(garage, 'portao-garagem'); g.position.set(0, G + 2.16, 0);
+        B(g, M.black, 9.82, 13.08, -2.16, 0, 2.66, 2.668, true);
+        var n = 8, hh = 2.16 / n;
+        for (var i = 0; i < n; i++) B(g, M.facadeSlats, 9.82, 13.08, -(i + 1) * hh + 0.012, -i * hh, 2.664, 2.716);
+        B(g, M.steel, 9.86, 9.9, -2.14, 0, 2.62, 2.664, true); B(g, M.steel, 13.0, 13.04, -2.14, 0, 2.62, 2.664, true);
+        B(g, M.brass, 11.2, 11.7, -2.0, -1.97, 2.716, 2.73, true);
+        dyn(g);
+        var o = { g: g, k: 0, set: function (k) { o.k = k; g.scale.y = Math.max(0.015, 1 - k); g.visible = k < 0.985; var d = GATE_OB; if (k > 0.5) { d[0] = 0; d[1] = 0; d[2] = 0; d[3] = 0; } else { d[0] = 9.8; d[1] = 13.1; d[2] = 2.5; d[3] = 2.95; } } };
+        o.set(0); return o;
+    })();
     /* garagem mobilada: carro elétrico, carregador, prateleiras e luzes de teto */
     car(garage, 11.45, G, 0.35, 0);
     (function (p) {
@@ -604,8 +617,20 @@
     glazing(W0, 'x', 5.15, -2.0, 5.0, G, U - 0.3, 1.75);              /* cozinha e jantar: portas de correr */
     wallX(W0, M.facadeWall, 5.15, 5.0, 9.3, G, U - 0.3, 0.3, [[6.2, 7.5, G, 2.9]]);
     slatsX(W0, 5.31, 5.0, 6.2, G, U - 0.3); slatsX(W0, 5.31, 7.5, 9.3, G, U - 0.3);
-    var door = BC(W0, M.woodDark, 6.28, G + 1.3, 4.5, 0.08, 2.6, 1.25); door.userData.keep = true; /* porta pivotante, aberta */
-    BC(W0, M.brass, 6.34, G + 1.2, 4.05, 0.04, 1.2, 0.03);
+    /* porta de entrada pivotante em nogueira: dobradiça em x=6.2, abre para dentro */
+    var entryDoor = (function () {
+        var dh = 2.6;
+        B(W0, M.frame, 6.12, 6.2, G, G + dh + 0.07, 4.98, 5.32); B(W0, M.frame, 7.5, 7.58, G, G + dh + 0.07, 4.98, 5.32); B(W0, M.frame, 6.12, 7.58, G + dh, G + dh + 0.07, 4.98, 5.32);
+        B(W0, M.beigeStone, 6.12, 7.58, G, G + 0.02, 4.98, 5.45, true);
+        var g = grp(W0, 'porta-entrada'); g.position.set(6.2, G, 5.15);
+        B(g, M.woodDark, 0.02, 1.28, 0.0, dh, -0.04, 0.04);
+        for (var i = 0; i < 7; i++) { var gx = 0.12 + i * 0.17; B(g, M.black, gx, gx + 0.012, 0.06, dh - 0.06, 0.04, 0.0425, true); B(g, M.black, gx, gx + 0.012, 0.06, dh - 0.06, -0.0425, -0.04, true); }
+        B(g, M.brass, 1.14, 1.17, 0.85, 1.95, 0.0425, 0.075); B(g, M.brass, 1.14, 1.17, 0.85, 1.95, -0.075, -0.0425);
+        B(g, M.brass, 1.12, 1.19, 0.86, 0.9, 0.0425, 0.06, true); B(g, M.brass, 1.12, 1.19, 1.9, 1.94, 0.0425, 0.06, true);
+        dyn(g);
+        var o = { g: g, k: 0, set: function (k) { o.k = k; g.rotation.y = k * 1.78; var d = DOOR_OB; if (k > 0.05) { d[0] = 5.9; d[1] = 6.3; d[2] = 3.85; d[3] = 5.4; } else { d[0] = 6.2; d[1] = 7.5; d[2] = 4.95; d[3] = 5.4; } } };
+        return o;
+    })();
     /* lateral direita */
     wallZ(W0, M.facadeWall, 9.15, -5.3, 5.3, G, U, 0.3);
     slatsZ(W0, 9.31, 2.9, 5.3, G, U - 0.3);
@@ -766,32 +791,79 @@
         return { g: t, screen: scr };
     }
     function chair(p, x, y, z, ry, m) { var c = grp(p); c.position.set(x, y, z); c.rotation.y = ry || 0; BC(c, m, 0, 0.46, 0, 0.46, 0.08, 0.46); BC(c, m, 0, 0.75, -0.21, 0.44, 0.5, 0.06); [[-0.19, -0.19], [0.19, -0.19], [-0.19, 0.19], [0.19, 0.19]].forEach(function (l) { CY(c, M.woodDark, l[0], 0.22, l[1], 0.018, 0.014, 0.44, 6); }); return c; }
-    /* carro elétrico: carroçaria em perfil extrudido, vidro panorâmico, jantes, faróis e matrícula */
+    /* carro elétrico: carroçaria paramétrica suave (superelipses), vidros panorâmicos, jantes com travões, faróis LED, espelhos e sombra de contacto */
     function car(p, x, y, z, ry) {
         var c = grp(p, 'carro-eletrico'); c.position.set(x, y, z); c.rotation.y = ry || 0;
-        function prof(pts, depth, bev, mat) {
-            var s = new THREE.Shape(); s.moveTo(pts[0][0], pts[0][1]); for (var i = 1; i < pts.length; i++) s.lineTo(pts[i][0], pts[i][1]); s.closePath();
-            var g = new THREE.ExtrudeGeometry(s, { depth: depth, bevelEnabled: true, bevelSegments: 4, steps: 1, bevelSize: bev, bevelThickness: bev, curveSegments: 10 });
-            g.translate(0, 0, -depth / 2); var m = new THREE.Mesh(g, mat); m.rotation.y = -Math.PI / 2; m.castShadow = true; m.receiveShadow = true; c.add(m); return m;
+        function ip(pts, v) { /* interpolação suave por troços (cosseno) */
+            if (v <= pts[0][0]) return pts[0][1]; if (v >= pts[pts.length - 1][0]) return pts[pts.length - 1][1];
+            for (var i = 0; i < pts.length - 1; i++) if (v <= pts[i + 1][0]) { var t = (v - pts[i][0]) / (pts[i + 1][0] - pts[i][0]); t = (1 - Math.cos(t * Math.PI)) / 2; return pts[i][1] + (pts[i + 1][1] - pts[i][1]) * t; }
         }
-        prof([[-2.24, 0.36], [2.18, 0.36], [2.32, 0.55], [2.2, 0.78], [1.28, 0.87], [0.5, 1.36], [-0.92, 1.43], [-1.82, 1.02], [-2.28, 0.82]], 1.66, 0.12, M.carPaint);
-        prof([[1.16, 0.875], [0.5, 1.355], [-0.92, 1.425], [-1.8, 1.02]], 1.86, 0.045, M.blackGlass);
-        /* jantes aero */
-        var tire = new THREE.CylinderGeometry(0.35, 0.35, 0.24, 28), rim = new THREE.CylinderGeometry(0.225, 0.225, 0.255, 20), hub = new THREE.CylinderGeometry(0.07, 0.07, 0.27, 14);
-        [[-0.9, 1.44], [0.9, 1.44], [-0.9, -1.46], [0.9, -1.46]].forEach(function (w) {
-            var t = new THREE.Mesh(tire, M.black); t.rotation.z = Math.PI / 2; t.position.set(w[0], 0.35, w[1]); t.castShadow = true; c.add(t);
-            var r = new THREE.Mesh(rim, M.dark); r.rotation.z = Math.PI / 2; r.position.set(w[0], 0.35, w[1]); c.add(r);
-            var h = new THREE.Mesh(hub, M.steel); h.rotation.z = Math.PI / 2; h.position.set(w[0], 0.35, w[1]); c.add(h);
-            for (var k = 0; k < 5; k++) { var sp = BC(c, M.steel, w[0] + (w[0] > 0 ? 0.13 : -0.13), 0.35 + Math.sin(k * 1.2566) * 0.13, w[1] + Math.cos(k * 1.2566) * 0.13, 0.02, 0.26, 0.045); sp.rotation.x = -k * 1.2566; }
+        function shell(zA, zB, fw, fb, ft, n, mat, nu, nv) {
+            nu = nu || 64; nv = nv || 40;
+            var pos = [], idx = [], i, j;
+            for (i = 0; i <= nu; i++) {
+                var t = i / nu, zz = zA + (zB - zA) * t, tau = 2 * t - 1, sc = Math.pow(Math.max(0, 1 - Math.pow(Math.abs(tau), 9)), 1 / 9);
+                var w = fw(zz) * sc, yb = fb(zz), yt = ft(zz), yc = (yb + yt) / 2, hh = (yt - yb) / 2 * sc;
+                for (j = 0; j < nv; j++) {
+                    var a = j / nv * Math.PI * 2, cs = Math.cos(a), sn = Math.sin(a);
+                    pos.push(w * Math.sign(cs) * Math.pow(Math.abs(cs), 2 / n), yc + hh * Math.sign(sn) * Math.pow(Math.abs(sn), 2 / n), zz);
+                }
+            }
+            for (i = 0; i < nu; i++) for (j = 0; j < nv; j++) {
+                var a0 = i * nv + j, a1 = i * nv + (j + 1) % nv, b0 = (i + 1) * nv + j, b1 = (i + 1) * nv + (j + 1) % nv;
+                idx.push(a0, a1, b0, a1, b1, b0);
+            }
+            var g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+            var m = new THREE.Mesh(g, mat); m.castShadow = true; m.receiveShadow = true; c.add(m); return m;
+        }
+        var BYT = [[-2.3, 0.8], [-2.1, 0.93], [-1.6, 0.99], [-0.4, 0.975], [0.7, 0.95], [1.3, 0.87], [2.0, 0.73], [2.35, 0.55]];
+        var BYB = [[-2.3, 0.4], [-2.0, 0.25], [-1.2, 0.2], [1.2, 0.2], [2.0, 0.25], [2.35, 0.3]];
+        var BW = [[-2.3, 0.82], [-2.0, 0.91], [-1.0, 0.935], [0.5, 0.94], [1.6, 0.925], [2.1, 0.87], [2.35, 0.76]];
+        shell(-2.3, 2.36, function (z) { return ip(BW, z); }, function (z) { return ip(BYB, z); }, function (z) { return ip(BYT, z); }, 5, M.carPaint, 90, 44);
+        function sideX(z, yy) { var w = ip(BW, z), yb = ip(BYB, z), yt = ip(BYT, z), yc = (yb + yt) / 2, hh = (yt - yb) / 2, dy = Math.min(0.999, Math.abs((yy - yc) / hh)); return w * Math.pow(1 - Math.pow(dy, 5), 1 / 5); }
+        var CYT = [[-1.8, 0.95], [-1.4, 1.17], [-0.9, 1.38], [-0.1, 1.45], [0.45, 1.43], [0.85, 1.2], [1.14, 0.95]];
+        var CW = [[-1.8, 0.7], [-1.0, 0.8], [0, 0.84], [0.8, 0.8], [1.14, 0.72]];
+        var glassCar = new THREE.MeshPhysicalMaterial({ color: 0x0b1118, roughness: 0.04, metalness: 0.5, envMapIntensity: 2.2, clearcoat: 1, clearcoatRoughness: 0.02 });
+        shell(-1.8, 1.14, function (z) { return ip(CW, z); }, function () { return 0.92; }, function (z) { return ip(CYT, z); }, 2.7, glassCar, 70, 36);
+        /* linhas das portas, puxadores e retrovisores, encostados à superfície da carroçaria */
+        [-1, 1].forEach(function (sd) {
+            [0.55, -0.5, -1.35].forEach(function (zz, i) { var yy = 0.62, sx = sideX(zz, yy); var seam = BC(c, M.black, sd * (sx + 0.002), yy, zz, 0.006, 0.5, 0.014); seam.castShadow = false; });
+            [0.2, -0.78].forEach(function (zz) { var yy = 0.86, sx = sideX(zz, yy); var h = BC(c, M.steel, sd * (sx + 0.004), yy, zz, 0.014, 0.022, 0.2); h.castShadow = false; });
+            var mx = sideX(0.8, 0.95) + 0.07, mir = BC(c, M.carPaint, sd * mx, 0.98, 0.8, 0.12, 0.08, 0.17); mir.castShadow = true;
+            BC(c, M.black, sd * (mx - 0.05), 0.96, 0.8, 0.07, 0.025, 0.05);
         });
-        /* faróis LED, farolins, grelha e matrícula */
-        var headLed = std({ color: 0xf4f8ff, emissive: 0xdcecff, emissiveIntensity: 2.4 }), tailLed = std({ color: 0x5a0b0b, emissive: 0xff1a1a, emissiveIntensity: 1.9 });
-        BC(c, headLed, -0.62, 0.7, 2.3, 0.34, 0.045, 0.04); BC(c, headLed, 0.62, 0.7, 2.3, 0.34, 0.045, 0.04);
-        BC(c, tailLed, 0, 0.82, -2.265, 1.5, 0.045, 0.03);
-        BC(c, M.black, 0, 0.48, 2.27, 1.15, 0.16, 0.05);
-        var pc = canvasTex(256, 64, function (g, w, h) { g.fillStyle = '#f4f4ef'; g.fillRect(0, 0, w, h); g.strokeStyle = '#1b2a44'; g.lineWidth = 4; g.strokeRect(3, 3, w - 6, h - 6); g.fillStyle = '#16233a'; g.font = '700 38px Arial'; g.textAlign = 'center'; g.fillText('EAJ 2026', w / 2, 45); }, 1, 1);
-        var plate = new THREE.Mesh(new THREE.PlaneGeometry(0.44, 0.11), new THREE.MeshBasicMaterial({ map: pc })); plate.position.set(0, 0.52, 2.302); c.add(plate);
-        BC(c, M.black, -0.72, 0.98, 0.15, 0.04, 0.05, 0.2); BC(c, M.black, 0.72, 0.98, 0.15, 0.04, 0.05, 0.2);
+        /* sombra de contacto */
+        var sh = new THREE.Mesh(new THREE.PlaneGeometry(2.7, 5.6), new THREE.MeshBasicMaterial({ map: canvasTex(128, 256, function (g, w, h) { var gr = g.createRadialGradient(w / 2, h / 2, 6, w / 2, h / 2, h / 2); gr.addColorStop(0, 'rgba(0,0,0,.72)'); gr.addColorStop(0.55, 'rgba(0,0,0,.42)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.save(); g.translate(w / 2, h / 2); g.scale(1, 1); g.translate(-w / 2, -h / 2); g.fillRect(0, 0, w, h); g.restore(); }), transparent: true, depthWrite: false, opacity: 0.9 }));
+        sh.rotation.x = -Math.PI / 2; sh.position.set(0, 0.014, 0.02); sh.castShadow = false; sh.receiveShadow = false; sh.renderOrder = 1; c.add(sh);
+        /* rodas: pneu com flanco, jante de 5 raios, disco e pinça de travão */
+        var tireG = new THREE.LatheGeometry([[0.22, -0.115], [0.3, -0.118], [0.342, -0.1], [0.358, -0.06], [0.362, 0], [0.358, 0.06], [0.342, 0.1], [0.3, 0.118], [0.22, 0.115]].map(function (q) { return new THREE.Vector2(q[0], q[1]); }), 36);
+        var rimG = new THREE.CylinderGeometry(0.236, 0.236, 0.05, 36), dishG = new THREE.CylinderGeometry(0.18, 0.2, 0.03, 30), hubG = new THREE.CylinderGeometry(0.05, 0.05, 0.075, 18), discG = new THREE.CylinderGeometry(0.17, 0.17, 0.02, 30), spokeG = new THREE.BoxGeometry(0.2, 0.032, 0.03);
+        var tireM = std({ color: 0x0c0c0d, roughness: 0.92 }), rimM = std({ color: 0xcfd3d6, roughness: 0.22, metalness: 0.95, envMapIntensity: 1.6 }), caliM = std({ color: 0xb4272b, roughness: 0.4, metalness: 0.5 });
+        [[-1, 1.42], [1, 1.42], [-1, -1.4], [1, -1.4]].forEach(function (w) {
+            var sd = w[0], wg = new THREE.Group(); wg.position.set(sd * 0.86, 0.362, w[1]); wg.rotation.z = Math.PI / 2; c.add(wg);
+            var t = new THREE.Mesh(tireG, tireM); t.castShadow = true; wg.add(t);
+            var rim = new THREE.Mesh(rimG, rimM); rim.position.y = sd * 0.085; wg.add(rim);
+            var dish = new THREE.Mesh(dishG, M.dark); dish.position.y = sd * 0.07; wg.add(dish);
+            for (var k = 0; k < 5; k++) { var sp = new THREE.Mesh(spokeG, rimM); sp.position.set(Math.cos(k * 1.2566) * 0.11, sd * 0.1, Math.sin(k * 1.2566) * 0.11); sp.rotation.y = -k * 1.2566; wg.add(sp); }
+            var hub = new THREE.Mesh(hubG, M.steel); hub.position.y = sd * 0.1; wg.add(hub);
+            var disc = new THREE.Mesh(discG, M.steel); disc.position.y = -sd * 0.02; wg.add(disc);
+            var cal = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.05, 0.07), caliM); cal.position.set(0.17, -sd * 0.02, 0.02); wg.add(cal);
+            /* cava da roda: disco escuro na lateral da carroçaria */
+            var arch = new THREE.Mesh(new THREE.CircleGeometry(0.43, 32), new THREE.MeshBasicMaterial({ color: 0x050607 })); arch.position.set(sd * 0.944, 0.4, w[1]); arch.rotation.y = sd * Math.PI / 2; c.add(arch);
+        });
+        /* faróis LED finos, barra traseira, grelha inferior, matrícula e porta de carga */
+        var headLed = std({ color: 0xf4f8ff, emissive: 0xdcecff, emissiveIntensity: 2.8 }), tailLed = std({ color: 0x5a0b0b, emissive: 0xff1a1a, emissiveIntensity: 2.2 });
+        [-1, 1].forEach(function (sd) {
+            var hl = BC(c, headLed, sd * 0.56, 0.7, 2.285, 0.42, 0.03, 0.04); hl.rotation.y = -sd * 0.16; hl.castShadow = false;
+            var hb = BC(c, M.black, sd * 0.56, 0.7, 2.27, 0.5, 0.07, 0.04); hb.rotation.y = -sd * 0.16; hb.castShadow = false;
+        });
+        BC(c, tailLed, 0, 0.88, -2.26, 1.25, 0.04, 0.03).castShadow = false;
+        BC(c, M.black, 0, 0.42, 2.3, 0.95, 0.13, 0.04);
+        BC(c, M.black, 0, 0.29, 2.28, 1.1, 0.05, 0.05);
+        var pc = canvasTex(256, 64, function (g, w, h) { g.fillStyle = '#f4f4ef'; g.fillRect(0, 0, w, h); g.strokeStyle = '#1b2a44'; g.lineWidth = 4; g.strokeRect(3, 3, w - 6, h - 6); g.fillStyle = '#16233a'; g.font = '700 38px Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('EAJ-24-EV', w / 2, h / 2 + 2); });
+        var plate = new THREE.Mesh(new THREE.PlaneGeometry(0.44, 0.11), new THREE.MeshBasicMaterial({ map: pc })); plate.position.set(0, 0.5, 2.325); c.add(plate);
+        var plate2 = plate.clone(); plate2.position.set(0, 0.7, -2.27); plate2.rotation.y = Math.PI; c.add(plate2);
+        BC(c, M.black, -0.935, 0.86, -1.9, 0.012, 0.06, 0.1);
         return c;
     }
 
@@ -937,7 +1009,7 @@
     }
 
     /* ═════════════════ DIVISÕES ═════════════════ */
-    var ROOMS = {}, ROOM_ORDER = ['sala', 'cozinha', 'suite', 'banhosuite', 'quarto2', 'quarto3', 'banho', 'escada', 'jardim'];
+    var ROOMS = {}, ROOM_ORDER = ['sala', 'cozinha', 'suite', 'banhosuite', 'quarto2', 'quarto3', 'banho', 'escada', 'jardim', 'entrada', 'garagem'];
     function room(key, o) {
         var r = { key: key, name: o.name, floor: o.floor, box: o.box, y: o.floor ? U : G, h: o.h || (o.floor ? C - U : U - 0.3 - G),
             eye: o.eye, look: o.look, hot: o.hot, blinds: [], led: [], phase: 'depois', on: { luz: true, persianas: false, clima: false },
@@ -1459,6 +1531,36 @@
 
     /* ═════════════════ TEXTOS DAS DIVISÕES (editáveis no painel: Casa 3D) ═════════════════
        t título · d descrição · w trabalhos EAJ · f acabamentos · m materiais · e equipamentos · x tecnologia inteligente */
+    /* ── ENTRADA PRINCIPAL e GARAGEM (caminhada virtual) ── */
+    var entrada = room('entrada', { name: 'Entrada principal', floor: 0, box: [5.0, 9.3, -1.2, 5.3], eye: [6.85, G + 1.65, 4.35], look: [6.85, G + 1.5, -1.2], hot: [7.0, G + 2.3, 3.2], lux: 1.1 });
+    entrada.sw.door = false;
+    entrada.approach = function (t) { return [{ pos: V3(6.85, 1.9, 16.0), tgt: V3(6.85, 1.7, 5.0), fov: 40 }, { pos: V3(6.85, 1.7, 7.6), tgt: V3(6.85, G + 1.5, 3.0), fov: 52 }, t]; };
+    entrada.approachDur = 6200;
+    entrada.onEnter = function () { setTimeout(function () { entryDoorSet(true); }, 1500); };
+    var garagem = room('garagem', { name: 'Garagem', floor: 0, box: [9.3, 13.6, -5.1, 2.8], eye: [11.45, 1.78, 6.4], look: [11.45, G + 0.95, -0.6], hot: [11.45, G + 2.2, 3.3], ceilY: U - 0.34, lux: 1.3 });
+    garagem.sw.gate = false; garagem.startY = 0.12;
+    garagem.approach = function (t) { return [{ pos: V3(11.45, 2.0, 15.5), tgt: V3(11.45, 1.2, 3.0), fov: 40 }, t]; };
+    garagem.approachDur = 4200;
+    garagem.onEnter = function () { setTimeout(function () { gateSet(true); }, 1100); };
+    function entryDoorSet(on, instant) {
+        var a = entryDoor.k, b = on ? 1 : 0; entrada.sw.door = on;
+        if (instant) { entryDoor.set(b); request(); return; }
+        if (Math.abs(a - b) < 0.01) return;
+        animate(1700, function (e) { entryDoor.set(lerp(a, b, e)); });
+        doorSound(on);
+        if (S.panelRoom === 'entrada') openPanel('entrada');
+    }
+    function gateSet(on, instant) {
+        var a = gateDoor.k, b = on ? 1 : 0; garagem.sw.gate = on;
+        if (instant) { gateDoor.set(b); request(); return; }
+        if (Math.abs(a - b) < 0.01) return;
+        animate(2600, function (e) { gateDoor.set(lerp(a, b, e)); });
+        gateSound(on);
+        if (S.panelRoom === 'garagem') openPanel('garagem');
+    }
+    function resetDoors() { entryDoorSet(false, true); gateSet(false, true); }
+    gateSet(false, true); entryDoorSet(false, true);
+
     var info = {
         sala: { t: 'Sala principal', d: 'Sala luminosa junto à porta de entrada, com lareira linear, parede de TV em ripado de nogueira, mesa de jantar em nogueira, escadaria em vista e vista para o jardim.', w: ['Pladur e tetos', 'Eletricidade', 'Carpintaria', 'Pintura'], f: ['Pavimento em pedra polida bege', 'Paredes em estuque mate', 'Sanca com LED indireto', 'Estores motorizados'], m: ['Pedra natural', 'Mármore Calacatta', 'Nogueira', 'Latão escovado', 'Linho', 'Couro'], e: ['TV OLED de 77"', 'Lareira linear com som de fogo', 'Som integrado no teto', 'Ar condicionado'], x: ['Iluminação regulável', 'Cortinas e estores motorizados com som', 'Climatização por divisão'] },
         cozinha: { t: 'Cozinha gourmet', d: 'Cozinha gourmet aberta, ligada à sala por um vão amplo, com ilha central de quatro metros em mármore com queda de água, armários em nogueira até ao teto e eletrodomésticos de encastrar em inox.', w: ['Canalização', 'Eletricidade', 'Carpintaria', 'Revestimentos'], f: ['Armários em nogueira', 'Ilha e bancada em mármore Calacatta', 'Alçado em mármore'], m: ['Mármore', 'Nogueira', 'Aço inox', 'Latão', 'Couro'], e: ['Frigorífico americano inteligente', 'Forno multifunções e micro-ondas', 'Placa de indução', 'Exaustor integrado', 'Máquina de lavar loiça', 'Máquina de café automática', 'Torneira inteligente'], x: ['LED sob os armários', 'Gavetas com abertura automática', 'Frigorífico com ecrã'] },
@@ -1468,6 +1570,8 @@
         quarto3: { t: 'Suíte 3', d: 'Suíte de trabalho e hóspedes, com casa de banho privativa, secretária de design, cadeira ergonómica e roupeiro.', w: ['Carpintaria', 'Pintura', 'Eletricidade', 'Canalização'], f: ['Pavimento em madeira', 'Casa de banho em vidro e mármore', 'Estore de rolo'], m: ['Carvalho', 'Tecido técnico', 'Aço preto', 'Vidro temperado'], e: ['Cama', 'Casa de banho privativa com duche', 'Roupeiro', 'Secretária', 'Cadeira ergonómica'], x: ['Iluminação inteligente', 'Estores automáticos com som'] },
         banho: { t: 'Casa de banho social', d: 'Casa de banho social no corredor de entrada, completa, com duche moderno, móvel suspenso em nogueira com tampo em mármore e espelho em arco com luz.', w: ['Canalização', 'Revestimentos', 'Eletricidade'], f: ['Revestimento em pedra e mármore', 'Torneiras em preto mate', 'Apliques em latão'], m: ['Mármore', 'Porcelânico', 'Latão'], e: ['Duche com resguardo', 'Móvel suspenso', 'Sanita suspensa'], x: ['Iluminação automática', 'Espelho com luz'] },
         escada: { t: 'Escadaria', d: 'Escadaria em degraus flutuantes de carvalho, guarda em vidro temperado e LED embutido em cada degrau, à vista de toda a sala.', w: ['Serralharia', 'Carpintaria', 'Eletricidade'], f: ['Degraus flutuantes em carvalho', 'Guarda em vidro temperado', 'Corrimão em latão'], m: ['Carvalho maciço', 'Vidro temperado', 'Latão'], e: ['Suspensão de esferas de luz'], x: ['LED nos degraus com sensor'] },
+        entrada: { t: 'Entrada principal', d: 'Hall de entrada com porta pivotante em nogueira, soleira em pedra e corredor em pedra natural que liga à sala, à casa de banho social e à escadaria.', f: ['Porta pivotante em nogueira maciça', 'Pavimento em pedra natural', 'Iluminação embutida'], m: ['Nogueira', 'Pedra natural', 'Latão escovado'], e: ['Fechadura inteligente', 'Videoporteiro'], x: ['Abertura automática ao aproximar'] },
+        garagem: { t: 'Garagem', d: 'Garagem para dois lugares com portão seccional em ripado, carregador de carro elétrico, arrumação em nogueira e iluminação linear.', f: ['Pavimento em betão polido', 'Portão seccional em ripado', 'Iluminação linear LED'], m: ['Betão polido', 'Nogueira', 'Pedra da fachada'], e: ['Carregador de carro elétrico', 'Portão motorizado'], x: ['Portão com abertura automática'] },
         jardim: { t: 'Exterior e jardim', d: 'Jardim paisagístico com piscina revestida a mosaico, deck em pedra natural, espreguiçadeiras, lounge com luzes de fios, palmeiras e caminhos em pedra até à entrada.', w: ['Paisagismo', 'Carpintaria exterior', 'Eletricidade', 'Pavimentos'], f: ['Deck em pedra natural', 'Coping em pedra clara', 'Relvado natural'], m: ['Pedra natural', 'Mosaico azul', 'Teca', 'Vidro'], e: ['Piscina', 'Lounge exterior', 'Espreguiçadeiras'], x: ['Iluminação exterior', 'Luz da piscina'] }
     };
     window.__eajRoomInfo = info;
@@ -1483,7 +1587,7 @@
 
     /* ═════════════════ ESTADO, CÂMARA E VISTAS ═════════════════ */
     var ui = stage.querySelector('.m-ui'), hots = stage.querySelector('.m-hots'), panel = stage.querySelector('.m-panel');
-    var S = { mode: 'hero', view: 'ext', floor: 0, room: null, night: false, ext: true, size: { w: 1, h: 1 }, drag: null, keys: {}, open: false };
+    var S = { muted: false, mode: 'hero', view: 'ext', floor: 0, room: null, night: false, ext: true, size: { w: 1, h: 1 }, drag: null, keys: {}, open: false };
     var cur = { pos: V3(0, 10, 40), tgt: V3(1, 2.4, 0.5), fov: 30 };
     var orbit = { az: -0.36, pol: 1.34, r: 42, tgt: V3(1.2, 2.6, 0.6) };
     var fp = { pos: V3(), yaw: 0, pitch: 0, room: null };
@@ -1603,8 +1707,10 @@
         var wasInside = fp.room && cur.pos.distanceTo(V3(ROOMS[fp.room].eye[0], ROOMS[fp.room].eye[1], ROOMS[fp.room].eye[2])) < 6;
         if (wasInside && ROOMS[fp.room].floor === r.floor) frames = [target];
         else frames = [outsidePoint(r), target];
+        if (r.approach && !wasInside) frames = r.approach(target);
         fp.room = k;
-        goTo(frames, frames.length > 1 ? 2400 : 1400, function () { fp.baseY = k === 'jardim' ? 0.12 : r.y; fp.pos.copy(target.pos); var d = target.tgt.clone().sub(target.pos); fp.yaw = Math.atan2(d.x, d.z); fp.pitch = Math.atan2(d.y, Math.hypot(d.x, d.z)); fp.active = true; });
+        if (r.onEnter && !wasInside) r.onEnter();
+        goTo(frames, r.approach && !wasInside ? r.approachDur : (frames.length > 1 ? 2400 : 1400), function () { fp.baseY = k === 'jardim' ? 0.12 : (r.startY != null ? r.startY : r.y); fp.pos.copy(target.pos); var d = target.tgt.clone().sub(target.pos); fp.yaw = Math.atan2(d.x, d.z); fp.pitch = Math.atan2(d.y, Math.hypot(d.x, d.z)); fp.active = true; });
         fp.active = false;
         openPanel(k);
         $$('[data-go]', ui).forEach(function (b) { b.setAttribute('aria-current', String(b.getAttribute('data-go') === k)); });
@@ -1626,13 +1732,15 @@
         [-1.95, 4.55, -4.95, -3.8, U], [-0.68, 0.45, -3.9, -0.45, U], [-0.5, 0.3, -0.5, -0.25, U],
         [-0.65, 3.25, -0.3, 4.8, U], [0.7, 1.6, -0.62, -0.2, U], [0.75, 3.25, -3.65, -0.55, U], [3.5, 4.5, -3.9, 4.8, U],
         [4.4, 4.8, 0.6, 1.3, U], [4.75, 8.85, 0.35, 4.85, U], [4.4, 4.8, -0.9, -0.2, U], [4.75, 8.85, -4.85, 0.05, U],
-        [8.8, 9.3, 0.9, 2.3, U], [9.25, 13.45, -5.0, 2.6, U]
+        [8.8, 9.3, 0.9, 2.3, U], [9.25, 13.45, -5.0, 2.6, U],
+        [9.45, 13.45, -4.55, 2.55, G], [9.85, 13.05, 2.4, 3.0, G], [9.3, 13.6, 2.9, 5.4, 0.12]
     ];
     var OBST = [
         [1.05, 2.15, -3.9, -0.5, G], [2.25, 3.55, -2.85, -1.55, G], [2.75, 3.65, 0.1, 0.9, G], [2.65, 3.55, -4.3, -3.5, G], [1.4, 3.8, 2.25, 3.75, G], [0.3, 2.4, -5.0, -4.5, G], [4.3, 4.95, -4.45, 0.05, G], [1.72, 3.28, -2.08, -0.52, U],
         [-8.45, -4.2, -2.45, -1.0, G], [-7.45, -4.75, 1.9, 4.3, G], [-10.3, -2.5, 7.95, 12.25, 0.12], [-10.0, -6.8, 5.4, 6.6, 0.12], [-8.9, -7.9, 6.75, 7.75, 0.12], [-12.2, -10.85, 8.65, 11.1, 0.12],
         [0.5, 3.4, 1.2, 3.45, U], [-1.9, 0.0, 3.3, 4.95, U], [-1.35, -0.8, 1.0, 3.4, U], [0.55, 1.3, -3.4, -0.85, U], [4.6, 6.9, 2.15, 4.05, U], [7.65, 8.6, 3.85, 4.85, U], [6.8, 8.45, -2.2, 0.2, U], [4.95, 7.05, -4.97, -4.2, U], [5.7, 6.3, -4.2, -3.6, U], [6.9, 8.95, 0.25, 2.55, U], [7.15, 8.95, -4.95, -2.9, U]
     ];
+    OBST.push(DOOR_OB, GATE_OB, [10.45, 12.45, -2.1, 2.8, G], [9.3, 10.1, -4.55, -1.15, G]);
     function stairsY(z) { return G + clamp((0.95 - z) / 4.8, 0, 1) * (U - G); }
     function walkY(x, z, cy) {
         var best = null;
@@ -1658,6 +1766,8 @@
         var y = walkY(nx, nz, fp.baseY);
         if (y === null) { y = walkY(nx, fp.pos.z, fp.baseY); if (y !== null) nz = fp.pos.z; else { y = walkY(fp.pos.x, nz, fp.baseY); if (y !== null) nx = fp.pos.x; else return; } }
         fp.pos.x = nx; fp.pos.z = nz; fp.baseY = y; fp.pos.y = lerp(fp.pos.y, y + 1.62, 0.35);
+        if (gateDoor.k < 0.5 && nz > 0.8 && nz < 6.2 && nx > 9.6 && nx < 13.3 && dist > 0) gateSet(true);
+        if (entryDoor.k < 0.5 && nz > 4.6 && nz < 7.6 && nx > 6.0 && nx < 7.7 && dist > 0) entryDoorSet(true);
         var k = roomAt(nx, nz, y);
         if (k && k !== S.room) {
             S.room = k; fp.room = k; S.floor = ROOMS[k].floor; roomShadow(k === 'escada' || k === 'jardim' ? null : k);
@@ -1803,7 +1913,35 @@
         if (t > 3.2) { live.ice = 0; F.ice.forEach(function (c) { c.visible = false; }); coz.sw.ice = false; if (S.panelRoom === 'cozinha') { var b = panel.querySelector('[data-sw="dev:ice"]'); if (b) { b.classList.remove('is-on'); b.setAttribute('aria-pressed', 'false'); } } }
     }
     var actx = null, fan = null;
-    function ac() { var C = window.AudioContext || window.webkitAudioContext; if (!C) return null; if (!actx) actx = new C(); if (actx.state === 'suspended') actx.resume(); return actx; }
+    /* som global: todos os sons da mansão passam por um volume geral que o botão "Som" silencia */
+    var master = null;
+    function ac() {
+        var C = window.AudioContext || window.webkitAudioContext; if (!C) return null;
+        if (!actx) {
+            actx = new C();
+            try {
+                master = actx.createGain(); master.gain.value = S.muted ? 0 : 1; master.connect(actx.destination);
+                Object.defineProperty(actx, 'destination', { get: function () { return master; } });
+            } catch (e) { master = null; }
+        }
+        if (actx.state === 'suspended') actx.resume();
+        return actx;
+    }
+    function setMuted(on) {
+        S.muted = !!on;
+        if (master && actx) { master.gain.cancelScheduledValues(actx.currentTime); master.gain.setTargetAtTime(S.muted ? 0 : 1, actx.currentTime, 0.08); }
+        if (S.muted) {
+            if ('speechSynthesis' in window) { try { speechSynthesis.cancel(); } catch (e) {} }
+            if (window.EAJPromo) { try { window.EAJPromo.music(false); window.EAJPromo.narrate(false); } catch (e) {} }
+        }
+        var b = document.querySelector('[data-mute]');
+        if (b) {
+            b.setAttribute('aria-pressed', String(S.muted));
+            b.setAttribute('aria-label', S.muted ? 'Ligar o som' : 'Desligar o som');
+            var u = b.querySelector('use'); if (u) u.setAttribute('href', S.muted ? '#i-volume-off' : '#i-volume');
+            var sp = b.querySelector('span'); if (sp) sp.textContent = S.muted ? 'Sem som' : 'Som';
+        }
+    }
     function beep(f) { var c = ac(); if (!c) return; var o = c.createOscillator(), g = c.createGain(); o.frequency.value = f; o.type = 'sine'; g.gain.setValueAtTime(0.0001, c.currentTime); g.gain.exponentialRampToValueAtTime(0.08, c.currentTime + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, c.currentTime + 0.18); o.connect(g); g.connect(c.destination); o.start(); o.stop(c.currentTime + 0.2); }
     function fanSound(on) {
         var c = ac(); if (!c) return;
@@ -1949,6 +2087,20 @@
         else if (S.open && actx && actx.state === 'suspended') actx.resume();
     });
 
+    function doorSound(on) {
+        var c = ac(); if (!c) return; var t = c.currentTime;
+        var o = c.createOscillator(), g = c.createGain(), lp = c.createBiquadFilter(); o.type = 'sine'; lp.type = 'lowpass'; lp.frequency.value = 400;
+        o.frequency.setValueAtTime(on ? 90 : 70, t); o.frequency.exponentialRampToValueAtTime(on ? 60 : 110, t + 0.5);
+        g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.14, t + 0.05); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.7);
+        o.connect(lp); lp.connect(g); g.connect(c.destination); o.start(t); o.stop(t + 0.8);
+    }
+    function gateSound(on) {
+        var c = ac(); if (!c) return; var t = c.currentTime;
+        var src = c.createBufferSource(); src.buffer = noiseBuf(c, 2.8); var bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 220; bp.Q.value = 1.2;
+        var g = c.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.1, t + 0.3); g.gain.setValueAtTime(0.1, t + 2.0); g.gain.exponentialRampToValueAtTime(0.0001, t + 2.7);
+        src.connect(bp); bp.connect(g); g.connect(c.destination); src.start(t); src.stop(t + 2.8);
+        beep(on ? 740 : 520);
+    }
     function blindSound(dur) {
         var c = ac(); if (!c) return;
         if (!blindSnd) {
@@ -1976,13 +2128,15 @@
         quarto3: [{ k: 'desk', label: 'Candeeiro da secretária', icon: 'i-bulb' }],
         banho: [{ k: 'shower', label: 'Duche', icon: 'i-shower' }],
         escada: [],
-        jardim: [{ k: 'pool', label: 'Luz da piscina', icon: 'i-bulb' }]
+        jardim: [{ k: 'pool', label: 'Luz da piscina', icon: 'i-bulb' }],
+        entrada: [{ k: 'door', label: 'Porta de entrada', icon: 'i-home' }],
+        garagem: [{ k: 'gate', label: 'Portão da garagem', icon: 'i-car' }]
     };
     function setDev(r, k, on) {
         r.sw[k] = on;
         if (k === 'tv') {
             live.tv[r.key] = on; r.tv.screen.material = on ? promoMat : M.blackGlass;
-            if (r.key === 'sala' && window.EAJPromo) { window.EAJPromo.music(on); window.EAJPromo.narrate(on); }
+            if (r.key === 'sala' && window.EAJPromo && !S.muted) { window.EAJPromo.music(on); window.EAJPromo.narrate(on); }
             if (on) live.tvStart = live.tvStart || performance.now();
         } else if (k === 'fire') { live.fire = on; sala.fire.mesh.visible = on; if (!on) flameLight.intensity = 0; fireSound(on); }
         else if (k === 'tub') {
@@ -2006,6 +2160,8 @@
         else if (k === 'shower') { var s = live.showers[r.key]; s.pts.visible = on; s.on = on; if (window.EAJPromo) window.EAJPromo.shower(on); }
         else if (k === 'mirror') { animate(400, function (e) { bsu.mirrorLed.emissiveIntensity = on ? 1.8 * e : 1.8 * (1 - e); }); }
         else if (k === 'desk') { animate(300, function (e) { q3.deskLed.emissiveIntensity = on ? 2 * e : 2 * (1 - e); }); }
+        else if (k === 'door') { entryDoorSet(on); }
+        else if (k === 'gate') { gateSet(on); }
         else if (k === 'pool') { var pli = jardim.poolLight.intensity; animate(500, function (e) { jardim.poolLed.emissiveIntensity = on ? 1.4 * e : 1.4 * (1 - e); jardim.poolLight.intensity = lerp(pli, on ? 1.5 : 0, e); }); }
         request();
     }
@@ -2050,14 +2206,44 @@
         if (!heroHots) return;
         var b = document.createElement('button'); b.type = 'button'; b.className = 'hm-hot'; b.setAttribute('aria-label', h.t + ' — ' + h.sub);
         b.innerHTML = '<span class="hm-hot-lbl">' + ico(h.ic) + '<span><b>' + esc(h.t) + '</b><small>' + esc(h.sub) + '</small></span></span><i></i>';
-        b.addEventListener('click', function () { openExplorer(h.k === 'garagem' ? null : h.k); });
+        b.addEventListener('click', function () { openExplorer(h.k); });
         heroHots.appendChild(b); h.el = b;
     });
+    /* botão destacado na porta de entrada: abre a porta e entra na casa */
+    var DOOR_P = [6.85, G + 1.45, 5.75];
+    function makeDoorBtn(cls) {
+        var b = document.createElement('button'); b.type = 'button'; b.className = 'm-door ' + cls; b.setAttribute('aria-label', 'Entrar na casa pela porta principal');
+        b.innerHTML = '<i class="m-door-ring"></i><span class="m-door-lbl">' + ico('i-arrow-right') + '<b>Entrar</b></span>';
+        b.addEventListener('click', function (e) { e.stopPropagation(); openExplorer('entrada'); });
+        return b;
+    }
+    var doorBtnHero = heroHots ? makeDoorBtn('is-hero') : null; if (doorBtnHero) heroHots.appendChild(doorBtnHero);
+    var doorBtnExt = hots ? makeDoorBtn('is-ext') : null; if (doorBtnExt) hots.appendChild(doorBtnExt);
+    function placeDoorBtn(el) {
+        if (!el) return;
+        proj.set(DOOR_P[0], DOOR_P[1], DOOR_P[2]).project(camera);
+        var on = proj.z < 1 && proj.x > -1.02 && proj.x < 1.02 && proj.y > -1.02 && proj.y < 1.02;
+        el.style.opacity = on ? '1' : '0'; el.style.pointerEvents = on ? 'auto' : 'none';
+        el.style.left = ((proj.x * 0.5 + 0.5) * S.size.w).toFixed(1) + 'px'; el.style.top = ((-proj.y * 0.5 + 0.5) * S.size.h).toFixed(1) + 'px';
+    }
+    /* painel "Tecnologia da Casa": recolher / expandir */
+    (function () {
+        var tech = document.querySelector('.hm-tech'), tg = document.querySelector('[data-tech-toggle]'); if (!tech || !tg) return;
+        function set(col) {
+            tech.classList.toggle('is-collapsed', col);
+            tg.setAttribute('aria-expanded', String(!col)); tg.setAttribute('aria-label', col ? 'Expandir painel Tecnologia da Casa' : 'Recolher painel Tecnologia da Casa');
+            var u = tg.querySelector('use'); if (u) u.setAttribute('href', col ? '#i-plus' : '#i-minus');
+            try { localStorage.setItem('eajTechCol', col ? '1' : '0'); } catch (e) {}
+        }
+        tg.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); set(!tech.classList.contains('is-collapsed')); });
+        try { if (localStorage.getItem('eajTechCol') === '1') set(true); } catch (e) {}
+    })();
     function updateHeroHots() {
         if (!heroHots) return;
         var show = S.mode === 'hero' && !S.open;
         if (heroHots.hidden !== !show) heroHots.hidden = !show;
         if (!show) return;
+        placeDoorBtn(doorBtnHero);
         HERO_HOTS.forEach(function (h) {
             proj.set(h.p[0], h.p[1], h.p[2]).project(camera);
             var on = proj.z < 1 && proj.x > -1.02 && proj.x < 1.02 && proj.y > -1.02 && proj.y < 1.02;
@@ -2070,8 +2256,10 @@
         if (!hots) return;
         var show = S.open && (S.view === 'ext' || S.view === 'top');
         hots.hidden = !show; if (!show) return;
+        placeDoorBtn(doorBtnExt);
         ROOM_ORDER.forEach(function (k) {
             var r = ROOMS[k], el = hotEls[k];
+            if (k === 'entrada') { el.style.display = 'none'; return; }
             var visible = S.view === 'ext' || (S.view === 'top' && (r.floor === S.floor || k === 'jardim'));
             proj.set(r.hot[0], r.hot[1], r.hot[2]).project(camera);
             if (!visible || proj.z > 1) { el.style.opacity = '0'; el.style.pointerEvents = 'none'; return; }
@@ -2181,6 +2369,7 @@
         if (b.hasAttribute('data-view')) { var v = b.getAttribute('data-view'); if (v === 'int') enterRoom(S.room || fp.room || 'sala'); else setView(v); }
         else if (b.hasAttribute('data-floor')) { S.floor = +b.getAttribute('data-floor'); $$('[data-floor]', ui).forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); }); if (S.view !== 'top') setView('top'); else { visibility(); updateHots(); request(); } }
         else if (b.hasAttribute('data-go')) { enterRoom(b.getAttribute('data-go')); ui.classList.remove('sheet-rooms', 'sheet-smart'); }
+        else if (b.hasAttribute('data-mute')) { setMuted(!S.muted); }
         else if (b.hasAttribute('data-smart')) { var on = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', String(on)); b.classList.toggle('is-on', on); smart(b.getAttribute('data-smart'), on); }
         else if (b.hasAttribute('data-sheet')) { var s = 'sheet-' + b.getAttribute('data-sheet'), had = ui.classList.contains(s); ui.classList.remove('sheet-rooms', 'sheet-smart'); if (!had) ui.classList.add(s); }
         else if (b.hasAttribute('data-m-close')) closeExplorer();
@@ -2267,7 +2456,7 @@
         S.open = false; S.mode = 'hero';
         ROOM_ORDER.forEach(function (k) { var r = ROOMS[k]; DEV[k].forEach(function (d) { if (r.sw[d.k] && (d.k === 'tv' || d.k === 'shower')) setDev(r, d.k, false); }); });
         if (window.EAJPromo) window.EAJPromo.stopAll();
-        fanSound(false); fireSound(false); tubSound(false); soundAllOff(); S.sound = true;
+        fanSound(false); fireSound(false); tubSound(false); soundAllOff(); S.sound = true; resetDoors();
         document.documentElement.classList.remove('mansion-open');
         stage.classList.remove('is-exploring', 'panel-open', 'is-top'); ui.hidden = true; closePanel(true);
         S.view = 'ext'; S.room = null; fp.room = null; fp.active = false; tween = null; roomShadow(null);

@@ -158,6 +158,7 @@
                 <button type="button" class="hm-explore" data-m-explore><svg class="ico"><use href="#i-eye" /></svg><span data-cms="hero.cta2">Explorar a mansão</span></button>
 
                 <aside class="hm-tech" aria-label="Tecnologia da casa">
+                    <button type="button" class="hm-tech-toggle" data-tech-toggle aria-expanded="true" aria-label="Recolher painel Tecnologia da Casa"><svg class="ico"><use href="#i-minus" /></svg></button>
                     <button type="button" class="hm-tech-head" data-hero-view="smart"><svg class="ico"><use href="#i-bulb" /></svg><span>Tecnologia da Casa</span><svg class="ico chev"><use href="#i-arrow-right" /></svg></button>
                     <ul>
                         <li><svg class="ico"><use href="#i-bulb" /></svg>Iluminação Inteligente</li>
@@ -198,6 +199,7 @@
                             <button type="button" data-floor="0" aria-pressed="true">Piso 0</button>
                             <button type="button" data-floor="1" aria-pressed="false">Piso 1</button>
                         </div>
+                        <button type="button" class="m-mute" data-mute aria-pressed="false" aria-label="Desligar o som"><svg class="ico"><use href="#i-volume" /></svg><span>Som</span></button>
                         <button type="button" class="m-rooms-btn" data-sheet="rooms" aria-label="Escolher divisão"><svg class="ico"><use href="#i-layers" /></svg><span>Divisões</span></button>
                         <button type="button" class="m-close" data-m-close><span>Voltar ao site</span><svg class="ico"><use href="#i-close" /></svg></button>
                     </header>
@@ -212,8 +214,10 @@
                             <li><button type="button" data-go="banhosuite"><b>Casa de banho da suíte</b><small>Banheira de hidromassagem + duche</small></button></li>
                             <li><button type="button" data-go="quarto2"><b>Suíte 2</b><small>Quarto + Casa de Banho</small></button></li>
                             <li><button type="button" data-go="quarto3"><b>Suíte 3</b><small>Quarto + Casa de Banho</small></button></li>
+                            <li><button type="button" data-go="entrada"><b>Entrada principal</b><small>Porta pivotante e hall</small></button></li>
                             <li><button type="button" data-go="jardim"><b>Exterior e jardim</b><small>Piscina e lounge</small></button></li>
-                            <li><button type="button" class="m-photo" data-tour-open="garagem"><b>Garagem</b><small>Fotografia real · portão e Tesla</small></button></li>
+                            <li><button type="button" data-go="garagem"><b>Garagem (caminhada virtual)</b><small>Portão automático e carro elétrico</small></button></li>
+                            <li><button type="button" class="m-photo" data-tour-open="garagem"><b>Garagem em fotografia</b><small>Fotografia real · portão e Tesla</small></button></li>
                         </ol>
                     </aside>
                     <aside class="m-side m-smart" aria-label="Casa inteligente">
