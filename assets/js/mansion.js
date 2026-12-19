@@ -1516,7 +1516,10 @@
     }
     document.addEventListener('click', function (e) {
         var b = e.target.closest('[data-m-explore]'); if (!b) return;
-        e.preventDefault(); openExplorer(b.getAttribute('data-m-explore') || null);
+        e.preventDefault();
+        /* com fotografias suficientes, a visita virtual fotográfica substitui a mansão 3D */
+        if (window.EAJTour && window.EAJTour.ready() >= 4) { window.EAJTour.open(); return; }
+        openExplorer(b.getAttribute('data-m-explore') || null);
     });
 
     /* ─── rato, toque e teclado ─── */

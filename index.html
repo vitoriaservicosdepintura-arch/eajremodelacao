@@ -7,7 +7,7 @@
     <meta name="description" content="Remodelações completas em todo o país, com sede na Batalha: casas de banho, cozinhas, pintura, pladur, eletricidade, canalização, carpintaria e alvenaria, coordenadas por uma só equipa. Fundada em 2026 por três irmãos. Tel. +351 911 103 256" />
     <meta name="theme-color" content="#ffffff" />
     <link rel="icon" type="image/png" href="assets/img/logo-eaj.png" />
-    <link rel="stylesheet" href="assets/css/site.css?v=20261219p" />
+    <link rel="stylesheet" href="assets/css/site.css?v=20261219t" />
     <script>
         document.documentElement.classList.remove('no-js');
         try {
@@ -39,6 +39,10 @@
         <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14" /></symbol>
         <symbol id="i-rotate" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" /><path d="M3 3v5h5" /></symbol>
         <symbol id="i-bulb" viewBox="0 0 24 24"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5" /><path d="M9 18h6" /><path d="M10 22h4" /></symbol>
+        <symbol id="i-car" viewBox="0 0 24 24"><path d="M5 16V11l2-5h10l2 5v5" /><path d="M3 16h18v3H3z" /><circle cx="7.5" cy="13.5" r="1" /><circle cx="16.5" cy="13.5" r="1" /></symbol>
+        <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7Z" /></symbol>
+        <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3 5 6v6c0 4.5 3 7.5 7 9 4-1.5 7-4.5 7-9V6Z" /></symbol>
+        <symbol id="i-mouse" viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="5" /><path d="M12 7v3" /></symbol>
         <symbol id="i-fridge" viewBox="0 0 24 24"><path d="M5 6a4 4 0 0 1 4-4h6a4 4 0 0 1 4 4v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6Z" /><path d="M5 10h14" /><path d="M15 7v6" /></symbol>
         <symbol id="i-fridge" viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="2" /><path d="M5 10h14M9 5v2M9 13v3" /></symbol>
         <symbol id="i-fan" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2" /><path d="M12 10c0-4 1-7 4-7s2 5-2 7M14 12c4 0 7 1 7 4s-5 2-7-2M12 14c0 4-1 7-4 7s-2-5 2-7M10 12c-4 0-7-1-7-4s5-2 7 2" /></symbol>
@@ -150,6 +154,7 @@
                             <li><button type="button" data-go="quarto2"><b>Segundo quarto</b><small>Piso 1</small></button></li>
                             <li><button type="button" data-go="quarto3"><b>Terceiro quarto</b><small>Com secretária</small></button></li>
                             <li><button type="button" data-go="jardim"><b>Exterior e jardim</b><small>Piscina e lounge</small></button></li>
+                            <li><button type="button" class="m-photo" data-tour-open="garagem"><b>Garagem</b><small>Fotografia real · portão e Tesla</small></button></li>
                         </ol>
                     </aside>
                     <aside class="m-side m-smart" aria-label="Casa inteligente">
@@ -595,11 +600,52 @@
         </section>
     </div>
 
+    <section class="tour" data-tour hidden aria-label="Visita virtual fotográfica">
+        <div class="t-stage">
+            <canvas aria-hidden="true"></canvas>
+            <div class="t-flat"><div class="t-flat-in"><img alt="" /><canvas class="t-fx" width="1216" height="832" aria-hidden="true"></canvas></div></div>
+            <div class="t-hots"></div>
+        </div>
+        <header class="t-top">
+            <img class="t-logo" src="assets/img/logo-eaj-claro.png" alt="EAJ Remodelações" width="238" height="215">
+            <p class="t-title" data-t-title>Visita virtual</p>
+            <button type="button" class="t-close" data-t-close><span>Voltar ao site</span><svg class="ico"><use href="#i-close" /></svg></button>
+        </header>
+        <aside class="t-map" aria-label="Vista superior">
+            <div class="t-map-plan"></div>
+            <div class="t-map-foot">
+                <button type="button" data-t-map><svg class="ico"><use href="#i-home" /></svg>Vista superior</button>
+                <span class="t-floors"><button type="button" data-t-floor="0" aria-pressed="true">Piso 0</button><button type="button" data-t-floor="1" aria-pressed="false">Piso 1</button></span>
+            </div>
+        </aside>
+        <aside class="t-tech" aria-label="Tecnologia da casa">
+            <h2><svg class="ico"><use href="#i-home" /></svg>Tecnologia da casa</h2>
+            <ul><li><svg class="ico"><use href="#i-bulb" /></svg>Iluminação inteligente</li><li><svg class="ico"><use href="#i-blinds" /></svg>Persianas automáticas</li><li><svg class="ico"><use href="#i-snow" /></svg>Climatização inteligente</li><li><svg class="ico"><use href="#i-shield" /></svg>Segurança avançada</li><li><svg class="ico"><use href="#i-fridge" /></svg>Eletrodomésticos premium</li></ul>
+        </aside>
+        <div class="t-garage" hidden role="group" aria-label="Garagem inteligente">
+            <button type="button" class="t-gbtn" data-g="gate" aria-pressed="false">Abrir portão</button>
+            <button type="button" class="t-gbtn" data-g="unlock"><svg class="ico"><use href="#i-car" /></svg>Destrancar o Tesla</button>
+            <button type="button" class="t-gbtn" data-g="charge" aria-pressed="false"><svg class="ico"><use href="#i-bolt" /></svg><span>Carregar o Tesla</span></button>
+            <output class="t-charge" data-g-charge>Bateria a 64%</output>
+        </div>
+        <nav class="t-keys" aria-label="Controlos">
+            <span class="t-k t-k-drag"><svg class="ico"><use href="#i-mouse" /></svg>Arrastar para olhar</span>
+            <button type="button" class="t-k" data-t-key="+"><b>+</b>Aproximar</button>
+            <button type="button" class="t-k" data-t-key="-"><b>−</b>Afastar</button>
+            <button type="button" class="t-k" data-t-key="w"><b>W</b>Avançar</button>
+            <button type="button" class="t-k" data-t-key="s"><b>S</b>Recuar</button>
+            <button type="button" class="t-k" data-t-key="a"><b>A</b>Esquerda</button>
+            <button type="button" class="t-k" data-t-key="d"><b>D</b>Direita</button>
+            <button type="button" class="t-k" data-t-close><b>Esc</b>Menu</button>
+        </nav>
+        <a class="t-cta" href="#contacto" data-t-close>Transforme a sua casa<svg class="ico"><use href="#i-chevron" /></svg></a>
+    </section>
     <script type="application/json" id="reviews-default">[{"nome": "Ricardo Silva", "estrelas": 5, "data": "há uma semana", "fonte": "Google", "texto": "Contratei esta empresa para pintar duas divisões da minha casa e fiquei muito satisfeito. Em apenas dois dias prepararam, pintaram, arrumaram e limparam tudo. …"}, {"nome": "Revisor de habitissimo", "estrelas": 4, "data": "há 2 meses", "fonte": "habitissimo", "link": "https://www.habitissimo.pt/pro/ej-remodelacoes", "texto": "Posso dizer e para já que, foi rápido no contacto, rápido a ir ao local, pontual, tomou notas, deu ideias e rápido no orçamento bem detalhado e aberto a …"}, {"nome": "Emanuel Coelho", "estrelas": 5, "data": "há 2 meses", "fonte": "Google", "texto": "Pedi orçamento para umas reparações ainda da tempestade Kristen. Foram rápidos a orçamentar e a realizar as obras que não precisavam de terceiros (encomendas de material). Um telhado, electricidade e madeiras dos roupeiros"}, {"nome": "Revisor de habitissimo", "estrelas": 4, "data": "há 2 meses", "fonte": "habitissimo", "link": "https://www.habitissimo.pt/pro/ej-remodelacoes", "texto": "Foi a primeira vez que recorri a este contacto .Expliquei o problema,fui bem recebida,bem aconselhada e o trabalho decorreu de uma forma profissional e muito amável. Obrigada, Eduardo."}, {"nome": "João Pedrosa", "estrelas": 5, "data": "há 9 meses", "fonte": "Google", "texto": "Excelentes profissionais! Prazos cumpridos e qualidade na execução"}]</script>
-    <script src="assets/js/cms.js?v=20261219m"></script>
+    <script src="assets/js/cms.js?v=20261219t"></script>
     <script src="assets/js/three.min.js"></script>
     <script src="assets/js/promo.js?v=20261219p"></script>
-    <script src="assets/js/mansion.js?v=20261219p"></script>
+    <script src="assets/js/mansion.js?v=20261219t"></script>
+    <script src="assets/js/tour.js?v=20261219t"></script>
     <script src="assets/js/site.js?v=20261219m"></script>
     <script src="assets/js/i18n.js?v=20261219m"></script>
     <script src="assets/js/chat.js?v=20261219d"></script>

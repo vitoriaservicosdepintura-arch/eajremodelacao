@@ -78,6 +78,7 @@
                 <a href="#avaliacoes" data-view="avaliacoes"><svg class="ico"><use href="#i-star" /></svg>Avaliações</a>
                 <a href="#contactos" data-view="contactos"><svg class="ico"><use href="#i-contact" /></svg>Contactos e Google</a>
                 <a href="#casa" data-view="casa"><svg class="ico"><use href="#i-house" /></svg>Mansão 3D</a>
+                <a href="#visita" data-view="visita"><svg class="ico"><use href="#i-image" /></svg>Visita 360</a>
             </nav>
             <div class="side-foot">
                 <a href="/" target="_blank" rel="noopener"><svg class="ico"><use href="#i-ext" /></svg>Ver o site</a>
@@ -180,6 +181,10 @@
                 </section>
 
                 <!-- casa 3d -->
+                <section class="view" data-view="visita" hidden>
+                    <p class="hint">Visita virtual com fotografias reais. Carregue uma panorâmica 360° (imagem 2:1, equiretangular) ou uma fotografia normal para cada divisão. Com 4 ou mais divisões carregadas, o botão «Explorar a mansão» do topo passa a abrir esta visita em vez da casa 3D. Ajuste a direção de cada ponto de passagem em graus (0 = em frente, 90 = à direita, −90 = à esquerda, 180 = atrás).</p>
+                    <div class="grid-2" id="tour-scenes"></div>
+                </section>
                 <section class="view" data-view="casa" hidden>
                     <p class="hint">Textos que aparecem no painel de cada divisão da mansão 3D (botão «Explorar a mansão», no topo do site). Deixe um campo vazio para manter o texto original, que aparece a cinzento.</p>
                     <div class="grid-2" id="rooms"></div>

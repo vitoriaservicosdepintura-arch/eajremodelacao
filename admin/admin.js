@@ -116,7 +116,8 @@
         Promise.all([
             api('content').catch(function () { return {}; }),
             fetch('/index.html', { cache: 'no-store' }).then(function (r) { return r.text(); }),
-            fetch('/assets/js/mansion.js', { cache: 'no-store' }).then(function (r) { return r.text(); }).catch(function () { return ''; })
+            fetch('/assets/js/mansion.js', { cache: 'no-store' }).then(function (r) { return r.text(); }).catch(function () { return ''; }),
+            fetch('/assets/js/tour.js', { cache: 'no-store' }).then(function (r) { return r.text(); }).catch(function () { return ''; })
         ]).then(function (res) {
             S.published = normalize(res[0]);
             S.draft = clone(S.published);
@@ -125,6 +126,7 @@
             try { S.defaultReviews = JSON.parse((docSite.getElementById('reviews-default') || {}).textContent || '[]'); } catch (e) { S.defaultReviews = []; }
             if (!S.published.reviews.length && S.defaultReviews.length) { S.published.reviews = clone(S.defaultReviews); S.draft.reviews = clone(S.defaultReviews); }
             S.roomDefaults = parseRooms(res[2]);
+            S.tourScenes = (function (js) { var m = js.match(/var SCENES = (\{[\s\S]*?\n\s{4}\});/); if (!m) return {}; try { return new Function('return ' + m[1])(); } catch (e) { return {}; } })(res[3] || '');
             renderAll();
             route();
         });
@@ -134,7 +136,7 @@
     }
     function normalize(c) {
         c = clone(c);
-        ['texts', 'images', 'contacts', 'rooms', 'fonts'].forEach(function (k) { if (!c[k] || typeof c[k] !== 'object') c[k] = {}; });
+        ['texts', 'images', 'contacts', 'rooms', 'fonts', 'tour'].forEach(function (k) { if (!c[k] || typeof c[k] !== 'object') c[k] = {}; }); if (!c.tour.scenes || typeof c.tour.scenes !== 'object') c.tour.scenes = {};
         c.seo = c.seo || { title: '', description: '' };
         if (!Array.isArray(c.reviews)) c.reviews = [];
         if (!Array.isArray(c.added)) c.added = [];
@@ -312,7 +314,8 @@
         aparencia: ['Cores e fontes', 'As quatro cores do site e as letras dos títulos e do texto'],
         avaliacoes: ['Avaliações', 'Avaliações reais do Google, mostradas em carrossel no site'],
         contactos: ['Contactos e Google', 'Telefone, email, morada, redes sociais e como o site aparece no Google'],
-        casa: ['Mansão 3D', 'Textos das 9 divisões da mansão interativa']
+        casa: ['Mansão 3D', 'Textos das 9 divisões da mansão interativa'],
+        visita: ['Visita 360', 'Fotografias reais de cada divisão para a visita virtual']
     };
     function route() {
         var h = (location.hash || '#painel').slice(1);
@@ -338,7 +341,7 @@
     function renderAll() {
         renderOrcList();
         if (!S.fields) return;
-        renderSecTabs(); renderTexts(); renderImages(); renderLook(); renderContacts(); renderRooms(); renderReviews(); renderDash();
+        renderSecTabs(); renderTexts(); renderImages(); renderLook(); renderContacts(); renderRooms(); renderTour(); renderReviews(); renderDash();
     }
 
     /* ───────────────────────── textos ───────────────────────── */
@@ -490,7 +493,7 @@
         });
     }
     function upload(file, kind) {
-        var prep = kind === 'font' ? Promise.resolve(file) : shrinkImage(file, 1920);
+        var prep = kind === 'font' ? Promise.resolve(file) : shrinkImage(file, kind === 'pano' ? 4096 : 1920);
         return prep.then(function (blob) {
             var type = blob.type;
             if (kind === 'font') { var ext = (file.name.split('.').pop() || '').toLowerCase(); type = { woff2: 'font/woff2', woff: 'font/woff', ttf: 'font/ttf', otf: 'font/otf' }[ext] || ''; }
@@ -752,6 +755,47 @@
         if (!Object.keys(r).length) delete S.draft.rooms[k];
         changed();
     });
+
+
+    /* ───────────────────────── visita 360 ───────────────────────── */
+    function renderTour() {
+        var box = $('#tour-scenes'); if (!box) return;
+        var SC = S.tourScenes || {}, D = S.draft.tour.scenes;
+        box.innerHTML = Object.keys(SC).map(function (id) {
+            var d = SC[id], o = D[id] || {}, src = o.src || d.src || '', type = o.type || d.type || '360';
+            var pic = src ? '<img src="' + esc(src.indexOf('/api/') === 0 ? src : '/' + src.replace(/^\//, '')) + '" alt="" />' : '<span>Sem imagem</span>';
+            return '<div class="card" data-scene="' + id + '"><div class="card-head"><h2>' + esc(d.t) + '</h2>' + (src ? '<span class="chip st-ganho">Pronta</span>' : '<span class="chip">Por carregar</span>') + '</div><div class="stack">' +
+                '<div class="tour-pic">' + pic + '</div>' +
+                '<div class="row"><label class="btn btn-soft btn-sm">' + ico('upload') + (src ? 'Trocar imagem' : 'Carregar imagem') + '<input type="file" accept="image/jpeg,image/png,image/webp" hidden data-tour-file /></label>' +
+                (o.src ? '<button type="button" class="btn btn-ghost btn-sm" data-tour-clear>Remover</button>' : '') + '</div>' +
+                '<label class="fld"><span>Tipo de imagem</span><select data-tf="type"><option value="360"' + (type === '360' ? ' selected' : '') + '>Panorâmica 360° (2:1)</option><option value="flat"' + (type === 'flat' ? ' selected' : '') + '>Fotografia normal</option></select></label>' +
+                '<label class="fld"><span>Título</span><input data-tf="t" value="' + esc(o.t || '') + '" placeholder="' + esc(d.t) + '" /></label>' +
+                d.links.map(function (l, i) { var v = o.yaw && o.yaw[i] != null ? o.yaw[i] : ''; return '<label class="fld"><span>Direção do ponto «' + esc(l[2]) + '»<small>graus</small></span><input type="number" step="5" min="-180" max="360" data-tyaw="' + i + '" value="' + esc(v) + '" placeholder="' + l[1] + '" /></label>'; }).join('') +
+                '</div></div>';
+        }).join('');
+    }
+    (function () {
+        var box = $('#tour-scenes'); if (!box) return;
+        function sc(el) { var c = el.closest('[data-scene]'); var id = c.getAttribute('data-scene'); return S.draft.tour.scenes[id] = S.draft.tour.scenes[id] || {}; }
+        function tidy(el) { var c = el.closest('[data-scene]'), id = c.getAttribute('data-scene'), o = S.draft.tour.scenes[id]; if (o && o.yaw && !o.yaw.some(function (x) { return x != null; })) delete o.yaw; if (o && !Object.keys(o).length) delete S.draft.tour.scenes[id]; }
+        box.addEventListener('input', function (e) {
+            var t = e.target, o = sc(t);
+            if (t.hasAttribute('data-tf')) { var f = t.getAttribute('data-tf'); if (t.value.trim() && !(f === 'type' && t.value === '360')) o[f] = t.value.trim(); else delete o[f]; }
+            else if (t.hasAttribute('data-tyaw')) { o.yaw = o.yaw || []; var i = +t.getAttribute('data-tyaw'); o.yaw[i] = t.value === '' ? null : Number(t.value); }
+            tidy(t); changed();
+        });
+        box.addEventListener('change', function (e) {
+            var t = e.target; if (!t.hasAttribute('data-tour-file')) return;
+            var file = t.files && t.files[0]; if (!file) return;
+            var card = t.closest('[data-scene]'); card.classList.add('is-busy');
+            upload(file, 'pano').then(function (r) {
+                var o = sc(t); o.src = r.url;
+                var img = new Image(); img.onload = function () { if (Math.abs(img.naturalWidth / img.naturalHeight - 2) > 0.15 && !o.type) o.type = 'flat'; renderTour(); changed(); }; img.src = r.url;
+                toast('Imagem carregada', 'Publique para a ver no site.');
+            }).catch(function (err) { toast('Não foi possível carregar', err.message || '', { err: true }); }).then(function () { card.classList.remove('is-busy'); });
+        });
+        box.addEventListener('click', function (e) { var b = e.target.closest('[data-tour-clear]'); if (!b) return; var o = sc(b); delete o.src; tidy(b); renderTour(); changed(); });
+    })();
 
     /* ───────────────────────── pedidos ───────────────────────── */
     var STATES = [['novo', 'Novo'], ['contactado', 'Contactado'], ['orcamento', 'Orçamento enviado'], ['ganho', 'Ganho'], ['perdido', 'Perdido']];

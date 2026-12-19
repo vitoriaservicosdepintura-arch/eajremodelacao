@@ -38,6 +38,16 @@ function clean(c) {
         ['w', 'f', 'm', 'e', 'x'].forEach(f => { if (Array.isArray(r[f])) { const a = r[f].map(w => str(w, 80)).filter(Boolean).slice(0, 10); if (a.length) o[f] = a; } });
         if (Object.keys(o).length) rooms[k] = o;
     });
+    const tour = { scenes: {} };
+    ['exterior', 'entrada', 'sala', 'cozinha', 'escada', 'banho', 'suite', 'banhosuite', 'quarto2', 'quarto3', 'jardim', 'garagem'].forEach(k => {
+        const r = ((c.tour || {}).scenes || {})[k]; if (!r) return;
+        const o = {};
+        if (str(r.src, 400) && /^(\/api\/file\?p=|https:\/\/|assets\/|images\/)/.test(r.src)) o.src = str(r.src, 400);
+        if (str(r.t, 80)) o.t = str(r.t, 80);
+        if (r.type === 'flat' || r.type === '360') o.type = r.type;
+        if (Array.isArray(r.yaw)) { const y = r.yaw.slice(0, 6).map(v => (v === null || v === '' || isNaN(Number(v))) ? null : Math.max(-360, Math.min(360, Number(v)))); if (y.some(v => v !== null)) o.yaw = y; }
+        if (Object.keys(o).length) tour.scenes[k] = o;
+    });
     const contacts = cleanMap(c.contacts, 200);
     ['instagram', 'facebook', 'googleReviews'].forEach(k => { if (contacts[k] && !/^https:\/\//.test(contacts[k])) delete contacts[k]; });
     const images = cleanMap(c.images, 400);
@@ -56,7 +66,7 @@ function clean(c) {
         reviews,
         updatedAt: new Date().toISOString(),
         texts: cleanMap(c.texts, 2000),
-        images, contacts, rooms, fonts,
+        images, contacts, rooms, fonts, tour,
         seo: { title: str((c.seo || {}).title, 120) || '', description: str((c.seo || {}).description, 320) || '' },
         theme: { defaultTone: ['branco', 'laranja', 'preto', 'cinza'].includes((c.theme || {}).defaultTone) ? c.theme.defaultTone : '', tones }
     };

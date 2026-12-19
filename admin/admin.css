@@ -406,3 +406,7 @@ h1, h2, h3, p { margin: 0; }
 .qi-head { display: none; }
 .qi .qi-total { text-align: right; padding-top: 10px; }
 .qi .inp[data-qf="quantidade"]::before { content: "Qtd"; }
+
+.tour-pic { aspect-ratio: 2 / 1; border-radius: 12px; overflow: hidden; background: var(--raised, #f1f1f1); display: grid; place-items: center; color: var(--muted, #777); font-size: 13px; }
+.tour-pic img { width: 100%; height: 100%; object-fit: cover; display: block; }
+[data-scene].is-busy { opacity: .6; pointer-events: none; }
