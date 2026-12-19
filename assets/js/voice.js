@@ -122,6 +122,7 @@
             }
 
             if (m.type === 'audio') {
+                fecharBarra();
                 var job = state.pending[m.id];
                 delete state.pending[m.id];
                 if (job) job.resolve(m.wav);
@@ -194,16 +195,42 @@
         }).catch(function () {});
     }
 
-    /* Parte em frases curtas: a primeira sai depressa, o resto gera-se enquanto esta toca. */
+    /* Parte o texto em pedaços. O primeiro é curto de propósito, para a fala
+       começar depressa; os seguintes são maiores e vão sendo gerados enquanto
+       o anterior toca, por isso o visitante não dá pela espera. */
+    var CURTO = 100;   /* primeiro pedaço */
+    var LONGO = 220;   /* pedaços seguintes */
+
+    function partirEm(frase, max) {
+        var out = [];
+        while (frase.length > max) {
+            var c = frase.lastIndexOf(',', max);
+            if (c < max * 0.4) c = frase.lastIndexOf(' ', max);
+            if (c < max * 0.4) c = max - 1;
+            out.push(frase.slice(0, c + 1).trim());
+            frase = frase.slice(c + 1).trim();
+        }
+        if (frase) out.push(frase);
+        return out;
+    }
+
     function pieces(text) {
         var clean = String(text).replace(/https?:\/\/\S+/g, '').replace(/[*_`#]/g, '').replace(/\s+/g, ' ').trim();
         if (!clean) return [];
-        var out = [], buf = '';
-        clean.split(/(?<=[.!?…:])\s+/).forEach(function (s) {
-            if ((buf + ' ' + s).trim().length > 180) { if (buf) out.push(buf.trim()); buf = s; }
-            else buf = (buf ? buf + ' ' : '') + s;
+
+        var frases = clean.split(/(?<=[.!?…:])\s+/).filter(Boolean);
+        var out = [];
+
+        frases.forEach(function (f) {
+            var max = out.length === 0 ? CURTO : LONGO;
+            partirEm(f, max).forEach(function (p) {
+                var ultimo = out[out.length - 1];
+                /* junta ao anterior só a partir do segundo pedaço, e só se couber */
+                if (out.length >= 2 && (ultimo + ' ' + p).length <= LONGO) out[out.length - 1] = ultimo + ' ' + p;
+                else out.push(p);
+            });
         });
-        if (buf.trim()) out.push(buf.trim());
+
         return out.filter(function (s) { return /[a-zA-ZÀ-ÿ0-9]/.test(s); }).slice(0, 12);
     }
 
