@@ -411,18 +411,23 @@
     var W0 = G2(ground, 'paredes0');
     /* tardoz */
     wallX(W0, M.white, -5.15, -10.3, 9.3, G, U, 0.3, [[2.4, 4.2, 1.5, 2.6], [7.2, 8.4, 2.1, 2.8]]);
+    glazing(W0, 'x', -5.15, 2.4, 4.2, 1.5, 2.6, 0.9); glazing(W0, 'x', -5.15, 7.2, 8.4, 2.1, 2.8, 1.2);
     wallX(W0, M.white, -5.15, -10.3, -2, U, C, 0.3);
     /* lateral esquerda (sala em pé-direito duplo) com fenda envidraçada */
     wallZ(W0, M.white, -10.15, -5.3, 5.3, G, C, 0.3, [[2.6, 4.2, G + 0.2, C - 0.4]]);
     glazing(W0, 'z', -10.15, 2.6, 4.2, G + 0.2, C - 0.4, 1.6);
     slatsZ(W0, -10.36, -5.3, 2.6, G, C, -1); slatsZ(W0, -10.36, 4.2, 5.3, G, C, -1);
     /* fachada principal */
-    glazing(W0, 'x', 5.15, -10.0, -2.0, G, C, 1.6, [U]);           /* sala: vidro em altura dupla */
+    glazing(W0, 'x', 5.15, -10.0, -6.3, G, C, 1.6, [U]);            /* sala: vidro em altura dupla */
+    glazing(W0, 'x', 5.15, -6.3, -4.7, U, C, 1.6);
+    glazing(W0, 'x', 5.15, -4.7, -2.0, G, C, 1.6, [U]);
+    B(W0, M.frame, -6.34, -6.26, G, U, 5.1, 5.2); B(W0, M.frame, -4.74, -4.66, G, U, 5.1, 5.2);
+    var slideG = B(W0, M.glass, -4.68, -3.1, G, U - 0.04, 5.2, 5.22, true); slideG.castShadow = false; slideG.userData.keep = true; /* porta de correr aberta */
     glazing(W0, 'x', 5.15, -2.0, 5.0, G, U - 0.3, 1.75);              /* cozinha e jantar: portas de correr */
     wallX(W0, M.white, 5.15, 5.0, 9.3, G, U - 0.3, 0.3, [[6.2, 7.5, G, 2.9]]);
     slatsX(W0, 5.31, 5.0, 6.2, G, U - 0.3); slatsX(W0, 5.31, 7.5, 9.3, G, U - 0.3);
-    var door = BC(W0, M.woodDark, 6.85, G + 1.3, 5.17, 1.25, 2.6, 0.08); door.userData.keep = true; /* porta pivotante */
-    BC(W0, M.brass, 7.3, G + 1.2, 5.24, 0.03, 1.2, 0.04);
+    var door = BC(W0, M.woodDark, 6.28, G + 1.3, 4.5, 0.08, 2.6, 1.25); door.userData.keep = true; /* porta pivotante, aberta */
+    BC(W0, M.brass, 6.34, G + 1.2, 4.05, 0.04, 1.2, 0.03);
     /* lateral direita */
     wallZ(W0, M.white, 9.15, -5.3, 5.3, G, U, 0.3);
     slatsZ(W0, 9.31, 2.9, 5.3, G, U - 0.3);
@@ -525,7 +530,8 @@
     /* estores e cortinas motorizados */
     function rollerBlind(p, axis, c, a0, a1, yTop, yBot, room) {
         var h = yTop - yBot;
-        var m = axis === 'x' ? BC(p, M.creamLight, (a0 + a1) / 2, yTop - h / 2, c, a1 - a0, h, 0.02) : BC(p, M.creamLight, c, yTop - h / 2, (a0 + a1) / 2, 0.02, h, a1 - a0);
+        if (!room.blindMat) room.blindMat = std({ color: 0xe4d9c4, roughness: 0.85, side: THREE.DoubleSide });
+        var m = axis === 'x' ? BC(p, room.blindMat, (a0 + a1) / 2, yTop - h / 2, c, a1 - a0, h, 0.025) : BC(p, room.blindMat, c, yTop - h / 2, (a0 + a1) / 2, 0.025, h, a1 - a0);
         m.castShadow = true; dyn(m);
         var box = axis === 'x' ? BC(p, M.white, (a0 + a1) / 2, yTop + 0.06, c, a1 - a0 + 0.06, 0.12, 0.12) : BC(p, M.white, c, yTop + 0.06, (a0 + a1) / 2, 0.12, 0.12, a1 - a0 + 0.06);
         var o = { t: 0, set: function (k) { m.scale.y = Math.max(0.02, k); m.position.y = yTop - h * Math.max(0.02, k) / 2; m.visible = k > 0.03; } };
@@ -642,7 +648,8 @@
         BC(p, M.black, -9.9, C - 0.8, -1.2, 0.05, 0.3, 0.2); BC(p, M.black, -9.9, C - 0.8, 3.2, 0.05, 0.3, 0.2);
         acUnit(p, -6.0, C - 1.0, -4.85, 0, sala);
         thermostat(p, -2.3, y + 1.4, -4.97, 0, sala);
-        curtains(p, 'x', 4.92, -9.9, -2.1, C - 0.15, y + 0.02, sala);
+        rollerBlind(p, 'x', 5.04, -9.98, -2.02, C - 0.08, y + 0.01, sala);
+        rollerBlind(p, 'z', -9.92, 2.55, 4.25, C - 0.32, y + 0.15, sala);
     })(sala.after);
     (function (p) { /* antes: sala vazia, alcatifa e plafonier */
         CY(p, M.oldWhite, -6, C - 0.06, 0, 0.3, 0.3, 0.06, 20);
@@ -662,7 +669,7 @@
             B(escada.after, stepLed, -3.28, -2.12, y - 0.075, y - 0.068, za - run * 0.5, za - run * 0.5 + 0.03, true);
         }
         /* longarina na parede e guarda em vidro com corrimão minimalista */
-        B(escada.grp, M.wallIn, -2.1, -2.0, G, U, -5.1, 5);
+        B(escada.grp, M.wallIn, -2.1, -2.0, G, U, -5.1, 3.55); B(escada.grp, M.wallIn, -2.1, -2.0, G + 2.45, U, 3.55, 5);
         var gr = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), M.glassRail); gr.userData.dyn = true;
         var len = Math.hypot(z0 - z1, U - G);
         gr.scale.set(len, 1.0, 1); gr.position.set(-3.32, (G + U) / 2 + 0.55, (z0 + z1) / 2); gr.rotation.set(-Math.atan2(U - G, z0 - z1), Math.PI / 2, 0, 'YXZ');
@@ -684,12 +691,35 @@
         /* coluna de despensa até ao teto, frigorífico americano, forno e micro-ondas encastrados */
         B(p, M.sage, -1.9, -0.1, y, U - 0.32, zb, zb + d);
         for (var i = 0; i < 3; i++) B(p, M.brass, -1.85 + i * 0.6 + 0.5, -1.85 + i * 0.6 + 0.52, y + 0.9, y + 1.6, zb + d, zb + d + 0.02);
-        var fr = grp(p); B(fr, M.steel, -0.08, 0.96, y, y + 1.95, zb, zb + 0.7); B(fr, M.dark, 0.43, 0.45, y + 0.05, y + 1.9, zb + 0.7, zb + 0.71);
-        B(fr, M.steel, 0.36, 0.38, y + 0.9, y + 1.5, zb + 0.71, zb + 0.75); B(fr, M.steel, 0.5, 0.52, y + 0.9, y + 1.5, zb + 0.71, zb + 0.75);
+        var fx0 = -0.08, fx1 = 0.96, fz0 = zb, fz1 = zb + 0.66, fy0 = y, fy1 = y + 1.95;
+        B(p, M.steel, fx0, fx0 + 0.04, fy0, fy1, fz0, fz1); B(p, M.steel, fx1 - 0.04, fx1, fy0, fy1, fz0, fz1);
+        B(p, M.steel, fx0, fx1, fy1 - 0.05, fy1, fz0, fz1); B(p, M.steel, fx0, fx1, fy0, fy0 + 0.08, fz0, fz1);
+        var fIn = std({ color: 0xf4f6f7, roughness: 0.4, emissive: 0xdff1ff, emissiveIntensity: 0 });
+        B(p, fIn, fx0 + 0.04, fx1 - 0.04, fy0 + 0.08, fy1 - 0.05, fz0, fz0 + 0.03, true);
+        B(p, fIn, fx0 + 0.04, fx0 + 0.05, fy0 + 0.08, fy1 - 0.05, fz0, fz1, true); B(p, fIn, fx1 - 0.05, fx1 - 0.04, fy0 + 0.08, fy1 - 0.05, fz0, fz1, true);
+        B(p, fIn, 0.43, 0.45, fy0 + 0.08, fy1 - 0.05, fz0, fz1 - 0.02, true);
+        [0.55, 0.95, 1.35].forEach(function (h) { var sh = B(p, M.glassRail, fx0 + 0.05, fx1 - 0.05, fy0 + h, fy0 + h + 0.012, fz0 + 0.03, fz1 - 0.04, true); sh.userData.keep = true; });
+        var food = [M.terracotta, M.foliage2, M.creamLight, M.sage, M.brass, M.navyFabric];
+        [0.55, 0.95, 1.35].forEach(function (h, j) { for (var q = 0; q < 5; q++) { var xx = fx0 + 0.15 + q * 0.17, m = food[(q + j * 2) % food.length]; if ((q + j) % 3) BC(p, m, xx, fy0 + h + 0.08, fz0 + 0.3, 0.1, 0.14, 0.12); else CY(p, m, xx, fy0 + h + 0.12, fz0 + 0.3, 0.035, 0.035, 0.22, 10); } });
+        BC(p, M.foliage, 0.2, fy0 + 0.2, fz0 + 0.33, 0.4, 0.14, 0.4); SP(p, M.terracotta, 0.65, fy0 + 0.22, fz0 + 0.33, 0.06, 1, 1, 1, 1); SP(p, M.foliage2, 0.78, fy0 + 0.22, fz0 + 0.3, 0.06, 1, 1, 1, 1);
+        var fLight = new THREE.PointLight(0xe6f4ff, 0, 2.4, 2); fLight.position.set(0.44, fy0 + 1.7, fz0 + 0.4); p.add(fLight);
+        function fDoor(hx, sgn) {
+            var d = grp(p); d.position.set(hx, 0, fz1); dyn(d);
+            BC(d, M.steel, sgn * 0.26, fy0 + 0.975, 0.03, 0.52, 1.95, 0.06);
+            BC(d, M.steel, sgn * 0.46, fy0 + 1.2, 0.08, 0.02, 0.6, 0.02);
+            BC(d, fIn, sgn * 0.26, fy0 + 0.975, -0.005, 0.48, 1.85, 0.01);
+            [0.5, 0.95, 1.4].forEach(function (h, j) { BC(d, M.glassRail, sgn * 0.26, fy0 + h, -0.06, 0.42, 0.012, 0.1); for (var q = 0; q < 3; q++) CY(d, food[(q + j) % food.length], sgn * (0.12 + q * 0.13), fy0 + h + 0.1, -0.06, 0.03, 0.03, 0.18, 8); });
+            return d;
+        }
+        var doorL = fDoor(fx0, 1), doorR = fDoor(fx1, -1);
+        /* dispensador de gelo e água na porta esquerda */
+        BC(doorL, M.blackGlass, 0.26, fy0 + 1.05, 0.065, 0.24, 0.3, 0.01);
+        var iceGeo = new THREE.BoxGeometry(0.018, 0.018, 0.018), ice = [];
+        for (var ic = 0; ic < 10; ic++) { var cube = new THREE.Mesh(iceGeo, M.glassRail); cube.visible = false; doorL.add(cube); ice.push(cube); }
         var dispC = document.createElement('canvas'); dispC.width = 128; dispC.height = 192;
         var dispT = new THREE.CanvasTexture(dispC); dispT.encoding = THREE.sRGBEncoding;
-        var disp = new THREE.Mesh(new THREE.PlaneGeometry(0.22, 0.33), new THREE.MeshBasicMaterial({ map: dispT, toneMapped: false })); disp.position.set(0.2, y + 1.35, zb + 0.712); p.add(disp); dyn(disp);
-        coz.fridge = { c: dispC, tex: dispT };
+        var disp = new THREE.Mesh(new THREE.PlaneGeometry(0.2, 0.3), new THREE.MeshBasicMaterial({ map: dispT, toneMapped: false })); disp.position.set(0.26, fy0 + 1.5, 0.062); doorL.add(disp);
+        coz.fridge = { c: dispC, tex: dispT, doorL: doorL, doorR: doorR, inner: fIn, light: fLight, ice: ice, open: false };
         B(p, M.sage, -0.1, 0.98, y + 1.95, U - 0.32, zb, zb + d);
         B(p, M.sage, 0.98, 1.7, y, U - 0.32, zb, zb + d);
         B(p, M.blackGlass, 1.03, 1.65, y + 0.95, y + 1.5, zb + d, zb + d + 0.01, true);
@@ -701,7 +731,10 @@
         B(p, M.marble, 1.7, 4.97, y + 0.88, y + 0.92, zb, zb + d + 0.03);
         for (var k = 0; k < 5; k++) B(p, M.brass, 2.0 + k * 0.6, 2.25 + k * 0.6, y + 0.8, y + 0.81, zb + d + 0.005, zb + d + 0.02);
         B(p, M.blackGlass, 1.85, 2.6, y + 0.92, y + 0.925, zb + 0.08, zb + 0.55, true);
-        [[2.03, 0.2], [2.4, 0.2], [2.03, 0.42], [2.4, 0.42]].forEach(function (a) { var ring = new THREE.Mesh(new THREE.RingGeometry(0.06, 0.075, 24), M.steel); ring.rotation.x = -Math.PI / 2; ring.position.set(a[0], y + 0.927, zb + a[1]); p.add(ring); });
+        var hobMat = std({ color: 0x3a3d40, emissive: 0xff3a10, emissiveIntensity: 0, roughness: 0.3 }); coz.hob = hobMat;
+        [[2.03, 0.2], [2.4, 0.2], [2.03, 0.42], [2.4, 0.42]].forEach(function (a) { var ring = new THREE.Mesh(new THREE.RingGeometry(0.055, 0.08, 28), hobMat); ring.rotation.x = -Math.PI / 2; ring.position.set(a[0], y + 0.928, zb + a[1]); p.add(ring); dyn(ring); });
+        CY(p, M.steel, 2.03, y + 1.0, zb + 0.42, 0.11, 0.1, 0.14, 20); CY(p, M.black, 2.18, y + 1.05, zb + 0.42, 0.012, 0.012, 0.14, 6).rotation.z = Math.PI / 2;
+        coz.panAt = V3(2.03, y + 1.08, zb + 0.42);
         B(p, M.steel, 3.0, 3.7, y + 0.86, y + 0.925, zb + 0.12, zb + 0.5, true);
         CY(p, M.black, 3.35, y + 1.15, zb + 0.12, 0.012, 0.012, 0.46, 8); var spout = BC(p, M.black, 3.35, y + 1.36, zb + 0.24, 0.02, 0.02, 0.25); spout.rotation.x = 0.2;
         /* armários superiores brancos, prateleiras abertas em madeira com plantas, exaustor integrado com LED */
@@ -710,6 +743,9 @@
         [y + 1.7, y + 2.15].forEach(function (yy) { B(p, M.wood, 4.0, 4.95, yy, yy + 0.04, zb, zb + 0.28); plant(p, 4.25, zb + 0.15, 0.45, yy + 0.04); CY(p, M.pot, 4.7, yy + 0.12, zb + 0.15, 0.07, 0.07, 0.16, 12); });
         B(p, coz.L, 3.02, 4.94, U - 0.76, U - 0.75, zb + 0.05, zb + 0.32, true);
         B(p, M.whiteGloss, 1.85, 2.6, y + 1.3, y + 1.55, zb, zb + 0.5);
+        var hoodLed = std({ color: 0xffffff, emissive: 0xfff2dc, emissiveIntensity: 0 }); coz.hoodLed = hoodLed;
+        [1.95, 2.5].forEach(function (x) { CY(p, hoodLed, x, y + 1.295, zb + 0.3, 0.035, 0.035, 0.01, 14).userData.dyn = true; });
+        B(p, M.dark, 1.9, 2.55, y + 1.295, y + 1.3, zb + 0.05, zb + 0.2, true);
         /* máquina de café automática */
         var cm = grp(p); B(cm, M.black, 4.4, 4.78, y + 0.92, y + 1.34, zb + 0.05, zb + 0.42); B(cm, M.steel, 4.48, 4.7, y + 1.1, y + 1.18, zb + 0.42, zb + 0.44);
         var cafeLed = std({ color: 0x111111, emissive: 0x7fd4ff, emissiveIntensity: 0 }); B(cm, cafeLed, 4.62, 4.72, y + 1.28, y + 1.31, zb + 0.42, zb + 0.425, true); coz.cafe = cafeLed;
@@ -733,7 +769,8 @@
         plant(p, -1.6, 4.4, 1.1, y, true);
         acUnit(p, 0.6, U - 0.7, -4.95 + 0.62 + 0.13, 0, coz); coz.ac.flap.parent.position.set(-1.6, U - 0.75, -1.0); coz.ac.flap.parent.rotation.y = Math.PI / 2;
         thermostat(p, 4.97, y + 1.4, 1.6, -Math.PI / 2, coz);
-        rollerBlind(p, 'x', -4.82, 2.4, 4.2, y + 2.62, y + 1.5, coz);
+        rollerBlind(p, 'x', -4.92, 2.35, 4.25, 2.66, 1.45, coz);
+        rollerBlind(p, 'x', 5.06, -1.98, 4.98, U - 0.34, y + 0.01, coz);
     })(coz.after);
     (function (p) { /* antes: cozinha em carvalho, eletrodomésticos brancos antigos */
         var y = G, zb = -4.97;
@@ -748,9 +785,9 @@
 
     /* ── CASA DE BANHO SOCIAL (piso 0) ── */
     var banho = room('banho', { name: 'Casa de banho social', floor: 0, box: [6.4, 9, -5, -1.2], eye: [8.72, G + 1.65, -1.45], look: [6.7, G + 1.15, -3.7], hot: [7.7, G + 1.7, -3.1], lux: 1.0 });
-    wallZ(ground, M.wallIn, 6.4, -5, -1.2, G, U - 0.3, 0.14, [[-2.4, -1.5, G, G + 2.2]]);
-    wallX(ground, M.wallIn, -1.2, 6.4, 9, G, U - 0.3, 0.14);
-    wallZ(ground, M.wallIn, 5.0, -5, 5, G, U - 0.3, 0.16, [[1.3, 2.4, G, G + 2.3], [-1.2, 0.2, G, G + 2.3]]);
+    wallZ(ground, M.wallIn, 6.4, -5, -1.2, G, U - 0.3, 0.14);
+    wallX(ground, M.wallIn, -1.2, 5.0, 9, G, U - 0.3, 0.14, [[7.1, 8.0, G, G + 2.2]]);
+    wallZ(ground, M.wallIn, 5.0, -5, 5, G, U - 0.3, 0.16, [[1.3, 2.4, G, G + 2.3]]);
     floorOf(banho, 6.4, 9, -5, -1.2, M.tile, M.oldTile);
     surf(banho, B(banho.grp, M.marble, 6.47, 8.97, G, G + 2.3, -4.98, -4.96, true), M.marble, M.oldTile);
     (function (p) {
@@ -775,6 +812,7 @@
         frameArt(p, 8.95, y + 1.65, -2.1, -Math.PI / 2, 0.45, 0.6, M.leafArt);
         plant(p, 8.6, -1.6, 0.7, y);
         thermostat(p, 6.47, y + 1.4, -3.6, Math.PI / 2, banho);
+        rollerBlind(p, 'x', -4.92, 7.15, 8.45, 2.86, 2.05, banho);
     })(banho.after);
     (function (p) { var y = G; B(p, M.oak, 6.47, 7.1, y, y + 0.85, -3.0, -1.6); B(p, M.oldWhite, 6.47, 7.12, y + 0.85, y + 0.89, -3.05, -1.55); B(p, M.mirror, 6.47, 6.49, y + 1.25, y + 2.0, -2.9, -1.7, true); BC(p, M.oldWhite, 7.3, y + 0.38, -4.65, 0.4, 0.4, 0.6); B(p, M.oldWhite, 7.8, 8.97, y, y + 0.55, -4.95, -3.3); })(banho.before);
 
@@ -803,7 +841,7 @@
         B(p, suite.L, -1.2, 3.3, C - 0.06, C - 0.04, -0.3, -0.2, true); B(p, suite.L, -1.2, 3.3, C - 0.06, C - 0.04, 4.8, 4.9, true);
         acUnit(p, 0.9, C - 0.45, -0.25, 0, suite);
         thermostat(p, -0.1, y + 1.4, -0.31, 0, suite);
-        curtains(p, 'x', 4.92, -1.9, 3.3, C - 0.12, y + 0.02, suite);
+        rollerBlind(p, 'x', 5.04, -1.98, 3.38, C - 0.06, y + 0.01, suite);
     })(suite.after);
     (function (p) { /* antes: quarto vazio com ventoinha de teto (como na referência) */
         var y = U; CY(p, M.oak, 0.8, C - 0.2, 2.3, 0.08, 0.08, 0.3, 10);
@@ -864,7 +902,8 @@
         rug(p, 6.6, 3.0, 2.2, 3.0, 0); plant(p, 8.6, 4.65, 0.9, y, true);
         frameArt(p, 4.68, y + 1.9, 3.1, Math.PI / 2, 1.2, 0.6, M.abstract);
         acUnit(p, 7.4, C - 0.45, 0.95, 0, q2); thermostat(p, 4.68, y + 1.4, 1.75, Math.PI / 2, q2);
-        curtains(p, 'x', 4.92, 4.7, 8.9, C - 0.12, y + 0.02, q2);
+        rollerBlind(p, 'x', 5.04, 4.62, 9.0, C - 0.06, y + 0.01, q2);
+        rollerBlind(p, 'z', 9.0, 0.75, 2.45, U + 2.55, y + 0.01, q2);
     })(q2.after);
     (function (p) { CY(p, M.oldWhite, 6.8, C - 0.05, 2.6, 0.25, 0.25, 0.06, 16); })(q2.before);
 
@@ -888,12 +927,13 @@
         rug(p, 7.2, -2.2, 2.0, 2.6, 0, M.rug); plant(p, 8.62, -2.75, 0.9, y, true);
         acUnit(p, 5.4, C - 0.45, -1.2, 0, q3); q3.ac.flap.parent.position.set(4.75, C - 0.45, -2.8); q3.ac.flap.parent.rotation.y = Math.PI / 2;
         thermostat(p, 4.68, y + 1.4, -0.9, Math.PI / 2, q3);
-        rollerBlind(p, 'z', 9.0, -2.2, -0.6, U + 2.5, U + 0.9, q3);
+        rollerBlind(p, 'z', 9.0, -2.25, -0.55, U + 2.55, U + 0.85, q3);
+        rollerBlind(p, 'x', -4.98, 5.35, 8.45, U + 2.45, U + 1.25, q3);
     })(q3.after);
     (function (p) { CY(p, M.oldWhite, 6.8, C - 0.05, -2.4, 0.25, 0.25, 0.06, 16); })(q3.before);
 
     /* ── EXTERIOR E JARDIM ── */
-    var jardim = room('jardim', { name: 'Exterior e jardim', floor: 0, box: [-11, -1.6, 5.3, 12.8], eye: [2.2, 2.3, 13.8], look: [-6.8, 0.6, 8.0], hot: [-6.4, 1.6, 6.2], light: false });
+    var jardim = room('jardim', { name: 'Exterior e jardim', floor: 0, box: [-11, -1.6, 5.3, 12.8], eye: [1.6, 1.85, 11.8], look: [-6.8, 0.7, 8.2], hot: [-6.4, 1.6, 6.2], light: false });
     jardim.y = 0.12; jardim.after.userData.fy = 0.12;
     (function (p) {
         var y = 0.12;
@@ -1058,7 +1098,7 @@
         if (wasInside && ROOMS[fp.room].floor === r.floor) frames = [target];
         else frames = [outsidePoint(r), target];
         fp.room = k;
-        goTo(frames, frames.length > 1 ? 2400 : 1400, function () { fp.pos.copy(target.pos); var d = target.tgt.clone().sub(target.pos); fp.yaw = Math.atan2(d.x, d.z); fp.pitch = Math.atan2(d.y, Math.hypot(d.x, d.z)); fp.active = true; });
+        goTo(frames, frames.length > 1 ? 2400 : 1400, function () { fp.baseY = k === 'jardim' ? 0.12 : r.y; fp.pos.copy(target.pos); var d = target.tgt.clone().sub(target.pos); fp.yaw = Math.atan2(d.x, d.z); fp.pitch = Math.atan2(d.y, Math.hypot(d.x, d.z)); fp.active = true; });
         fp.active = false;
         openPanel(k);
         $$('[data-go]', ui).forEach(function (b) { b.setAttribute('aria-current', String(b.getAttribute('data-go') === k)); });
@@ -1070,12 +1110,55 @@
         cur.pos.copy(fp.pos);
         cur.tgt.set(fp.pos.x + Math.sin(fp.yaw) * cp, fp.pos.y + Math.sin(fp.pitch), fp.pos.z + Math.cos(fp.yaw) * cp);
     }
+    /* zonas onde se pode andar (x0, x1, z0, z1, altura do pavimento ou 's' para a escada) */
+    var WALK = [
+        [-9.75, -3.35, -4.75, 4.75, G], [-3.35, -2.15, 3.4, 4.75, G], [-2.2, -1.8, 3.65, 4.85, G],
+        [-1.85, 4.85, -4.25, 4.8, G], [4.8, 5.2, 1.4, 2.3, G], [5.15, 8.85, -1.05, 4.8, G], [7.2, 7.9, -1.4, -0.95, G], [6.55, 8.85, -4.8, -1.3, G],
+        [-6.2, -4.8, 4.7, 5.7, G], [6.3, 7.4, 4.7, 5.7, G],
+        [-11.6, 13.6, 5.3, 12.2, 0.12],
+        [-3.3, -2.1, -2.3, 3.45, 's'],
+        [-3.35, -2.0, -5.0, -2.15, U], [-2.05, 4.55, -4.95, -3.85, U], [-1.9, -0.3, -3.9, -0.45, U], [-1.9, -0.3, -0.5, -0.25, U],
+        [-1.25, 3.25, -0.3, 4.8, U], [2.05, 2.85, -0.6, -0.2, U], [0.55, 3.25, -3.65, -0.55, U], [3.5, 4.5, -3.9, 4.8, U],
+        [4.4, 4.8, 0.6, 1.3, U], [4.75, 8.85, 0.35, 4.85, U], [4.4, 4.8, -0.9, -0.2, U], [4.75, 8.85, -4.85, 0.05, U],
+        [8.8, 9.3, 0.9, 2.3, U], [9.25, 13.45, -5.0, 2.6, U]
+    ];
+    var OBST = [
+        [-5.45, -4.35, -0.65, 2.65, G], [-7.25, -5.95, 0.35, 1.65, G], [-8.05, -7.15, 3.15, 4.05, G], [-8.05, -7.15, -2.05, -1.15, G],
+        [-0.7, 3.5, -2.4, -0.55, G], [0.25, 2.95, 1.9, 4.3, G], [-10.3, -2.5, 7.95, 12.25, 0.12], [-10.0, -6.8, 5.4, 6.6, 0.12], [-8.9, -7.9, 6.75, 7.75, 0.12],
+        [1.0, 3.4, 1.25, 3.4, U], [4.6, 6.9, 2.15, 4.05, U], [6.8, 8.45, -2.2, 0.2, U], [4.95, 7.05, -4.97, -4.2, U], [5.7, 6.3, -4.2, -3.6, U]
+    ];
+    function stairsY(z) { return G + clamp((3.42 - z) / 5.64, 0, 1) * (U - G); }
+    function walkY(x, z, cy) {
+        var best = null;
+        WALK.forEach(function (w) {
+            if (x < w[0] || x > w[1] || z < w[2] || z > w[3]) return;
+            var y = w[4] === 's' ? stairsY(z) : w[4];
+            if (Math.abs(y - cy) < 0.45 && (best === null || Math.abs(y - cy) < Math.abs(best - cy))) best = y;
+        });
+        if (best === null) return null;
+        for (var i = 0; i < OBST.length; i++) { var o = OBST[i]; if (Math.abs(o[4] - best) < 0.3 && x > o[0] && x < o[1] && z > o[2] && z < o[3]) return null; }
+        return best;
+    }
+    function roomAt(x, z, y) {
+        if (x >= -3.32 && x <= -2.08 && z >= -2.3 && z <= 3.45 && y > G + 0.15 && y < U - 0.15) return 'escada';
+        if (y < G - 0.1) return 'jardim';
+        var f = y > U - 0.4 ? 1 : 0;
+        for (var i = 0; i < ROOM_ORDER.length; i++) { var k = ROOM_ORDER[i], r = ROOMS[k], b = r.box; if (k === 'escada' || k === 'jardim' || r.floor !== f) continue; if (x >= b[0] && x <= b[1] && z >= b[2] && z <= b[3]) return k; }
+        return null;
+    }
     function fpMove(dist) {
-        var r = ROOMS[fp.room]; if (!r) return;
-        var b = r.box, m = 0.35;
-        fp.pos.x = clamp(fp.pos.x + Math.sin(fp.yaw) * dist, b[0] + m, b[1] - m);
-        fp.pos.z = clamp(fp.pos.z + Math.cos(fp.yaw) * dist, b[2] + m, b[3] - m);
-        if (r.key === 'jardim') { fp.pos.x = clamp(fp.pos.x, -12, 3); fp.pos.z = clamp(fp.pos.z, 5.6, 15); }
+        if (fp.baseY == null) return;
+        var nx = fp.pos.x + Math.sin(fp.yaw) * dist, nz = fp.pos.z + Math.cos(fp.yaw) * dist;
+        var y = walkY(nx, nz, fp.baseY);
+        if (y === null) { y = walkY(nx, fp.pos.z, fp.baseY); if (y !== null) nz = fp.pos.z; else { y = walkY(fp.pos.x, nz, fp.baseY); if (y !== null) nx = fp.pos.x; else return; } }
+        fp.pos.x = nx; fp.pos.z = nz; fp.baseY = y; fp.pos.y = lerp(fp.pos.y, y + 1.62, 0.35);
+        var k = roomAt(nx, nz, y);
+        if (k && k !== S.room) {
+            S.room = k; fp.room = k; S.floor = ROOMS[k].floor;
+            $$('[data-go]', ui).forEach(function (b) { b.setAttribute('aria-current', String(b.getAttribute('data-go') === k)); });
+            if (!panel.hidden) openPanel(k);
+            daylight();
+        }
     }
 
     /* ═════════════════ CASA INTELIGENTE ═════════════════ */
@@ -1086,10 +1169,27 @@
         var from = r.led[0] ? r.led[0].emissiveIntensity : 0, to = on ? 1.6 : 0, lf = r.light ? r.light.intensity : 0, lt = on ? (r.lightMax || 1) * (S.night ? 1.4 : 1) : 0;
         animate(450, function (k) { r.led.forEach(function (m) { if (m !== r.mirrorLed || on) m.emissiveIntensity = lerp(from, to, k); }); if (r.light) r.light.intensity = lerp(lf, lt, k); if (r.key === 'escada') r.stepLed.emissiveIntensity = lerp(from, to, k); });
     }
-    function setBlinds(r, closed) {
-        r.on.persianas = closed;
-        r.blinds.forEach(function (b) { var a = b.t, z = closed ? 1 : 0; animate(1700, function (k) { b.t = lerp(a, z, k); b.set(b.t); daylight(); }); });
+    function setBlinds(r, closed) { r.on.persianas = closed; r.bTarget = closed ? 1 : 0; r.bT = r.bT || 0; request(); }
+    var BLIND_COLORS = [['Branco', '#f1efe9'], ['Linho', '#e4d9c4'], ['Areia', '#cbb48f'], ['Cinza', '#9b9d9c'], ['Grafite', '#3e4348'], ['Azul-marinho', '#1f3a52'], ['Verde-salva', '#6f7d62'], ['Terracota', '#b2694a'], ['Dourado', '#c6a066']];
+    function setBlindColor(r, hex) {
+        if (!r.blindMat) return; r.blindColor = hex;
+        var from = r.blindMat.color.clone(), to = new THREE.Color(hex);
+        animate(600, function (k) { r.blindMat.color.copy(from).lerp(to, k); });
     }
+    function blindsStep(dt) {
+        var moving = false;
+        ROOM_ORDER.forEach(function (k) {
+            var r = ROOMS[k]; if (!r.blinds.length || r.bTarget == null) return;
+            r.bT = r.bT || 0; if (Math.abs(r.bT - r.bTarget) < 0.001) return;
+            var st = dt * (reduce ? 10 : 0.42); r.bT = r.bT < r.bTarget ? Math.min(r.bTarget, r.bT + st) : Math.max(r.bTarget, r.bT - st);
+            r.blinds.forEach(function (b) { b.t = r.bT; b.set(r.bT); });
+            moving = true;
+            if (S.panelRoom === k) { var o = panel.querySelector('[data-blout]'); if (o) o.textContent = blindLabel(r); }
+        });
+        if (moving) daylight();
+        return moving;
+    }
+    function blindLabel(r) { var t = r.bT || 0; if (t < 0.01) return 'Abertas'; if (t > 0.99) return 'Fechadas'; return Math.round(t * 100) + '% fechadas'; }
     function setClima(r, on) {
         r.on.clima = on; if (!r.ac && !r.thermo) return;
         var heat = r.temp > 23;
@@ -1116,13 +1216,13 @@
         g.fillStyle = '#e8f3ff'; g.font = '600 34px "Outfit", system-ui'; g.textAlign = 'center';
         g.fillText(('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2), 64, 48);
         g.font = '500 15px system-ui'; g.fillStyle = '#8fd0ff'; g.fillText('Frigorífico 3 °C', 64, 92); g.fillText('Congelador −18 °C', 64, 116);
-        g.fillStyle = '#c9a46a'; g.fillText('Leite · Ovos · Fruta', 64, 152);
+        if (coz.fridge.open) { g.fillStyle = '#ffb35c'; g.fillText('Porta aberta', 64, 152); } else { g.fillStyle = '#c9a46a'; g.fillText('Leite · Ovos · Fruta', 64, 152); }
         coz.fridge.tex.needsUpdate = true;
     }
     drawFridge(); setInterval(function () { drawFridge(); request(); }, 60000);
     function daylight() {
         var r = S.view === 'int' && S.room ? ROOMS[S.room] : null, k = 1;
-        if (r && r.blinds.length) { var s = 0; r.blinds.forEach(function (b) { s += b.t; }); k = 1 - 0.62 * (s / r.blinds.length); }
+        if (r && r.blinds.length) { k = 1 - 0.85 * (r.bT || 0); }
         var base = S.night ? 0.06 : 1;
         sun.intensity = 1.9 * base * k; hemi.intensity = (S.night ? 0.06 : 0.45) * k; fill.intensity = 0.35 * base * k;
     }
@@ -1154,9 +1254,56 @@
         pts.visible = false; scene.add(pts); return { pts: pts, sp: sp, at: at, top: at.y, floor: at.y - 2.05 };
     }
     live.showers.banho = makeRain(banho.showerAt); live.showers.banhosuite = makeRain(bsu.showerAt);
+    var vapour = (function () {
+        var n = 140, geo = new THREE.BufferGeometry(), pos = new Float32Array(n * 3), seed = [];
+        for (var i = 0; i < n; i++) { seed.push({ a: Math.random() * 6.28, r: Math.random() * 0.09, t: Math.random() }); }
+        geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+        var puff = canvasTex(64, 64, function (g) { var gr = g.createRadialGradient(32, 32, 1, 32, 32, 30); gr.addColorStop(0, 'rgba(255,255,255,.9)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); }, 1, 1, false);
+        var pts = new THREE.Points(geo, new THREE.PointsMaterial({ color: 0xffffff, map: puff, size: 0.16, transparent: true, opacity: 0.4, depthWrite: false }));
+        pts.visible = false; scene.add(pts); return { pts: pts, seed: seed };
+    })();
+    function vapourStep(dt) {
+        var on = live.hob, hood = live.hood, p = vapour.pts.geometry.attributes.position, any = false, P = coz.panAt, top = G + 1.3, hx = 2.22, hz = P.z - 0.12;
+        vapour.seed.forEach(function (s, i) {
+            if (!on && s.t <= 0) return;
+            s.t += dt * (hood ? 0.9 : 0.35);
+            if (s.t > 1) { if (on) { s.t = 0; s.a = Math.random() * 6.28; s.r = Math.random() * 0.09; } else { s.t = -1; p.setXYZ(i, 0, -50, 0); return; } }
+            var k = Math.max(0, s.t), spread = hood ? (1 - k) * 0.1 : 0.1 + k * 0.35;
+            var x = lerp(P.x + Math.cos(s.a) * s.r, hood ? hx : P.x, hood ? k * k : 0) + Math.cos(s.a + k * 3) * spread * (hood ? 0.3 : 1);
+            var z = lerp(P.z + Math.sin(s.a) * s.r, hood ? hz : P.z, hood ? k * k : 0) + Math.sin(s.a + k * 3) * spread * (hood ? 0.3 : 0.6);
+            var y = P.y + k * (hood ? (top - P.y) : 0.9);
+            p.setXYZ(i, x, y, z); any = true;
+        });
+        p.needsUpdate = true; vapour.pts.material.opacity = 0.4; if (!any) vapour.pts.visible = false;
+        return any;
+    }
+    function iceStep(now) {
+        var t = (now - live.ice) / 1000, F = coz.fridge;
+        F.ice.forEach(function (c, i) { var k = ((t * 1.6 + i / F.ice.length) % 1); c.position.set(0.26 + Math.sin(i * 7) * 0.03, G + 1.17 - k * 0.24, 0.07); c.rotation.set(k * 4 + i, k * 3, 0); });
+        if (t > 3.2) { live.ice = 0; F.ice.forEach(function (c) { c.visible = false; }); coz.sw.ice = false; if (S.panelRoom === 'cozinha') { var b = panel.querySelector('[data-sw="dev:ice"]'); if (b) { b.classList.remove('is-on'); b.setAttribute('aria-pressed', 'false'); } } }
+    }
+    var actx = null, fan = null;
+    function ac() { var C = window.AudioContext || window.webkitAudioContext; if (!C) return null; if (!actx) actx = new C(); if (actx.state === 'suspended') actx.resume(); return actx; }
+    function beep(f) { var c = ac(); if (!c) return; var o = c.createOscillator(), g = c.createGain(); o.frequency.value = f; o.type = 'sine'; g.gain.setValueAtTime(0.0001, c.currentTime); g.gain.exponentialRampToValueAtTime(0.08, c.currentTime + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, c.currentTime + 0.18); o.connect(g); g.connect(c.destination); o.start(); o.stop(c.currentTime + 0.2); }
+    function fanSound(on) {
+        var c = ac(); if (!c) return;
+        if (on && !fan) {
+            var len = c.sampleRate * 2, buf = c.createBuffer(1, len, c.sampleRate), d = buf.getChannelData(0), last = 0;
+            for (var i = 0; i < len; i++) { last = last * 0.9 + (Math.random() * 2 - 1) * 0.1; d[i] = last * 3; }
+            var src = c.createBufferSource(); src.buffer = buf; src.loop = true;
+            var lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 700;
+            var hum = c.createOscillator(); hum.frequency.value = 118; var hg = c.createGain(); hg.gain.value = 0.015;
+            var g = c.createGain(); g.gain.value = 0; src.connect(lp); lp.connect(g); hum.connect(hg); hg.connect(g); g.connect(c.destination);
+            src.start(); hum.start(); g.gain.linearRampToValueAtTime(0.16, c.currentTime + 0.8);
+            fan = { g: g, n: [src, hum] };
+        } else if (!on && fan) {
+            var f = fan; fan = null; f.g.gain.cancelScheduledValues(c.currentTime); f.g.gain.setValueAtTime(f.g.gain.value, c.currentTime); f.g.gain.linearRampToValueAtTime(0, c.currentTime + 0.6);
+            setTimeout(function () { f.n.forEach(function (x) { try { x.stop(); } catch (e) {} }); }, 700);
+        }
+    }
     var DEV = {
         sala: [{ k: 'tv', label: 'Televisão', icon: 'i-tv' }, { k: 'fire', label: 'Lareira', icon: 'i-flame' }],
-        cozinha: [{ k: 'cafe', label: 'Máquina de café', icon: 'i-cup' }, { k: 'oven', label: 'Forno', icon: 'i-flame' }],
+        cozinha: [{ k: 'fridge', label: 'Abrir frigorífico', icon: 'i-fridge' }, { k: 'ice', label: 'Gelo e água fresca', icon: 'i-snow' }, { k: 'hob', label: 'Placa de indução', icon: 'i-flame' }, { k: 'hood', label: 'Exaustor', icon: 'i-fan' }, { k: 'cafe', label: 'Máquina de café', icon: 'i-cup' }, { k: 'oven', label: 'Forno', icon: 'i-flame' }],
         suite: [{ k: 'tv', label: 'Televisão', icon: 'i-tv' }],
         banhosuite: [{ k: 'shower', label: 'Duche de chuva', icon: 'i-shower' }, { k: 'mirror', label: 'Espelhos LED', icon: 'i-bulb' }],
         quarto2: [{ k: 'tv', label: 'Televisão', icon: 'i-tv' }],
@@ -1173,6 +1320,16 @@
             if (on) live.tvStart = live.tvStart || performance.now();
         } else if (k === 'fire') { live.fire = on; sala.fire.mesh.visible = on; if (!on) flameLight.intensity = 0; }
         else if (k === 'cafe') { coz.cafe.emissiveIntensity = on ? 2 : 0; live.cafe = on ? performance.now() : 0; if (!on) coz.steam.material.opacity = 0; }
+        else if (k === 'fridge') {
+            var F = coz.fridge, a0 = F.doorL.rotation.y, b0 = F.doorR.rotation.y; F.open = on;
+            animate(900, function (e) { F.doorL.rotation.y = lerp(a0, on ? -1.95 : 0, e); F.doorR.rotation.y = lerp(b0, on ? 1.95 : 0, e); F.inner.emissiveIntensity = on ? 0.55 * e : 0.55 * (1 - e); F.light.intensity = on ? 0.9 * e : 0.9 * (1 - e); });
+            drawFridge(); beep(on ? 880 : 660);
+        }
+        else if (k === 'ice') {
+            live.ice = on ? performance.now() : 0; coz.fridge.ice.forEach(function (c) { c.visible = on; }); if (on) beep(990);
+        }
+        else if (k === 'hob') { animate(900, function (e) { coz.hob.emissiveIntensity = on ? 1.5 * e : 1.5 * (1 - e); }); vapour.pts.visible = on || vapour.pts.visible; live.hob = on; }
+        else if (k === 'hood') { live.hood = on; animate(500, function (e) { coz.hoodLed.emissiveIntensity = on ? 1.8 * e : 1.8 * (1 - e); }); fanSound(on); }
         else if (k === 'oven') { animate(700, function (e) { coz.oven.emissiveIntensity = on ? 1.6 * e : 1.6 * (1 - e); }); }
         else if (k === 'shower') { var s = live.showers[r.key]; s.pts.visible = on; s.on = on; if (window.EAJPromo) window.EAJPromo.shower(on); }
         else if (k === 'mirror') { animate(400, function (e) { bsu.mirrorLed.emissiveIntensity = on ? 1.8 * e : 1.8 * (1 - e); }); }
@@ -1250,10 +1407,14 @@
         var inside = S.view === 'int' && S.room === k;
         var sw = '';
         if (r.light || k === 'escada') sw += switchBtn('luz', k === 'escada' ? 'LED dos degraus' : 'Iluminação', 'i-bulb', k === 'escada' ? escada.stepLed.emissiveIntensity > 0.1 : r.on.luz);
-        if (r.blinds.length) sw += switchBtn('persianas', k === 'sala' || k === 'suite' || k === 'quarto2' ? 'Cortinas motorizadas' : 'Estores automáticos', 'i-blinds', r.on.persianas);
         if (r.ac || r.thermo) sw += switchBtn('clima', 'Climatização', 'i-snow', r.on.clima);
         if (k === 'jardim') sw += switchBtn('exterior', 'Iluminação exterior', 'i-bulb', S.ext);
         DEV[k].forEach(function (dv) { sw += switchBtn('dev:' + dv.k, dv.label, dv.icon, !!r.sw[dv.k], r.phase === 'antes' ? ' disabled' : ''); });
+        var cur0 = (r.blindColor || '#e4d9c4').toLowerCase(), cname = (BLIND_COLORS.filter(function (c) { return c[1] === cur0; })[0] || BLIND_COLORS[1])[0];
+        var remote = r.blinds.length ? '<div class="m-remote" role="group" aria-label="Comando das persianas"><div class="mr-top"><span>' + ico('i-blinds') + 'Comando das persianas</span><output data-blout>' + blindLabel(r) + '</output></div>' +
+            '<div class="mr-btns"><button type="button" data-bl="up" aria-label="Subir persianas">' + ico('i-arrow-up') + '<small>Subir</small></button><button type="button" data-bl="stop" aria-label="Parar persianas"><i class="mr-stop"></i><small>Parar</small></button><button type="button" data-bl="down" aria-label="Descer persianas">' + ico('i-arrow-up') + '<small>Descer</small></button></div>' +
+            '<div class="mr-colors" role="group" aria-label="Cor das persianas">' + BLIND_COLORS.map(function (c) { return '<button type="button" data-bc="' + c[1] + '" style="--c:' + c[1] + '" title="' + c[0] + '" aria-label="Cor ' + c[0] + '" aria-pressed="' + (c[1] === cur0) + '"></button>'; }).join('') + '</div>' +
+            '<p class="mr-cname">Cor: <b data-bcname>' + cname + '</b></p></div>' : '';
         var clima = (r.ac || r.thermo) ? '<div class="m-temp" data-temp><button type="button" data-t="-1" aria-label="Baixar temperatura">' + ico('i-minus') + '</button><output>' + r.temp + ' °C</output><button type="button" data-t="1" aria-label="Subir temperatura">' + ico('i-plus') + '</button></div>' : '';
         panel.innerHTML =
             '<div class="mp-head"><div class="mp-phase" role="group" aria-label="Comparar antes e depois"><button type="button" data-ph="antes" aria-pressed="' + (r.phase === 'antes') + '">Antes</button><button type="button" data-ph="depois" aria-pressed="' + (r.phase === 'depois') + '">Depois</button></div>' +
@@ -1261,7 +1422,7 @@
             '<h3>' + esc(d.t) + '</h3>' +
             '<figure class="mp-thumb"><img alt="Visualização 3D: ' + esc(d.t) + '" src="' + thumb(k) + '" /></figure>' +
             '<p class="mp-desc">' + esc(d.d) + '</p>' +
-            (sw ? '<div class="mp-sws" role="group" aria-label="Controlos da casa inteligente">' + sw + clima + '</div>' : '') +
+            (sw || remote ? '<div class="mp-sws" role="group" aria-label="Controlos da casa inteligente">' + sw + clima + remote + '</div>' : '') +
             '<div class="mp-lists">' + list('Acabamentos', d.f) + list('Materiais', d.m) + list('Equipamentos', d.e) + list('Tecnologia inteligente', d.x) + list('Trabalhos da EAJ', d.w) + '</div>' +
             '<div class="mp-actions">' + (inside ? '<button type="button" class="m-btn m-btn-ghost" data-view-btn="ext">' + ico('i-arrow-left') + 'Ver a casa por fora</button>' : '<button type="button" class="m-btn m-btn-gold" data-enter="' + k + '">Entrar na divisão</button>') +
             '<a class="m-btn m-btn-line" href="#contacto" data-m-quote>Pedir orçamento</a></div>';
@@ -1286,6 +1447,8 @@
         if (b.hasAttribute('data-view-btn')) { setView(b.getAttribute('data-view-btn')); return; }
         if (b.hasAttribute('data-m-quote')) { closeExplorer(); return; }
         if (!r) return;
+        if (b.hasAttribute('data-bl')) { var a = b.getAttribute('data-bl'); r.bT = r.bT || 0; r.bTarget = a === 'up' ? 0 : a === 'down' ? 1 : r.bT; r.on.persianas = r.bTarget > 0.5; request(); return; }
+        if (b.hasAttribute('data-bc')) { setBlindColor(r, b.getAttribute('data-bc')); $$('[data-bc]', panel).forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); }); var nm = panel.querySelector('[data-bcname]'); if (nm) nm.textContent = b.title; return; }
         if (b.hasAttribute('data-ph')) { setPhase(r, b.getAttribute('data-ph')); openPanel(r.key); return; }
         if (b.hasAttribute('data-t')) { r.temp = clamp(r.temp + Number(b.getAttribute('data-t')), 16, 30); if (!r.on.clima) setClima(r, true); else setClima(r, true); openPanel(r.key); return; }
         var sw = b.getAttribute('data-sw'); if (!sw) return;
@@ -1343,6 +1506,7 @@
         S.open = false; S.mode = 'hero';
         ROOM_ORDER.forEach(function (k) { var r = ROOMS[k]; DEV[k].forEach(function (d) { if (r.sw[d.k] && (d.k === 'tv' || d.k === 'shower')) setDev(r, d.k, false); }); });
         if (window.EAJPromo) window.EAJPromo.stopAll();
+        fanSound(false);
         document.documentElement.classList.remove('mansion-open');
         stage.classList.remove('is-exploring', 'panel-open', 'is-top'); ui.hidden = true; closePanel(true);
         S.view = 'ext'; S.room = null; fp.room = null; fp.active = false; tween = null;
@@ -1431,12 +1595,15 @@
         var busy = false;
         if (S.mode === 'hero') { heroCam(); if (!reduce && heroVisible) { hero.t += dt; busy = Math.abs(hero.mx - (hero.tmx || 0)) > 0.002; hero.mx += ((hero.tmx || 0) - hero.mx) * 0.06; hero.my += ((hero.tmy || 0) - hero.my) * 0.06; } }
         else { busy = stepTween(now) || busy; if (!tween) fpApply(); busy = keysStep(dt) || busy; if (!tween && S.view === 'int') fpApply(); }
+        busy = blindsStep(dt) || busy;
         /* animações */
         for (var i = anims.length - 1; i >= 0; i--) { var a = anims[i], k = clamp((now - a.t0) / a.dur, 0, 1); a.fn(ease(k)); if (k >= 1) { anims.splice(i, 1); a.done && a.done(); } else busy = true; }
         var t = now / 1000;
         if (Object.keys(live.tv).some(function (k) { return live.tv[k]; }) && window.EAJPromo) { window.EAJPromo.draw(promoC, (now - live.tvStart) / 1000); promoT.needsUpdate = true; busy = true; }
         if (live.fire) { drawFlame(t); flameLight.intensity = 0.9 + Math.sin(t * 13) * 0.15 + Math.sin(t * 7.3) * 0.12; busy = true; }
         if (live.cafe) { var c = (now - live.cafe) / 1000; coz.steam.material.opacity = c < 7 ? 0.55 * Math.min(1, c) * (0.7 + 0.3 * Math.sin(t * 4)) : Math.max(0, 0.55 - (c - 7) * 0.5); coz.steam.position.y = G + 1.2 + (c % 1.6) * 0.06; if (c > 8.2) { live.cafe = 0; coz.steam.material.opacity = 0; } busy = true; }
+        if (live.hob || vapour.pts.visible) { if (vapourStep(dt)) busy = true; }
+        if (live.ice) { iceStep(now); busy = true; }
         Object.keys(live.showers).forEach(function (k) { var s = live.showers[k]; if (!s.on) return; var p = s.pts.geometry.attributes.position; for (var j = 0; j < p.count; j++) { var y = p.getY(j) - s.sp[j] * dt; if (y < s.floor) y = s.top; p.setY(j, y); } p.needsUpdate = true; busy = true; });
         ROOM_ORDER.forEach(function (k) { var r = ROOMS[k]; if (r.ac && r.on.clima) { r.ac.air.material.map.offset.y -= dt * 0.8; busy = true; } });
         /* câmara */
@@ -1473,6 +1640,6 @@
         open: openExplorer, close: closeExplorer, view: setView, enter: enterRoom, panel: openPanel,
         phase: function (k, ph) { setPhase(ROOMS[k], ph); }, smart: smart, dev: function (k, d, on) { setDev(ROOMS[k], d, on); },
         night: setNight, state: function () { return { view: S.view, room: S.room, floor: S.floor, open: S.open }; },
-        render: function () { frame(performance.now()); }, rooms: ROOMS, info: info
+        render: function () { frame(performance.now()); }, rooms: ROOMS, info: info, _fp: fp, _move: fpMove
     };
 })();
