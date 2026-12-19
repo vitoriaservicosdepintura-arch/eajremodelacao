@@ -212,7 +212,7 @@
     function ledMat(hex) { return std({ color: 0xfff6e8, emissive: hex || 0xffd7a0, emissiveIntensity: 1.6, roughness: 0.4 }); }
 
     /* ───────── texturas PBR reais (Poly Haven / ambientCG, CC0) ───────── */
-    var TEXBASE = 'assets/tex/mansion/', maxAniso = Math.min(8, renderer.capabilities.getMaxAnisotropy()), hexLoaded = false;
+    var TEXBASE = 'assets/tex/mansion/', maxAniso = Math.min(16, renderer.capabilities.getMaxAnisotropy()), hexLoaded = false;
     var texLoader = new THREE.TextureLoader();
     function loadMap(file, srgb, rx, ry, cb) {
         texLoader.load(TEXBASE + file, function (t) {
@@ -452,6 +452,40 @@
         var flies = new THREE.Points(fg, fm); flies.frustumCulled = false; flies.visible = false; g.add(flies);
         return { g: g, clouds: clouds, birds: birds, flies: flies, fd: fd, fp: fp, cmat: cmat };
     })();
+
+    /* relva com folhas individuais: tufos em instâncias que balançam com o vento */
+    (function () {
+        var rects = [[-15, -11, -8, 12], [14.2, 18, -8, 12], [-11, 14.2, -8, -5.6], [-1.6, 5.2, 6.8, 12], [8, 14.2, 3, 12]];
+        var per = lowEnd ? 4000 : 11000, rg = rand(913), total = 0, area = rects.map(function (r) { var a = (r[1] - r[0]) * (r[3] - r[2]); total += a; return a; });
+        var tuft = [], idx = [], H = 0.13, k, b;
+        for (b = 0; b < 3; b++) {
+            var an = b * Math.PI / 3, cx = Math.cos(an) * 0.035, cz = Math.sin(an) * 0.035, base = tuft.length / 6;
+            tuft.push(-cx, 0, -cz, 0.12, 0.2, 0.06, cx, 0, cz, 0.12, 0.2, 0.06, cx * 0.2, H, cz * 0.2, 0.36, 0.52, 0.2);
+            idx.push(base, base + 1, base + 2);
+        }
+        var geo = new THREE.BufferGeometry(), pos = [], col = [];
+        for (k = 0; k < tuft.length; k += 6) { pos.push(tuft[k], tuft[k + 1], tuft[k + 2]); col.push(tuft[k + 3], tuft[k + 4], tuft[k + 5]); }
+        geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); geo.setIndex(idx); geo.computeVertexNormals();
+        var mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, side: THREE.DoubleSide });
+        mat.onBeforeCompile = function (sh) {
+            sh.uniforms.uWT = WIND;
+            sh.vertexShader = 'uniform float uWT;\n' + sh.vertexShader.replace('#include <begin_vertex>',
+                '#include <begin_vertex>\n#ifdef USE_INSTANCING\nfloat gp = instanceMatrix[3].x * 0.8 + instanceMatrix[3].z * 0.6;\n' +
+                'float gw = (sin(uWT * 1.8 + gp) + 0.5 * sin(uWT * 3.1 + gp * 1.7)) * position.y * 0.9;\n' +
+                'transformed.x += gw * 0.12; transformed.z += gw * 0.06;\n#endif\n');
+        };
+        mat.customProgramCacheKey = function () { return 'relva'; };
+        var im = new THREE.InstancedMesh(geo, mat, per), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), ps = new THREE.Vector3(), ax = new THREE.Vector3(0, 1, 0), i, n = 0;
+        for (i = 0; i < per; i++) {
+            var pick = rg() * total, ri = 0; while (ri < rects.length - 1 && pick > area[ri]) { pick -= area[ri]; ri++; }
+            var r = rects[ri], x = r[0] + rg() * (r[1] - r[0]), z = r[2] + rg() * (r[3] - r[2]);
+            /* evita o interior da casa, a piscina e o alpendre */
+            if (x > -10.4 && x < -2.2 && z > 7.9 && z < 12.2) continue;
+            q.setFromAxisAngle(ax, rg() * 6.283); var s = 0.8 + rg() * 0.6; sc.set(s, s * (0.7 + rg() * 0.8), s); ps.set(x, 0.04, z);
+            m4.compose(ps, q, sc); im.setMatrixAt(n++, m4);
+        }
+        im.count = n; im.receiveShadow = true; im.castShadow = false; im.frustumCulled = false; im.name = 'relva-folhas'; scene.add(im);
+    })();
     var lifeAcc = 0;
     function lifeStep(dt, now) {
         if (reduce) { WIND.value = 0; return false; }
@@ -484,7 +518,7 @@
     var sun = new THREE.DirectionalLight(0xffb273, 1.25);
     sun.position.set(28, 9, 20);
     sun.castShadow = true;
-    sun.shadow.mapSize.set(lowEnd ? 1024 : 2048, lowEnd ? 1024 : 2048);
+    sun.shadow.mapSize.set(lowEnd ? 1024 : 4096, lowEnd ? 1024 : 4096);
     var sc = sun.shadow.camera; sc.left = -27; sc.right = 27; sc.top = 24; sc.bottom = -24; sc.near = 5; sc.far = 85;
     sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.035; sun.shadow.radius = 4;
     scene.add(sun); scene.add(sun.target);
