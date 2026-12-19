@@ -93,7 +93,7 @@
 
         var worker;
         try {
-            worker = new Worker('assets/js/voice-worker.js?v=20261219c', { type: 'module' });
+            worker = new Worker('assets/js/voice-worker.js?v=20261219f', { type: 'module' });
         } catch (e) {
             falhou(T('Este navegador não suporta a voz. Experimente o Chrome ou o Edge.',
                      'This browser cannot run the voice. Try Chrome or Edge.',
@@ -262,9 +262,9 @@
             var current = next;
             next = (i + 1 < parts.length) ? synth(parts[i + 1]) : Promise.resolve(null);
             current
-                .then(function (wav) { return wav ? play(wav) : null; })
+                .then(function (wav) { if (wav) falhasSeguidas = 0; return wav ? play(wav) : null; })
                 .then(function () { step(i + 1); })
-                .catch(function () { finish(); });
+                .catch(function (err) { avisarFalha(err); finish(); });
         })(0);
 
         function finish() {
@@ -272,6 +272,27 @@
             speakBtn.classList.remove('is-talking');
             if (state.queue.length) drain();
         }
+    }
+
+    /* Uma falha ao gerar a fala tem de se ver: sem isto o visitante liga a voz,
+       faz uma pergunta e fica sem perceber porque não ouve nada. */
+    var falhasSeguidas = 0;
+    function avisarFalha(err) {
+        falhasSeguidas++;
+        if (falhasSeguidas >= 3) {
+            state.on = false;
+            try { localStorage.setItem(PREF_KEY, '0'); } catch (e) {}
+            stopAll(); paint();
+            notice(T('A voz falhou várias vezes e foi desligada. A conversa continua por escrito.',
+                     'The voice failed repeatedly and was turned off. The chat continues in writing.',
+                     'La voz falló varias veces y se desactivó. La conversación continúa por escrito.'), 'is-err');
+            return;
+        }
+        notice(T('Não consegui ler esta resposta em voz alta.',
+                 'I could not read this answer aloud.',
+                 'No pude leer esta respuesta en voz alta.'), 'is-err');
+        limpar('.chat-voice-note.is-err', 5000);
+        if (window.console && console.warn) console.warn('[voz EAJ]', (err && err.message) || err);
     }
 
     function stopAll() {
