@@ -381,6 +381,21 @@
         });
     })();
 
+    /* céu estrelado (só de noite): pontos numa esfera enorme que acompanha a câmara */
+    var stars = (function () {
+        var n = 900, pos = new Float32Array(n * 3), col = new Float32Array(n * 3), rs = rand(31), i, u, v, y, r, a, k;
+        for (i = 0; i < n; i++) {
+            y = 0.04 + rs() * 0.96; a = rs() * 6.2832; r = Math.sqrt(1 - y * y);
+            pos[i * 3] = Math.cos(a) * r * 300; pos[i * 3 + 1] = y * 300; pos[i * 3 + 2] = Math.sin(a) * r * 300;
+            k = 0.45 + Math.pow(rs(), 2.2) * 0.55; u = rs();
+            col[i * 3] = k * (u < 0.2 ? 1 : 0.92); col[i * 3 + 1] = k * (u < 0.2 ? 0.88 : 0.95); col[i * 3 + 2] = k * (u > 0.75 ? 1 : 0.9);
+        }
+        var geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+        var pts = new THREE.Points(geo, new THREE.PointsMaterial({ size: 2.6, sizeAttenuation: false, vertexColors: true, transparent: true, opacity: 0.95, depthWrite: false, fog: false, toneMapped: false }));
+        pts.name = 'ceu-estrelado'; pts.frustumCulled = false; pts.visible = false; pts.renderOrder = -1; scene.add(pts); return pts;
+    })();
+
     var hemi = new THREE.HemisphereLight(0x9fb4dc, 0x4a3b38, 0.34); scene.add(hemi);
     var sun = new THREE.DirectionalLight(0xffb273, 1.25);
     sun.position.set(28, 9, 20);
@@ -1735,7 +1750,7 @@
         animate(500, function (k) { extLed.emissiveIntensity = lerp(f, t, k); ext.lights.forEach(function (l) { l.intensity = lerp(l.intensity, on ? (S.night ? 1.9 : 1.35) : 0, k); }); jardim.poolLed.emissiveIntensity = lerp(jardim.poolLed.emissiveIntensity, on ? (S.night ? 1.5 : 0.6) : 0, k); jardim.poolLight.intensity = lerp(pl0, plt, k); });
     }
     function setNight(on) {
-        S.night = on; stage.classList.toggle('is-night', on);
+        S.night = on; stage.classList.toggle('is-night', on); stars.visible = on;
         renderer.toneMappingExposure = on ? 1.16 : 1.06;
         if (scene.fog) { scene.fog.color.setHex(on ? 0x0b1a2b : 0x3b4266); scene.fog.density = on ? 0.0045 : 0.0026; }
         daylight();
@@ -1844,120 +1859,91 @@
         }
     }
 
-    /* ═════════ AMBIENTE SONORO (dia / noite) E MÚSICA DE FUNDO ═════════
-       Tudo sintetizado em WebAudio: não carrega ficheiros nem depende da rede. */
-    var ambi = null, musi = null;
-    S.sound = true; S.music = false;
+    /* ═════════ AMBIENTE SONORO (dia / noite) ═════════
+       De dia: pássaros. De noite: grilos suaves. Tudo sintetizado em WebAudio
+       (sem ficheiros, sem ruído de fundo, sem música). */
+    var ambi = null;
+    S.sound = true;
 
     function ambiBuild() {
         var c = ac(); if (!c) return null;
-        var out = c.createGain(); out.gain.value = 0; out.connect(c.destination);
-        /* leito de vento: ruído filtrado com rajadas lentas */
-        var wind = c.createBufferSource(); wind.buffer = noiseBuf(c, 5); wind.loop = true;
-        var wlp = c.createBiquadFilter(); wlp.type = 'lowpass'; wlp.frequency.value = 480; wlp.Q.value = 0.5;
-        var wg = c.createGain(); wg.gain.value = 0.5;
-        wind.connect(wlp); wlp.connect(wg); wg.connect(out);
-        var wlfo = c.createOscillator(); wlfo.frequency.value = 0.06; var wlg = c.createGain(); wlg.gain.value = 240;
-        wlfo.connect(wlg); wlg.connect(wlp.frequency);
-        var wamp = c.createOscillator(); wamp.frequency.value = 0.09; var wag = c.createGain(); wag.gain.value = 0.18;
-        wamp.connect(wag); wag.connect(wg.gain);
-        /* grilos: ruído em banda estreita pulsado (só de noite) */
-        var cri = c.createBufferSource(); cri.buffer = noiseBuf(c, 3); cri.loop = true;
-        var cbp = c.createBiquadFilter(); cbp.type = 'bandpass'; cbp.frequency.value = 4700; cbp.Q.value = 26;
-        var cg = c.createGain(); cg.gain.value = 0;
-        var cpul = c.createOscillator(); cpul.type = 'square'; cpul.frequency.value = 19; var cpg = c.createGain(); cpg.gain.value = 0;
-        cri.connect(cbp); cbp.connect(cg); cg.connect(out); cpul.connect(cpg); cpg.connect(cg.gain);
-        [wind, wlfo, wamp, cri, cpul].forEach(function (n) { try { n.start(); } catch (e) {} });
-        return { out: out, wind: wg, windLp: wlp, cri: cg, criPulse: cpg, birds: null };
+        var out = c.createGain(); out.gain.value = 0;
+        var lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 7200; lp.Q.value = 0.3;
+        lp.connect(out); out.connect(c.destination);
+        return { out: out, bus: lp, timer: null };
+    }
+    /* uma nota de pássaro: seno com varrimento de frequência e envolvente curta */
+    function birdNote(t, f0, f1, dur, vol, pan) {
+        var c = ac(); if (!c || !ambi) return;
+        var o = c.createOscillator(); o.type = 'sine';
+        o.frequency.setValueAtTime(f0, t);
+        o.frequency.exponentialRampToValueAtTime(f1, t + dur * 0.55);
+        o.frequency.exponentialRampToValueAtTime(f0 * 0.9, t + dur);
+        var g = c.createGain();
+        g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + dur * 0.18); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+        var node = g;
+        if (c.createStereoPanner) { var pn = c.createStereoPanner(); pn.pan.value = pan; g.connect(pn); node = pn; }
+        o.connect(g); node.connect(ambi.bus); o.start(t); o.stop(t + dur + 0.05);
     }
     function birdCall() {
         var c = ac(); if (!c || !ambi || !S.sound || S.night) return;
-        var t0 = c.currentTime + 0.05, n = 2 + Math.floor(Math.random() * 3), f0 = 2100 + Math.random() * 1500;
-        for (var i = 0; i < n; i++) {
-            var t = t0 + i * (0.085 + Math.random() * 0.05);
-            var o = c.createOscillator(); o.type = 'sine';
-            o.frequency.setValueAtTime(f0, t);
-            o.frequency.exponentialRampToValueAtTime(f0 * (1.25 + Math.random() * 0.55), t + 0.04);
-            o.frequency.exponentialRampToValueAtTime(f0 * 0.82, t + 0.085);
-            var g = c.createGain();
-            g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.045, t + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.1);
-            o.connect(g); g.connect(ambi.out); o.start(t); o.stop(t + 0.12);
+        var t = c.currentTime + 0.05, pan = Math.random() * 1.6 - 0.8, kind = Math.floor(Math.random() * 4), f = 2400 + Math.random() * 1700, vol = 0.03 + Math.random() * 0.025, i;
+        if (kind === 0) { /* piado curto repetido */
+            var n = 2 + Math.floor(Math.random() * 3);
+            for (i = 0; i < n; i++) birdNote(t + i * (0.13 + Math.random() * 0.05), f, f * 1.35, 0.1, vol, pan);
+        } else if (kind === 1) { /* assobio de duas notas */
+            birdNote(t, f * 0.8, f * 1.1, 0.26, vol, pan); birdNote(t + 0.3, f * 1.15, f * 0.85, 0.34, vol * 0.9, pan);
+        } else if (kind === 2) { /* trilo rápido */
+            var m = 7 + Math.floor(Math.random() * 6);
+            for (i = 0; i < m; i++) birdNote(t + i * 0.052, f * (1 + (i % 2) * 0.12), f * 1.18, 0.05, vol * 0.8, pan);
+        } else { /* frase ascendente */
+            var q = 4 + Math.floor(Math.random() * 3);
+            for (i = 0; i < q; i++) birdNote(t + i * 0.12, f * (0.85 + i * 0.08), f * (1.05 + i * 0.08), 0.1, vol, pan);
         }
     }
+    /* grilo: grupo de pulsos de seno ~4,5 kHz com modulação de amplitude, muito suave */
+    function cricketChirp() {
+        var c = ac(); if (!c || !ambi || !S.sound || !S.night) return;
+        var base = c.currentTime + 0.05, f = 4300 + Math.random() * 600, pan = Math.random() * 1.8 - 0.9, vol = 0.006 + Math.random() * 0.006;
+        var groups = 1 + Math.floor(Math.random() * 3), gi, i;
+        for (gi = 0; gi < groups; gi++) {
+            var t0 = base + gi * (0.34 + Math.random() * 0.1), pulses = 3 + Math.floor(Math.random() * 2);
+            for (i = 0; i < pulses; i++) {
+                var t = t0 + i * 0.052;
+                var o = c.createOscillator(); o.type = 'sine'; o.frequency.value = f;
+                var g = c.createGain();
+                g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.042);
+                var node = g;
+                if (c.createStereoPanner) { var pn = c.createStereoPanner(); pn.pan.value = pan; g.connect(pn); node = pn; }
+                o.connect(g); node.connect(ambi.bus); o.start(t); o.stop(t + 0.06);
+            }
+        }
+    }
+    function ambiTick() {
+        if (!S.sound || !S.open) return;
+        if (S.night) { cricketChirp(); if (Math.random() < 0.7) setTimeout(cricketChirp, 350 + Math.random() * 500); if (Math.random() < 0.45) setTimeout(cricketChirp, 900 + Math.random() * 600); }
+        else if (Math.random() < 0.8) { birdCall(); if (Math.random() < 0.35) setTimeout(birdCall, 500 + Math.random() * 900); }
+    }
     function ambiMode() {
-        var c = ac(); if (!c || !ambi) return;
-        var t = c.currentTime, night = !!S.night;
-        ambi.windLp.frequency.cancelScheduledValues(t);
-        ambi.windLp.frequency.linearRampToValueAtTime(night ? 260 : 520, t + 1.6);
-        ambi.wind.gain.cancelScheduledValues(t); ambi.wind.gain.setValueAtTime(ambi.wind.gain.value, t);
-        ambi.wind.gain.linearRampToValueAtTime(night ? 0.34 : 0.5, t + 1.6);
-        ambi.cri.gain.cancelScheduledValues(t); ambi.cri.gain.setValueAtTime(ambi.cri.gain.value, t);
-        ambi.cri.gain.linearRampToValueAtTime(night ? 0.022 : 0, t + 1.6);
-        ambi.criPulse.gain.setTargetAtTime(night ? 0.02 : 0, t, 0.6);
+        /* a troca dia/noite é tratada em cada tick (pássaros ou grilos); aqui só se dispara logo um som da nova ambiência */
+        if (!ambi || !S.sound || !S.open) return;
+        setTimeout(ambiTick, 500);
     }
     function setSound(on) {
         S.sound = on;
         if (!on) {
-            if (ambi) { var c0 = ac(); if (c0) { ambi.out.gain.cancelScheduledValues(c0.currentTime); ambi.out.gain.setValueAtTime(ambi.out.gain.value, c0.currentTime); ambi.out.gain.linearRampToValueAtTime(0, c0.currentTime + 0.6); } }
-            if (ambi && ambi.birds) { clearInterval(ambi.birds); ambi.birds = null; }
+            if (ambi) { var c0 = ac(); if (c0) { ambi.out.gain.cancelScheduledValues(c0.currentTime); ambi.out.gain.setValueAtTime(ambi.out.gain.value, c0.currentTime); ambi.out.gain.linearRampToValueAtTime(0, c0.currentTime + 0.6); } if (ambi.timer) { clearInterval(ambi.timer); ambi.timer = null; } }
             return;
         }
         var c = ac(); if (!c) return;
         if (!ambi) ambi = ambiBuild();
         if (!ambi) return;
-        ambiMode();
         ambi.out.gain.cancelScheduledValues(c.currentTime); ambi.out.gain.setValueAtTime(ambi.out.gain.value, c.currentTime);
-        ambi.out.gain.linearRampToValueAtTime(0.5, c.currentTime + 1.2);
-        if (!ambi.birds) ambi.birds = setInterval(function () { if (S.sound && S.open && !S.night && Math.random() < 0.55) birdCall(); }, 2800);
+        ambi.out.gain.linearRampToValueAtTime(0.9, c.currentTime + 1.0);
+        if (!ambi.timer) ambi.timer = setInterval(ambiTick, 1700);
+        setTimeout(ambiTick, 300);
     }
-
-    /* música: pad generativo lento sobre uma progressão em lá maior (sem ficheiros) */
-    var CHORDS = [
-        [110.00, 164.81, 220.00, 277.18, 329.63],
-        [92.50, 138.59, 185.00, 220.00, 277.18],
-        [73.42, 110.00, 146.83, 185.00, 220.00],
-        [82.41, 123.47, 164.81, 207.65, 246.94]
-    ], MELODY = [440.00, 493.88, 554.37, 659.25, 739.99, 880.00];
-    function musiBuild() {
-        var c = ac(); if (!c) return null;
-        var out = c.createGain(); out.gain.value = 0; out.connect(c.destination);
-        var lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1500; lp.Q.value = 0.3; lp.connect(out);
-        return { out: out, lp: lp, step: 0, timer: null };
-    }
-    function musiVoice(freq, t, dur, gain, type) {
-        var c = ac(); if (!c || !musi) return;
-        var o = c.createOscillator(); o.type = type || 'triangle'; o.frequency.value = freq;
-        var o2 = c.createOscillator(); o2.type = 'sine'; o2.frequency.value = freq * 2.003;
-        var g = c.createGain(), g2 = c.createGain(); g2.gain.value = 0.3;
-        g.gain.setValueAtTime(0.0001, t);
-        g.gain.exponentialRampToValueAtTime(gain, t + dur * 0.4);
-        g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-        o.connect(g); o2.connect(g2); g2.connect(g); g.connect(musi.lp);
-        o.start(t); o2.start(t); o.stop(t + dur + 0.1); o2.stop(t + dur + 0.1);
-    }
-    function musiTick() {
-        var c = ac(); if (!c || !musi || !S.music) return;
-        var t = c.currentTime + 0.1, ch = CHORDS[musi.step % CHORDS.length];
-        ch.forEach(function (f, i) { musiVoice(f, t + i * 0.12, 7.6, 0.075 - i * 0.008); });
-        if (musi.step % 2 === 0) musiVoice(MELODY[Math.floor(Math.random() * MELODY.length)], t + 1.4 + Math.random() * 1.6, 3.4, 0.035, 'sine');
-        musi.step++;
-    }
-    function setMusic(on) {
-        S.music = on;
-        var c = ac(); if (!c) return;
-        if (on) {
-            if (!musi) musi = musiBuild();
-            if (!musi) return;
-            musi.out.gain.cancelScheduledValues(c.currentTime); musi.out.gain.setValueAtTime(musi.out.gain.value, c.currentTime);
-            musi.out.gain.linearRampToValueAtTime(0.55, c.currentTime + 2.0);
-            musiTick(); if (!musi.timer) musi.timer = setInterval(musiTick, 8000);
-        } else if (musi) {
-            musi.out.gain.cancelScheduledValues(c.currentTime); musi.out.gain.setValueAtTime(musi.out.gain.value, c.currentTime);
-            musi.out.gain.linearRampToValueAtTime(0, c.currentTime + 1.4);
-            if (musi.timer) { clearInterval(musi.timer); musi.timer = null; }
-        }
-    }
-    function soundAllOff() { setSound(false); if (S.music && musi) { var c = ac(); if (c) { musi.out.gain.cancelScheduledValues(c.currentTime); musi.out.gain.setValueAtTime(musi.out.gain.value, c.currentTime); musi.out.gain.linearRampToValueAtTime(0, c.currentTime + 0.5); } if (musi.timer) { clearInterval(musi.timer); musi.timer = null; } } }
+    function soundAllOff() { setSound(false); }
     document.addEventListener('visibilitychange', function () {
         if (document.hidden) { if (actx && actx.state === 'running') actx.suspend(); }
         else if (S.open && actx && actx.state === 'suspended') actx.resume();
@@ -2188,7 +2174,6 @@
         else if (k === 'exterior') setExt(on);
         else if (k === 'noite') setNight(on);
         else if (k === 'ambiente') setSound(on);
-        else if (k === 'musica') setMusic(on);
         if (S.panelRoom) openPanel(S.panelRoom);
     }
     ui && ui.addEventListener('click', function (e) {
@@ -2275,7 +2260,6 @@
         if (room) enterRoom(room); else setView('ext');
         setTimeout(function () { var f = ui.querySelector('[data-view="ext"]'); f && f.focus({ preventScroll: true }); }, 60);
         if (S.sound) setSound(true);
-        if (S.music) setMusic(true);
         request();
     }
     function closeExplorer() {
@@ -2415,6 +2399,7 @@
         else { S.panK = 0; camera.clearViewOffset(); }
         camera.updateProjectionMatrix();
         camera.position.copy(cur.pos); camera.lookAt(cur.tgt);
+        if (stars.visible) stars.position.copy(camera.position);
         renderer.render(scene, camera);
         if (!stage.classList.contains('is-ready')) { stage.classList.add('is-ready'); }
         updateHots();
