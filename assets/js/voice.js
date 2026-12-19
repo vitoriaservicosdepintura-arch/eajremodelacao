@@ -19,6 +19,7 @@
     var PREFIXO = { pt: 'pt_PT', en: 'en_US', es: 'es_ES' };
     var STT = { pt: 'pt-PT', en: 'en-US', es: 'es-ES' };
     var PREF_KEY = 'eaj-voz';
+    var DICA_KEY = 'eaj-voz-dica';
     var TAMANHO_MB = 65;
 
     var head = root.querySelector('.chat-head');
@@ -389,6 +390,54 @@
     root.querySelector('.chat-close').addEventListener('click', stopAll);
     var rb = root.querySelector('.chat-reset');
     if (rb) rb.addEventListener('click', stopAll);
+
+    /* ───────── dica: dar a saber que a voz existe ─────────
+       Quem abre o assistente não tem como adivinhar que aquele ícone liga a
+       voz. Na primeira vez, o botão pulsa e aparece uma bolha a explicá-lo.
+       Mostra-se uma só vez: depois de a pessoa clicar, ou de a dispensar,
+       não volta a aparecer. */
+
+    var jaViu = false;
+    try { jaViu = localStorage.getItem(DICA_KEY) === '1' || localStorage.getItem(PREF_KEY) !== null; } catch (e) {}
+
+    var dica = null;
+    function arrumarDica() {
+        speakBtn.classList.remove('is-hint');
+        if (dica) { dica.classList.remove('is-shown'); var d = dica; dica = null; setTimeout(function () { d.remove(); }, 260); }
+        try { localStorage.setItem(DICA_KEY, '1'); } catch (e) {}
+        jaViu = true;
+    }
+
+    function mostrarDica() {
+        if (jaViu || dica || state.on) return;
+        speakBtn.classList.add('is-hint');
+
+        dica = document.createElement('div');
+        dica.className = 'chat-voice-tip';
+        dica.setAttribute('data-notr', '');
+        dica.setAttribute('role', 'status');
+        dica.innerHTML = '<span></span><button type="button" aria-label="Dispensar">&times;</button>';
+        dica.querySelector('span').textContent = T(
+            'Toque aqui para ouvir as respostas em voz alta',
+            'Tap here to hear the answers read aloud',
+            'Toque aquí para escuchar las respuestas en voz alta'
+        );
+        head.appendChild(dica);
+        requestAnimationFrame(function () { if (dica) dica.classList.add('is-shown'); });
+
+        dica.querySelector('button').addEventListener('click', function (e) { e.stopPropagation(); arrumarDica(); });
+        setTimeout(function () { if (dica) arrumarDica(); }, 12000);
+    }
+
+    speakBtn.addEventListener('click', arrumarDica);
+    form.addEventListener('submit', function () { if (dica) arrumarDica(); });
+
+    if (!jaViu) {
+        /* o painel abre com uma transição; a dica aparece quando ela acaba */
+        new MutationObserver(function () {
+            if (root.classList.contains('is-open')) setTimeout(mostrarDica, 700);
+        }).observe(root, { attributes: true, attributeFilter: ['class'] });
+    }
 
     paint();
 })();

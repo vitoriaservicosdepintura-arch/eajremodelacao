@@ -1029,3 +1029,20 @@ html[data-tone="laranja"] .rp-phase [data-phase="depois"]:not(.is-on) { border-c
 @media (prefers-reduced-motion: reduce) {
   .chat-voice.is-talking .ico, .chat-form .chat-mic.is-listening { animation: none; }
 }
+
+/* dica que dá a conhecer o botão da voz (aparece uma só vez) */
+.chat-head { position: relative; }
+.chat-voice.is-hint { color: var(--accent); }
+.chat-voice.is-hint::after { content: ""; position: absolute; inset: 0; border-radius: 10px; border: 2px solid var(--accent); animation: chat-hint-ring 2s ease-out infinite; pointer-events: none; }
+@keyframes chat-hint-ring { 0% { opacity: .9; transform: scale(1); } 70% { opacity: 0; transform: scale(1.45); } 100% { opacity: 0; transform: scale(1.45); } }
+
+.chat-voice-tip { position: absolute; top: calc(100% + 8px); right: 46px; z-index: 3; display: flex; align-items: flex-start; gap: 8px; max-width: 230px; padding: 9px 10px 9px 12px; border-radius: 12px; background: var(--text); color: var(--bg); font: 500 12.5px/1.4 var(--sans); box-shadow: 0 10px 24px rgba(0, 0, 0, .22); opacity: 0; transform: translateY(-6px); transition: opacity 220ms var(--ease), transform 220ms var(--ease); }
+.chat-voice-tip.is-shown { opacity: 1; transform: none; }
+.chat-voice-tip::before { content: ""; position: absolute; top: -5px; right: 18px; width: 10px; height: 10px; background: var(--text); transform: rotate(45deg); border-radius: 2px; }
+.chat-voice-tip button { flex: 0 0 auto; margin: -2px -2px 0 0; padding: 0 2px; border: 0; background: none; color: inherit; opacity: .6; font-size: 15px; line-height: 1.1; cursor: pointer; }
+.chat-voice-tip button:hover { opacity: 1; }
+
+@media (prefers-reduced-motion: reduce) {
+  .chat-voice.is-hint::after { animation: none; opacity: .9; }
+  .chat-voice-tip { transition: none; }
+}
