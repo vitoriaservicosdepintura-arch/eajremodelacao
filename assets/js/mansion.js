@@ -1020,7 +1020,7 @@
     })(salaPrev);
 
     /* ── ESCADARIA: dentro da sala, em vão de pé-direito duplo, degraus flutuantes e guarda em vidro ── */
-    var escada = room('escada', { name: 'Escadaria', floor: 0, box: [-2, -0.72, -3.9, 1.05], h: C - G, eye: [3.3, G + 1.75, 2.4], look: [-1.3, G + 2.3, -2.2], hot: [-1.35, G + 2.4, -1.4], light: false });
+    var escada = room('escada', { name: 'Escadaria', floor: 0, box: [-2, -0.72, -3.9, 1.05], h: C - G, eye: [4.0, G + 1.75, 1.4], look: [-1.3, G + 2.3, -2.2], hot: [-1.35, G + 2.4, -1.4], light: false });
     escada.L = sala.L; escada.led = [];
     var stepLed = ledMat(0xffe0b0); escada.led.push(stepLed); escada.stepLed = stepLed;
     (function () {
@@ -1237,7 +1237,7 @@
     (function (p) { var y = G; B(p, M.beigeStone, 5, 9, y, y + 0.02, -1.2, 5, true); B(p, M.wood, 8.55, 8.95, y + 0.0, y + 0.8, 0.4, 2.4); plant(p, 8.6, 3.6, 1.0, y, true); frameArt(p, 8.97, y + 1.7, 1.4, -Math.PI / 2, 0.9, 0.7, M.abstract); var hl = ledMat(); B(p, hl, 5.3, 8.7, U - 0.32, U - 0.31, 1.9, 2.0, true); coz.led.push(hl); })(ground);
 
     /* ── SUÍTE PRINCIPAL (piso 1) ── */
-    var suite = room('suite', { name: 'Suíte principal', floor: 1, box: [-2, 3.4, -0.4, 5], eye: [2.9, U + 1.68, 2.6], look: [-1.55, U + 1.3, 4.0], hot: [0.8, U + 1.6, 2.3], lux: 1.1 });
+    var suite = room('suite', { name: 'Suíte principal', floor: 1, box: [-2, 3.4, -0.4, 5], eye: [0.25, U + 1.7, -0.05], look: [2.75, U + 1.05, 2.9], hot: [0.8, U + 1.6, 2.3], lux: 1.1 });
     floorOf(suite, -0.72, 3.4, -0.4, 5, M.floor, M.carpet);
     floorOf(suite, -2, -0.72, 1.0, 5, M.floor, M.carpet);
     wallZ(upper, M.wallIn, 3.4, -5, 5, U, C, 0.16, [[-4.9, -3.85, U, U + 2.3]]);
@@ -1377,7 +1377,7 @@
     (function (p) { CY(p, M.oldWhite, 6.8, C - 0.05, 2.6, 0.25, 0.25, 0.06, 16); })(q2.before);
 
     /* ── QUARTO 3 (com secretária) ── */
-    var q3 = room('quarto3', { name: 'Suíte 3', floor: 1, box: [4.6, 9, -5, 0.2], eye: [8.5, U + 1.62, 0.05], look: [6.1, U + 0.85, -3.4], hot: [6.8, U + 1.6, -2.4], lux: 1.0 });
+    var q3 = room('quarto3', { name: 'Suíte 3', floor: 1, box: [4.6, 9, -5, 0.2], eye: [8.5, U + 1.62, -0.25], look: [6.1, U + 0.85, -3.4], hot: [6.8, U + 1.6, -2.4], lux: 1.0 });
     floorOf(q3, 4.6, 9, -5, 0.2, M.floor, M.carpet);
     (function (p) {
         var y = U;
