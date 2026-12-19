@@ -10,19 +10,19 @@
     var THREE = window.THREE;
     function noGL() { stage.classList.add('no-webgl'); document.documentElement.classList.add('mansion-fallback'); }
     if (!THREE) { noGL(); return; }
-    var renderer;
+    var renderer, mobile = /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent);
     try {
-        renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, alpha: true, powerPreference: 'high-performance', preserveDrawingBuffer: false });
+        renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: !mobile, alpha: true, powerPreference: 'high-performance', preserveDrawingBuffer: false });
     } catch (e) { noGL(); return; }
     if (THREE.ColorManagement) THREE.ColorManagement.legacyMode = false;
     var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    var lowEnd = (navigator.hardwareConcurrency || 4) <= 4 && /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, lowEnd ? 1.25 : 2));
+    var lowEnd = mobile || (navigator.hardwareConcurrency || 4) <= 4 && /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, lowEnd ? 1.2 : 2));
     renderer.outputEncoding = THREE.sRGBEncoding;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.06;
     renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.shadowMap.type = lowEnd ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
     renderer.setClearColor(0x000000, 0);
 
     var scene = new THREE.Scene();
@@ -212,7 +212,7 @@
     function ledMat(hex) { return std({ color: 0xfff6e8, emissive: hex || 0xffd7a0, emissiveIntensity: 1.6, roughness: 0.4 }); }
 
     /* ───────── texturas PBR reais (Poly Haven / ambientCG, CC0) ───────── */
-    var TEXBASE = 'assets/tex/mansion/', maxAniso = Math.min(16, renderer.capabilities.getMaxAnisotropy()), hexLoaded = false;
+    var TEXBASE = 'assets/tex/mansion/', maxAniso = Math.min(lowEnd ? 4 : 16, renderer.capabilities.getMaxAnisotropy()), hexLoaded = false;
     var texLoader = new THREE.TextureLoader();
     function loadMap(file, srgb, rx, ry, cb) {
         texLoader.load(TEXBASE + file, function (t) {
@@ -456,7 +456,7 @@
     /* relva com folhas individuais: tufos em instâncias que balançam com o vento */
     (function () {
         var rects = [[-15, -11, -8, 12], [14.2, 18, -8, 12], [-11, 14.2, -8, -5.6], [-1.6, 5.2, 6.8, 12], [8, 14.2, 3, 12]];
-        var per = lowEnd ? 4000 : 11000, rg = rand(913), total = 0, area = rects.map(function (r) { var a = (r[1] - r[0]) * (r[3] - r[2]); total += a; return a; });
+        var per = lowEnd ? 1800 : 11000, rg = rand(913), total = 0, area = rects.map(function (r) { var a = (r[1] - r[0]) * (r[3] - r[2]); total += a; return a; });
         var tuft = [], idx = [], H = 0.13, k, b;
         for (b = 0; b < 3; b++) {
             var an = b * Math.PI / 3, cx = Math.cos(an) * 0.035, cz = Math.sin(an) * 0.035, base = tuft.length / 6;
