@@ -139,6 +139,11 @@
     var M = {
         white: std({ color: 0xf4f2ed, roughness: 0.78 }),
         whiteFrame: std({ color: 0xf6f5f1, roughness: 0.42 }),
+        /* materiais próprios da fachada (o seletor de cor só altera estes) */
+        facadeWall: std({ color: 0xf4f0e9, roughness: 0.86 }),
+        facadeTrim: std({ color: 0xf6f5f1, roughness: 0.42 }),
+        facadeSlats: std({ map: TX.slats, color: 0xffffff, roughness: 0.72 }),
+        facadeStone: std({ color: 0xffffff, roughness: 0.7, clearcoat: 0.35, clearcoatRoughness: 0.22 }),
         ceiling: std({ color: 0xf7f6f3, roughness: 0.92 }),
         wallIn: std({ color: 0xffffff, roughness: 0.92 }),
         wallWarm: std({ color: 0xffffff, roughness: 0.92 }),
@@ -249,6 +254,10 @@
     pbrTo(M.wallIn, 'stucco', { rx: 0.45, rough: true, tint: 0xf4f0e9, ns: 0.35 });
     pbrTo(M.wallWarm, 'stucco', { rx: 0.45, rough: true, tint: 0xeee4d5, ns: 0.35 });
     pbrTo(M.white, 'stucco', { rx: 0.5, rough: true, tint: 0xf7f5f0, ns: 0.35 });
+    pbrTo(M.facadeWall, 'stucco', { rx: 0.5, rough: true, tint: 0xf4f0e9, ns: 0.35 });
+    pbrTo(M.facadeTrim, 'stucco', { rx: 0.55, rough: true, tint: 0xf6f5f1, ns: 0.28 });
+    pbrTo(M.facadeSlats, 'slats', { rx: 1, nor: true, ns: 0.9, tint: 0xf2e2d2 });
+    pbrTo(M.facadeStone, 'beige', { rx: 0.33, rough: true, tint: 0xf2ebe1, ns: 0.55 });
     pbrTo(M.cream, 'linen', { rx: 3, rough: true, tint: 0xe7dccb, ns: 0.8 });
     pbrTo(M.creamLight, 'linen', { rx: 3, rough: true, tint: 0xf3ece1, ns: 0.8 });
     pbrTo(M.beigeFabric, 'linen', { rx: 3.2, rough: true, tint: 0xc8b294, ns: 0.9 });
@@ -431,9 +440,9 @@
     /* revestimento em ripas de madeira (fachada) */
     function slatsX(p, z, x0, x1, y0, y1, out) {
         var s = out || 1;
-        B(p, M.slats, x0, x1, y0, y1, z, z + 0.06 * s);
+        B(p, M.facadeSlats, x0, x1, y0, y1, z, z + 0.06 * s);
     }
-    function slatsZ(p, x, z0, z1, y0, y1, out) { B(p, M.slats, x, x + 0.06 * (out || 1), y0, y1, z0, z1); }
+    function slatsZ(p, x, z0, z1, y0, y1, out) { B(p, M.facadeSlats, x, x + 0.06 * (out || 1), y0, y1, z0, z1); }
 
     /* ─── terreno, jardim, piscina, árvores ─── */
     /* chão contínuo até ao horizonte: o lote deixa de parecer uma maquete suspensa */
@@ -522,11 +531,11 @@
     B(ground, M.wood, 5.2, 8.4, 0.06, G, 5.3, 6.6, true);
     var garage = G2(ground, 'garagem');
     B(garage, M.concrete, 9.1, 13.8, 0, G, -5.3, 2.9);
-    wallZ(garage, M.beigeStone, 13.65, -5.3, 2.9, G, U - 0.3, 0.3);
-    wallX(garage, M.beigeStone, -5.15, 9.1, 13.8, G, U - 0.3, 0.3);
-    wallX(garage, M.beigeStone, 2.75, 9.1, 13.8, G, U - 0.3, 0.3, [[9.8, 13.1, G, 2.75]]);
+    wallZ(garage, M.facadeStone, 13.65, -5.3, 2.9, G, U - 0.3, 0.3);
+    wallX(garage, M.facadeStone, -5.15, 9.1, 13.8, G, U - 0.3, 0.3);
+    wallX(garage, M.facadeStone, 2.75, 9.1, 13.8, G, U - 0.3, 0.3, [[9.8, 13.1, G, 2.75]]);
     /* portão seccional em ripas, aberto: só a testeira superior fica à vista */
-    B(garage, M.slats, 9.8, 13.1, G + 2.16, 2.75, 2.66, 2.72);
+    B(garage, M.facadeSlats, 9.8, 13.1, G + 2.16, 2.75, 2.66, 2.72);
     B(garage, M.frame, 9.76, 9.82, G, 2.78, 2.6, 2.76); B(garage, M.frame, 13.08, 13.14, G, 2.78, 2.6, 2.76);
     B(garage, M.frame, 9.8, 13.1, G + 2.13, G + 2.17, 2.6, 2.76);
     /* garagem mobilada: carro elétrico, carregador, prateleiras e luzes de teto */
@@ -549,11 +558,11 @@
         var pts = [V3(13.36, y + 1.2, 1.55), V3(13.1, y + 0.75, 1.45), V3(12.7, y + 0.62, 1.2), V3(12.45, y + 0.86, 1.08), V3(12.4, y + 0.92, 1.02)];
         var cable = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 22, 0.022, 8, false), M.black); cable.castShadow = true; p.add(cable);
         /* iluminação linear do teto da garagem */
-        [10.3, 11.5, 12.7].forEach(function (x) { B(p, M.white, x - 0.04, x + 0.04, U - 0.355, U - 0.34, -3.8, 1.6, true); B(p, extLed, x - 0.035, x + 0.035, U - 0.36, U - 0.355, -3.75, 1.55, true); });
+        [10.3, 11.5, 12.7].forEach(function (x) { B(p, M.facadeTrim, x - 0.04, x + 0.04, U - 0.355, U - 0.34, -3.8, 1.6, true); B(p, extLed, x - 0.035, x + 0.035, U - 0.36, U - 0.355, -3.75, 1.55, true); });
         var gl = new THREE.PointLight(0xffe0b5, 0, 8, 2); gl.position.set(11.4, y + 2.0, -0.8); p.add(gl); ext.lights.push(gl);
         var gl2 = new THREE.PointLight(0xffd6a0, 0, 7, 2); gl2.position.set(11.45, y + 2.3, 2.1); p.add(gl2); ext.lights.push(gl2);
     })(garage);
-    B(garage, M.white, 9.0, 13.9, U - 0.32, U - 0.02, -5.4, 3.05); /* laje-terraço */
+    B(garage, M.facadeTrim, 9.0, 13.9, U - 0.32, U - 0.02, -5.4, 3.05); /* laje-terraço */
     B(garage, M.wood, 9.2, 13.6, U - 0.02, U + 0.02, -5.2, 2.8, true);
     var tr1 = B(garage, M.glassRail, 9.2, 13.65, U, U + 1.05, 2.8, 2.84, true); tr1.castShadow = false; tr1.userData.keep = true;
     var tr2 = B(garage, M.glassRail, 13.6, 13.64, U, U + 1.05, -5.2, 2.84, true); tr2.castShadow = false; tr2.userData.keep = true;
@@ -564,11 +573,11 @@
     /* ─── paredes exteriores do piso 0 ─── */
     var W0 = G2(ground, 'paredes0');
     /* tardoz */
-    wallX(W0, M.white, -5.15, -10.3, 9.3, G, U, 0.3, [[2.4, 4.2, 1.5, 2.6], [7.2, 8.4, 2.1, 2.8]]);
+    wallX(W0, M.facadeWall, -5.15, -10.3, 9.3, G, U, 0.3, [[2.4, 4.2, 1.5, 2.6], [7.2, 8.4, 2.1, 2.8]]);
     glazing(W0, 'x', -5.15, 2.4, 4.2, 1.5, 2.6, 0.9); glazing(W0, 'x', -5.15, 7.2, 8.4, 2.1, 2.8, 1.2);
-    wallX(W0, M.white, -5.15, -10.3, -2, U, C, 0.3);
+    wallX(W0, M.facadeWall, -5.15, -10.3, -2, U, C, 0.3);
     /* lateral esquerda (sala em pé-direito duplo) com fenda envidraçada */
-    wallZ(W0, M.white, -10.15, -5.3, 5.3, G, C, 0.3, [[2.6, 4.2, G + 0.2, C - 0.4]]);
+    wallZ(W0, M.facadeWall, -10.15, -5.3, 5.3, G, C, 0.3, [[2.6, 4.2, G + 0.2, C - 0.4]]);
     glazing(W0, 'z', -10.15, 2.6, 4.2, G + 0.2, C - 0.4, 1.6);
     slatsZ(W0, -10.36, -5.3, 2.6, G, C, -1); slatsZ(W0, -10.36, 4.2, 5.3, G, C, -1);
     /* fachada principal */
@@ -578,17 +587,17 @@
     B(W0, M.frame, -6.34, -6.26, G, U, 5.1, 5.2); B(W0, M.frame, -4.74, -4.66, G, U, 5.1, 5.2);
     var slideG = B(W0, M.glass, -4.68, -3.1, G, U - 0.04, 5.2, 5.22, true); slideG.castShadow = false; slideG.userData.keep = true; /* porta de correr aberta */
     glazing(W0, 'x', 5.15, -2.0, 5.0, G, U - 0.3, 1.75);              /* cozinha e jantar: portas de correr */
-    wallX(W0, M.white, 5.15, 5.0, 9.3, G, U - 0.3, 0.3, [[6.2, 7.5, G, 2.9]]);
+    wallX(W0, M.facadeWall, 5.15, 5.0, 9.3, G, U - 0.3, 0.3, [[6.2, 7.5, G, 2.9]]);
     slatsX(W0, 5.31, 5.0, 6.2, G, U - 0.3); slatsX(W0, 5.31, 7.5, 9.3, G, U - 0.3);
     var door = BC(W0, M.woodDark, 6.28, G + 1.3, 4.5, 0.08, 2.6, 1.25); door.userData.keep = true; /* porta pivotante, aberta */
     BC(W0, M.brass, 6.34, G + 1.2, 4.05, 0.04, 1.2, 0.03);
     /* lateral direita */
-    wallZ(W0, M.white, 9.15, -5.3, 5.3, G, U, 0.3);
+    wallZ(W0, M.facadeWall, 9.15, -5.3, 5.3, G, U, 0.3);
     slatsZ(W0, 9.31, 2.9, 5.3, G, U - 0.3);
     /* laje do piso 1 (teto do piso 0) */
     var slab1 = G2(upper, 'laje1');
     B(slab1, M.ceiling, -2, 9.3, U - 0.3, U, -5.3, 5.3);
-    B(slab1, M.whiteFrame, -2.0, 9.45, U - 0.34, U, 5.3, 6.4); /* varanda em balanço */
+    B(slab1, M.facadeTrim, -2.0, 9.45, U - 0.34, U, 5.3, 6.4); /* varanda em balanço */
     B(slab1, M.wood, -1.9, 9.1, U, U + 0.03, 5.3, 6.25, true);
     var bal = B(slab1, M.glassRail, -2, 9.1, U, U + 1.05, 6.28, 6.32, true); bal.castShadow = false; bal.userData.keep = true;
     B(slab1, M.frame, -2, 9.1, U + 1.03, U + 1.07, 6.26, 6.34);
@@ -603,22 +612,22 @@
 
     /* ─── paredes exteriores do piso 1 ─── */
     var W1 = G2(upper, 'paredes1');
-    wallX(W1, M.white, -5.15, -2, 9.3, U, C, 0.3, [[-1.6, 4.4, C - 0.7, C - 0.25], [5.4, 8.4, U + 1.3, U + 2.4]]);
+    wallX(W1, M.facadeWall, -5.15, -2, 9.3, U, C, 0.3, [[-1.6, 4.4, C - 0.7, C - 0.25], [5.4, 8.4, U + 1.3, U + 2.4]]);
     glazing(W1, 'x', -5.15, -1.6, 4.4, C - 0.7, C - 0.25, 1.5);
     glazing(W1, 'x', -5.15, 5.4, 8.4, U + 1.3, U + 2.4, 1.5);
     glazing(W1, 'x', 5.15, -2.0, 3.4, U, C, 1.35);                  /* suíte: vidro do chão ao teto */
-    B(W1, M.white, 3.4, 4.6, U, C, 4.85, 5.3); slatsX(W1, 5.31, 3.4, 4.6, U, C);
+    B(W1, M.facadeWall, 3.4, 4.6, U, C, 4.85, 5.3); slatsX(W1, 5.31, 3.4, 4.6, U, C);
     glazing(W1, 'x', 5.15, 4.6, 9.2, U, C, 1.5);                    /* quarto 2 */
-    wallZ(W1, M.white, 9.15, -5.3, 5.3, U, C, 0.3, [[-2.2, -0.6, U + 0.9, U + 2.5], [0.8, 2.4, U, U + 2.5]]);
+    wallZ(W1, M.facadeWall, 9.15, -5.3, 5.3, U, C, 0.3, [[-2.2, -0.6, U + 0.9, U + 2.5], [0.8, 2.4, U, U + 2.5]]);
     glazing(W1, 'z', 9.15, -2.2, -0.6, U + 0.9, U + 2.5, 1.6);
     glazing(W1, 'z', 9.15, 0.8, 2.4, U, U + 2.5, 0.8);
-    wallZ(W1, M.white, -2.0, -2.2, 5.3, U, C, 0.2);                 /* parede sobre a sala */
+    wallZ(W1, M.facadeWall, -2.0, -2.2, 5.3, U, C, 0.2);            /* parede sobre a entrada */
 
     /* ─── cobertura e moldura branca (assinatura da fachada) ─── */
-    B(roof, M.whiteFrame, -10.5, 9.5, C, C + 0.38, -5.45, 6.45);
+    B(roof, M.facadeTrim, -10.5, 9.5, C, C + 0.38, -5.45, 6.45);
     B(roof, M.wood, -10.2, 9.2, C - 0.04, C, 5.3, 6.3, true);      /* teto em madeira na pala */
-    B(roof, M.whiteFrame, -10.5, -10.1, G, C + 0.38, 4.9, 6.45);     /* pilar-moldura esquerdo */
-    B(roof, M.whiteFrame, 9.1, 9.5, U - 0.34, C + 0.38, -5.45, 6.45);/* moldura direita */
+    B(roof, M.facadeTrim, -10.5, -10.1, G, C + 0.38, 4.9, 6.45);      /* pilar-moldura esquerdo */
+    B(roof, M.facadeTrim, 9.1, 9.5, U - 0.34, C + 0.38, -5.45, 6.45); /* moldura direita */
     B(roof, M.concrete, -10.3, 9.3, C + 0.38, C + 0.42, -5.3, 6.3, true);
     [-8, -5.5, -3, 0, 3, 6, 8.4].forEach(function (x) { B(roof, extLed, x - 0.1, x + 0.1, C - 0.06, C - 0.04, 5.75, 5.95, true); });
     [-7, -4, 0.5, 4, 7.6].forEach(function (x) { B(slab1, extLed, x - 0.1, x + 0.1, U - 0.36, U - 0.34, 5.75, 5.95, true); });
@@ -822,6 +831,90 @@
         room.thermo = { c: c, tex: tex };
     }
 
+    /* ── ROUPEIRO INTELIGENTE (suíte principal): prateleiras por categoria ── */
+    function textPlate(text, w, h, col, bg) {
+        var c = document.createElement('canvas'); c.width = 256; c.height = 64; var g = c.getContext('2d');
+        g.fillStyle = bg || '#1a2a33'; g.fillRect(0, 0, 256, 64); g.fillStyle = col || '#f0c98d'; g.font = '700 30px Outfit, Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, 128, 34);
+        var t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = 4;
+        return new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: t, toneMapped: false }));
+    }
+    function buildCloset(p, y, room) {
+        var xB = -1.96, xF = -1.3, z0 = 3.3, z1 = 4.88, top = C - 0.1, bot = y + 0.08;
+        B(p, M.walnut, xB - 0.03, xB + 0.02, bot, top, z0, z1);
+        B(p, M.walnut, xB - 0.03, xF, bot, bot + 0.08, z0, z1); B(p, M.walnut, xB - 0.03, xF, top - 0.06, top, z0, z1);
+        B(p, M.walnut, xB - 0.03, xF, bot, top, z0, z0 + 0.05); B(p, M.walnut, xB - 0.03, xF, bot, top, z1 - 0.05, z1); B(p, M.walnut, xB - 0.03, xF, bot, top, 4.07, 4.12);
+        [0.24, 0.52, 0.8].forEach(function (h) { B(p, M.woodDark, xB, xF, y + h, y + h + 0.035, z0 + 0.05, z1 - 0.05); });
+        B(p, M.woodDark, xB, xF, y + 1.28, y + 1.315, 4.12, z1 - 0.05); B(p, M.woodDark, xB, xF, y + 1.7, y + 1.735, 4.12, z1 - 0.05); B(p, M.woodDark, xB, xF, y + 2.12, y + 2.155, 4.12, z1 - 0.05);
+        B(p, M.brass, xB + 0.06, xB + 0.1, y + 2.1, y + 2.12, z0 + 0.12, 4.02); B(p, M.brass, xB + 0.06, xB + 0.1, y + 2.1, y + 2.12, 4.17, z1 - 0.12);
+        var clLed = ledMat(0xfff0d6); clLed.emissiveIntensity = 1.7; room.led.push(clLed);
+        B(p, clLed, xB - 0.01, xB + 0.05, top - 0.07, top - 0.045, z0 + 0.08, z1 - 0.08, true);
+        B(p, clLed, xF - 0.02, xF + 0.02, bot + 0.1, bot + 0.13, z0 + 0.08, z1 - 0.08, true);
+        var pl = new THREE.PointLight(0xffe6c4, 0.9, 2.8, 2); pl.position.set(-0.85, y + 2.25, 4.1); p.add(pl);
+        var l1 = textPlate('INVERNO', 0.5, 0.11); l1.position.set(xF + 0.005, y + 2.42, 3.72); l1.rotation.y = Math.PI / 2; l1.userData.dyn = true; p.add(l1);
+        var l2 = textPlate('VERÃO', 0.42, 0.11); l2.position.set(xF + 0.005, y + 2.42, 4.5); l2.rotation.y = Math.PI / 2; l2.userData.dyn = true; p.add(l2);
+        var l3 = textPlate('CALÇADOS', 0.5, 0.1, '#f5efe4', '#3a2a1e'); l3.position.set(xF + 0.005, y + 0.95, 4.1); l3.rotation.y = Math.PI / 2; l3.userData.dyn = true; p.add(l3);
+        var cats = {};
+        function newCat(k) { var g = grp(p, 'roupeiro-' + k); dyn(g); cats[k] = g; return g; }
+        function tag(obj, k) { obj.traverse(function (o) { if (o.isMesh) { o.userData.closetCat = k; o.castShadow = true; o.receiveShadow = true; } }); }
+        /* INVERNO: casacos compridos e malhas no varão da esquerda */
+        var gi = newCat('inverno');
+        [[3.48, M.navyFabric], [3.68, M.greyFabric], [3.88, M.cognac]].forEach(function (c) { cush(gi, c[1], -1.6, y + 1.48, c[0], 0.22, 1.12, 0.28, 0.06); });
+        cush(gi, M.terracotta, -1.62, y + 1.12, 3.62, 0.34, 0.3, 0.32, 0.05); cush(gi, M.beigeFabric, -1.62, y + 1.44, 3.62, 0.36, 0.3, 0.32, 0.05);
+        B(gi, M.creamLight, -1.82, -1.38, y + 2.2, y + 2.44, 3.52, 3.96); tag(gi, 'inverno');
+        /* VERÃO: camisas e vestidos leves no varão da direita e roupa dobrada nas prateleiras */
+        var gv = newCat('verao');
+        [[4.24, M.linen], [4.42, M.sageFabric], [4.6, M.creamLight], [4.76, M.navyFabric]].forEach(function (c) { cush(gv, c[1], -1.6, y + 1.6, c[0], 0.2, 0.95, 0.24, 0.055); });
+        [[y + 1.76, 4.32, M.creamLight], [y + 1.76, 4.6, M.sageFabric], [y + 1.34, 4.3, M.linen], [y + 1.34, 4.62, M.cognac], [y + 0.92, 4.34, M.beigeFabric], [y + 0.92, 4.62, M.creamLight]].forEach(function (f) { BC(gv, f[2], -1.62, f[0], f[1], 0.4, 0.09, 0.28); });
+        BC(gv, M.terracotta, -1.62, y + 1.86, 3.76, 0.36, 0.14, 0.38); tag(gv, 'verao');
+        /* CALÇADOS: ténis, botas e sapatos alinhados na sapateira */
+        var gc = newCat('calcados');
+        var shoeCols = [M.creamLight, M.cognac, M.black, M.terracotta, M.linen, M.navyFabric, M.beigeFabric, M.cognac, M.black, M.creamLight];
+        var shoeZ = [3.46, 3.66, 3.86, 4.3, 4.5, 4.7, 4.86];
+        [0.275, 0.555, 0.835].forEach(function (h, row) {
+            shoeZ.forEach(function (sz, q) {
+                var m = shoeCols[(q + row * 3) % shoeCols.length];
+                BC(gc, m, -1.46, y + h + 0.055, sz, 0.27, 0.075, 0.085);
+                BC(gc, m, -1.5, y + h + 0.105, sz, 0.14, 0.07, 0.085);
+                BC(gc, M.white, -1.4, y + h + 0.014, sz, 0.17, 0.022, 0.09);
+            });
+        });
+        tag(gc, 'calcados');
+        /* ACESSÓRIOS: malas, chapéus e caixas nas prateleiras de cima */
+        var ga = newCat('acessorios');
+        BC(ga, M.cognac, -1.62, y + 2.3, 4.3, 0.38, 0.26, 0.3); BC(ga, M.black, -1.62, y + 2.3, 4.62, 0.36, 0.24, 0.28);
+        CY(ga, M.linen, -1.62, y + 2.24, 3.72, 0.25, 0.25, 0.035, 20); CY(ga, M.beigeFabric, -1.62, y + 2.23, 3.72, 0.14, 0.16, 0.14, 16); BC(ga, M.brass, -1.56, y + 2.41, 3.72, 0.03, 0.03, 0.06);
+        tag(ga, 'acessorios');
+        var picks = []; Object.keys(cats).forEach(function (k) { cats[k].traverse(function (o) { if (o.isMesh) picks.push(o); }); });
+        room.closet = { cats: cats, led: clLed, light: pl, cur: 'tudo', picks: picks, groups: { inverno: gi, verao: gv, calcados: gc, acessorios: ga } };
+    }
+    /* ── CASA DE BANHO PRIVATIVA (suítes 2 e 3): cabine compacta em vidro com duche, sanita e lavatório ── */
+    function ensuite(p, y, x0, x1, z0, z1, room) {
+        var xr = x1 - 0.06;
+        B(p, M.marble, x0 + 0.03, x1 - 0.02, y + 0.02, y + 0.055, z0 + 0.02, z1 - 0.02, true);
+        function paneX(x, za, zb) { var g = B(p, M.glass, x - 0.012, x + 0.012, y + 0.05, y + 2.15, za, zb, true); g.castShadow = false; g.userData.keep = true; B(p, M.brass, x - 0.025, x + 0.025, y + 2.15, y + 2.2, za, zb); }
+        function paneZ(z, xa, xb) { var g = B(p, M.glass, xa, xb, y + 0.05, y + 2.15, z - 0.012, z + 0.012, true); g.castShadow = false; g.userData.keep = true; B(p, M.brass, xa, xb, y + 2.15, y + 2.2, z - 0.025, z + 0.025); }
+        paneX(x0, z0 + 0.02, z1 - 0.02); paneZ(z1, x0 + 0.95, x1 - 0.02);
+        CY(p, M.brass, x0, y + 1.1, z1, 0.022, 0.022, 2.1, 10); CY(p, M.brass, x0 + 0.95, y + 1.1, z1, 0.022, 0.022, 2.1, 10);
+        /* móvel suspenso em nogueira, tampo em mármore, lavatório e espelho redondo com LED */
+        B(p, M.walnut, x0 + 0.12, x0 + 0.92, y + 0.38, y + 0.8, z0 + 0.04, z0 + 0.52); B(p, M.marble, x0 + 0.1, x0 + 0.95, y + 0.8, y + 0.84, z0 + 0.02, z0 + 0.56);
+        var led = ledMat(0xfff2de); room.led.push(led);
+        B(p, led, x0 + 0.16, x0 + 0.88, y + 0.37, y + 0.385, z0 + 0.5, z0 + 0.54, true);
+        CY(p, M.porcelain, x0 + 0.53, y + 0.9, z0 + 0.3, 0.17, 0.14, 0.08, 22); CY(p, M.black, x0 + 0.53, y + 1.0, z0 + 0.08, 0.01, 0.01, 0.22, 8);
+        var mir = new THREE.Mesh(new THREE.CircleGeometry(0.3, 36), M.mirror); mir.position.set(x0 + 0.53, y + 1.62, z0 + 0.045); p.add(mir);
+        var rim = new THREE.Mesh(new THREE.TorusGeometry(0.305, 0.012, 8, 40), led); rim.position.set(x0 + 0.53, y + 1.62, z0 + 0.045); p.add(rim);
+        /* duche no canto do fundo, com coluna, chuveiro de teto e resguardo */
+        B(p, M.tile, xr - 0.86, xr, y + 0.055, y + 0.085, z0 + 0.6, z0 + 1.5, true);
+        var sg = B(p, M.glass, xr - 0.88, xr - 0.855, y + 0.06, y + 2.05, z0 + 0.58, z0 + 1.5, true); sg.castShadow = false; sg.userData.keep = true; B(p, M.black, xr - 0.89, xr - 0.845, y + 2.05, y + 2.09, z0 + 0.56, z0 + 1.52);
+        CY(p, M.black, xr - 0.42, y + 2.1, z0 + 1.05, 0.15, 0.15, 0.018, 22); CY(p, M.black, xr - 0.42, y + 2.02, z0 + 1.05, 0.009, 0.009, 0.18, 8); CY(p, M.black, xr - 0.42, y + 1.25, z0 + 0.96, 0.018, 0.018, 0.55, 10);
+        /* sanita suspensa */
+        var tz = z0 + Math.min(1.92, (z1 - z0) - 0.6);
+        BC(p, M.porcelain, xr - 0.3, y + 0.44, tz, 0.4, 0.38, 0.55); B(p, M.whiteGloss, xr - 0.09, xr - 0.03, y + 0.78, y + 1.42, tz - 0.22, tz + 0.22);
+        /* toalheiro, pendente e LED de teto */
+        CY(p, M.brass, x0 + 0.09, y + 1.35, z0 + 1.35, 0.014, 0.014, 0.6, 8); cush(p, M.linen, x0 + 0.14, y + 1.33, z0 + 1.35, 0.07, 0.44, 0.36, 0.03);
+        B(p, led, x0 + 0.2, x1 - 0.2, y + 2.72, y + 2.74, z0 + 0.9, z0 + 1.05, true);
+        CY(p, M.black, x0 + 0.5, y + 2.86, z0 + 1.2, 0.16, 0.16, 0.02, 22);
+    }
+
     /* ═════════════════ DIVISÕES ═════════════════ */
     var ROOMS = {}, ROOM_ORDER = ['sala', 'cozinha', 'suite', 'banhosuite', 'quarto2', 'quarto3', 'banho', 'escada', 'jardim'];
     function room(key, o) {
@@ -854,11 +947,13 @@
     function surf(r, mesh, after, before) { r.mats.push({ mesh: mesh, a: after, b: before }); return mesh; }
     function floorOf(r, x0, x1, z0, z1, after, before) { return surf(r, B(r.grp, after, x0, x1, r.y, r.y + 0.02, z0, z1, true), after, before); }
 
-    /* ── SALA (pé-direito duplo) ── */
-    var sala = room('sala', { name: 'Sala principal', floor: 0, box: [-10, -2, -5, 5], h: C - G, eye: [-9.3, G + 1.75, 4.4], look: [-3.6, G + 2.0, -2.6], hot: [-6.4, G + 2.4, 1.2], lux: 1.6 });
+    /* ── SALA (junto à porta de entrada; mobiliário construído nas coordenadas antigas e deslocado +8 m em X) ── */
+    var sala = room('sala', { name: 'Sala principal', floor: 0, box: [-2, 5, -5, 5], h: U - 0.3 - G, ceilY: U - 0.3, eye: [4.35, G + 1.7, 4.1], look: [-0.6, G + 1.25, 0.2], hot: [1.4, G + 2.0, 4.4], lux: 1.6 });
     floorOf(sala, -10, -2, -5, 5, M.beigeStone, M.carpet);
     surf(sala, B(sala.grp, M.wallIn, -9.99, -9.97, G, C, -5, 5, true), M.wallIn, M.oldWall);
     surf(sala, B(sala.grp, M.wallIn, -10, -2, G, C, -4.99, -4.97, true), M.wallIn, M.oldWall);
+    var salaMov = grp(sala.after, 'sala-conteudo'); salaMov.position.x = 8;
+    var salaPrev = grp(sala.before, 'sala-antes'); salaPrev.position.x = 8;
     (function (p) {
         var y = G;
         /* parede TV + lareira em ripas de carvalho */
@@ -891,35 +986,36 @@
         B(p, M.wood, -8.6, -5.6, y, y + 0.75, -4.97, -4.55);
         frameArt(p, -8.0, y + 2.0, -4.94, 0, 0.6, 0.8, M.leafArt); frameArt(p, -7.2, y + 2.2, -4.94, 0, 0.55, 0.42, M.abstract);
         frameArt(p, -7.2, y + 1.62, -4.94, 0, 0.55, 0.42, M.leafArt); frameArt(p, -6.4, y + 2.05, -4.94, 0, 0.6, 0.8, M.abstract);
-        frameArt(p, -9.2, y + 4.4, -4.94, 0, 1.6, 1.1, M.abstract);
-        /* mesa de jantar em madeira e cadeiras estofadas, à direita da sala */
-        cush(p, M.walnut, -3.1, y + 0.76, -2.6, 2.2, 0.08, 1.05, 0.06);
-        B(p, M.woodDark, -4.05, -3.95, y, y + 0.72, -3.0, -2.9); B(p, M.woodDark, -2.25, -2.15, y, y + 0.72, -3.0, -2.9);
-        B(p, M.woodDark, -4.05, -3.95, y, y + 0.72, -2.3, -2.2); B(p, M.woodDark, -2.25, -2.15, y, y + 0.72, -2.3, -2.2);
-        [-3.7, -3.1, -2.5].forEach(function (dx) { chair(p, dx, y, -1.95, 0, M.beigeFabric); chair(p, dx, y, -3.25, Math.PI, M.beigeFabric); });
-        CY(p, M.pot, -3.1, y + 0.92, -2.6, 0.08, 0.1, 0.22, 20); for (var ff = 0; ff < 7; ff++) { var aa = ff * 2.4; SP(p, M.creamLight, -3.1 + Math.cos(aa) * 0.1, y + 1.14 + (ff % 3) * 0.045, -2.6 + Math.sin(aa) * 0.1, 0.055, 1, 0.8, 1, 1); }
-        plant(p, -5.4, -4.5, 1.0, y, true); plant(p, -8.9, -4.6, 0.8, y); plant(p, -2.55, 4.35, 1.15, y, true);
+        frameArt(p, -8.8, y + 2.55, -4.94, 0, 1.0, 0.75, M.abstract);
+        /* mesa de jantar em madeira e cadeiras estofadas, encostada à parede da direita */
+        cush(p, M.walnut, -4.85, y + 0.76, -2.6, 2.2, 0.08, 1.05, 0.06);
+        B(p, M.woodDark, -5.8, -5.7, y, y + 0.72, -3.0, -2.9); B(p, M.woodDark, -4.0, -3.9, y, y + 0.72, -3.0, -2.9);
+        B(p, M.woodDark, -5.8, -5.7, y, y + 0.72, -2.3, -2.2); B(p, M.woodDark, -4.0, -3.9, y, y + 0.72, -2.3, -2.2);
+        [-5.45, -4.85, -4.25].forEach(function (dx) { chair(p, dx, y, -1.95, 0, M.beigeFabric); chair(p, dx, y, -3.25, Math.PI, M.beigeFabric); });
+        CY(p, M.pot, -4.85, y + 0.92, -2.6, 0.08, 0.1, 0.22, 20); for (var ff = 0; ff < 7; ff++) { var aa = ff * 2.4; SP(p, M.creamLight, -4.85 + Math.cos(aa) * 0.1, y + 1.14 + (ff % 3) * 0.045, -2.6 + Math.sin(aa) * 0.1, 0.055, 1, 0.8, 1, 1); }
+        plant(p, -5.4, -4.5, 1.0, y, true); plant(p, -8.9, -4.6, 0.8, y);
         lampFloor(p, -8.6, y, -0.8, sala.L);
-        /* candeeiro suspenso de design: anel de luz em altura dupla */
-        var ring = new THREE.Mesh(new THREE.TorusGeometry(0.85, 0.04, 12, 72), sala.L); ring.rotation.x = Math.PI / 2; ring.position.set(-6.6, C - 2.0, 1.0); p.add(ring);
-        var ringB = new THREE.Mesh(new THREE.TorusGeometry(0.93, 0.018, 8, 72), M.brass); ringB.rotation.x = Math.PI / 2; ringB.position.set(-6.6, C - 2.0, 1.0); p.add(ringB);
-        var ring2 = new THREE.Mesh(new THREE.TorusGeometry(0.55, 0.035, 12, 56), sala.L); ring2.rotation.x = Math.PI / 2; ring2.position.set(-6.6, C - 1.58, 1.0); p.add(ring2);
-        var ring3 = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.03, 12, 44), M.brass); ring3.rotation.x = Math.PI / 2; ring3.position.set(-6.6, C - 1.22, 1.0); p.add(ring3);
-        var ring4 = new THREE.Mesh(new THREE.TorusGeometry(0.29, 0.024, 12, 44), sala.L); ring4.rotation.x = Math.PI / 2; ring4.position.set(-6.6, C - 1.22, 1.0); p.add(ring4);
-        [[0.85, 0], [-0.85, 0], [0, 0.85], [0, -0.85]].forEach(function (a) { CY(p, M.black, -6.6 + a[0], C - 1.0, 1.0 + a[1], 0.004, 0.004, 2.0, 4); });
+        /* candeeiro suspenso de design: anéis de luz sob o novo teto da sala */
+        var ring = new THREE.Mesh(new THREE.TorusGeometry(0.85, 0.04, 12, 72), sala.L); ring.rotation.x = Math.PI / 2; ring.position.set(-6.6, U - 0.95, 1.0); p.add(ring);
+        var ringB = new THREE.Mesh(new THREE.TorusGeometry(0.93, 0.018, 8, 72), M.brass); ringB.rotation.x = Math.PI / 2; ringB.position.set(-6.6, U - 0.95, 1.0); p.add(ringB);
+        var ring2 = new THREE.Mesh(new THREE.TorusGeometry(0.55, 0.035, 12, 56), sala.L); ring2.rotation.x = Math.PI / 2; ring2.position.set(-6.6, U - 0.68, 1.0); p.add(ring2);
+        var ring3 = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.03, 12, 44), M.brass); ring3.rotation.x = Math.PI / 2; ring3.position.set(-6.6, U - 0.42, 1.0); p.add(ring3);
+        var ring4 = new THREE.Mesh(new THREE.TorusGeometry(0.29, 0.024, 12, 44), sala.L); ring4.rotation.x = Math.PI / 2; ring4.position.set(-6.6, U - 0.42, 1.0); p.add(ring4);
+        [[0.85, 0], [-0.85, 0], [0, 0.85], [0, -0.85]].forEach(function (a) { CY(p, M.black, -6.6 + a[0], U - 0.62, 1.0 + a[1], 0.004, 0.004, 0.64, 4); });
         /* sanca com LED no teto e colunas de som embutidas */
-        B(p, sala.L, -9.9, -2.1, C - 0.06, C - 0.04, 4.6, 4.7, true); B(p, sala.L, -9.9, -2.1, C - 0.06, C - 0.04, -4.8, -4.7, true);
-        BC(p, M.black, -9.9, C - 0.8, -1.2, 0.05, 0.3, 0.2); BC(p, M.black, -9.9, C - 0.8, 3.2, 0.05, 0.3, 0.2);
-        acUnit(p, -6.0, C - 1.0, -4.85, 0, sala);
-        thermostat(p, -2.3, y + 1.4, -4.97, 0, sala);
-        rollerBlind(p, 'x', 5.04, -9.98, -2.02, C - 0.08, y + 0.01, sala);
-        /* cortinas de linho transparente do chão ao teto, como na sala de referência */
-        curtains(p, 'x', 5.005, -9.95, -2.05, C - 0.1, y + 0.02, sala);
-        rollerBlind(p, 'z', -9.92, 2.55, 4.25, C - 0.32, y + 0.15, sala);
-    })(sala.after);
+        B(p, sala.L, -9.9, -3.0, U - 0.36, U - 0.34, 4.6, 4.7, true); B(p, sala.L, -9.9, -3.0, U - 0.36, U - 0.34, -4.8, -4.7, true);
+        BC(p, M.black, -9.9, U - 0.6, -1.2, 0.05, 0.3, 0.2); BC(p, M.black, -9.9, U - 0.6, 3.2, 0.05, 0.3, 0.2);
+        acUnit(p, -6.0, U - 0.9, -4.85, 0, sala);
+        thermostat(p, -3.15, y + 1.4, -4.97, 0, sala);
+        rollerBlind(p, 'x', 5.04, -10.0, -3.0, U - 0.08, y + 0.01, sala);
+        /* cortinas de linho transparente do chão ao teto */
+        curtains(p, 'x', 5.005, -9.98, -3.02, U - 0.1, y + 0.02, sala);
+        /* estore da janela do fundo (após o deslocamento fica em x 2,45..4,15) */
+        rollerBlind(p, 'x', -4.9, -5.55, -3.85, U - 0.45, y + 0.9, sala);
+    })(salaMov);
     (function (p) { /* antes: sala vazia, alcatifa e plafonier */
-        CY(p, M.oldWhite, -6, C - 0.06, 0, 0.3, 0.3, 0.06, 20);
-    })(sala.before);
+        CY(p, M.oldWhite, -6, U - 0.36, 0, 0.3, 0.3, 0.06, 20);
+    })(salaPrev);
 
     /* ── ESCADARIA: degraus flutuantes, guarda em vidro, LED nos degraus ── */
     var escada = room('escada', { name: 'Escadaria', floor: 0, box: [-3.6, -2, -5, 4], h: C - G, eye: [-7.6, G + 1.6, 4.2], look: [-2.6, G + 2.3, -0.8], hot: [-2.9, G + 2.1, 0.6], light: false });
@@ -956,10 +1052,15 @@
         for (var s = 0; s < 7; s++) { var len2 = 0.8 + (s % 3) * 0.6; CY(escada.after, M.black, -2.7 + (s % 2) * 0.25, C - len2 / 2, 2.8 - s * 0.75, 0.004, 0.004, len2, 4); SP(escada.after, sala.L, -2.7 + (s % 2) * 0.25, C - len2 - 0.1, 2.8 - s * 0.75, 0.12, 1, 1, 1, 2); }
     })();
 
-    /* ── COZINHA GOURMET ── */
-    var coz = room('cozinha', { name: 'Cozinha gourmet', floor: 0, box: [-2, 5, -5, 5], eye: [4.4, G + 1.7, 3.9], look: [0.0, G + 1.0, -3.6], hot: [1.4, G + 1.6, -1.6], lux: 1.35 });
+    /* ── COZINHA GOURMET (no antigo espaço da sala; mobiliário deslocado -7,7 m em X) ── */
+    var coz = room('cozinha', { name: 'Cozinha gourmet', floor: 0, box: [-10, -2, -5, 5], eye: [-3.7, G + 1.7, 4.0], look: [-7.7, G + 1.0, -2.6], hot: [-6.4, G + 2.0, 4.3], lux: 1.35 });
     floorOf(coz, -2, 5, -5, 5, M.floor, M.laminate);
     surf(coz, B(coz.grp, M.wallIn, -2, 5, G, U - 0.3, -4.99, -4.97, true), M.wallIn, M.oldWall);
+    /* teto rebaixado da cozinha no antigo vão da sala, com sanca de LED */
+    B(coz.grp, M.ceiling, -9.99, -2, U - 0.3, U, -5, 5);
+    B(coz.grp, coz.L, -9.7, -2.3, U - 0.31, U - 0.3, 4.55, 4.67, true); B(coz.grp, coz.L, -9.7, -2.3, U - 0.31, U - 0.3, -4.67, -4.55, true);
+    var cozMov = grp(coz.after, 'coz-conteudo'); cozMov.position.x = -7.7;
+    var cozPrev = grp(coz.before, 'coz-antes'); cozPrev.position.x = -7.7;
     (function (p) {
         var y = G, d = 0.62, zb = -4.97;
         /* coluna de despensa até ao teto, frigorífico americano, forno e micro-ondas encastrados */
@@ -1016,7 +1117,7 @@
         var hobMat = std({ color: 0x3a3d40, emissive: 0xff3a10, emissiveIntensity: 0, roughness: 0.3 }); coz.hob = hobMat;
         [[2.03, 0.2], [2.4, 0.2], [2.03, 0.42], [2.4, 0.42]].forEach(function (a) { var ring = new THREE.Mesh(new THREE.RingGeometry(0.055, 0.08, 28), hobMat); ring.rotation.x = -Math.PI / 2; ring.position.set(a[0], y + 0.928, zb + a[1]); p.add(ring); dyn(ring); });
         CY(p, M.steel, 2.03, y + 1.0, zb + 0.42, 0.11, 0.1, 0.14, 20); CY(p, M.black, 2.18, y + 1.05, zb + 0.42, 0.012, 0.012, 0.14, 6).rotation.z = Math.PI / 2;
-        coz.panAt = V3(2.03, y + 1.08, zb + 0.42);
+        coz.panAt = V3(-5.67, y + 1.08, zb + 0.42);
         B(p, M.steel, 3.0, 3.7, y + 0.86, y + 0.925, zb + 0.12, zb + 0.5, true);
         CY(p, M.black, 3.35, y + 1.15, zb + 0.12, 0.014, 0.014, 0.46, 10);
         var spout = new THREE.Mesh(new THREE.TorusGeometry(0.13, 0.016, 10, 22, Math.PI), M.black); spout.position.set(3.35, y + 1.37, zb + 0.25); spout.rotation.y = Math.PI / 2; spout.castShadow = true; p.add(spout);
@@ -1069,9 +1170,8 @@
         plant(p, -1.6, 4.4, 1.1, y, true);
         acUnit(p, 0.6, U - 0.7, -4.95 + 0.62 + 0.13, 0, coz); coz.ac.flap.parent.position.set(-1.6, U - 0.75, -1.0); coz.ac.flap.parent.rotation.y = Math.PI / 2;
         thermostat(p, 4.97, y + 1.4, 1.6, -Math.PI / 2, coz);
-        rollerBlind(p, 'x', -4.92, 2.35, 4.25, 2.66, 1.45, coz);
         rollerBlind(p, 'x', 5.06, -1.98, 4.98, U - 0.34, y + 0.01, coz);
-    })(coz.after);
+    })(cozMov);
     (function (p) { /* antes: cozinha em carvalho, eletrodomésticos brancos antigos */
         var y = G, zb = -4.97;
         B(p, M.oak, -1.9, 4.95, y, y + 0.88, zb, zb + 0.6); B(p, M.laminate, -1.9, 4.97, y + 0.88, y + 0.92, zb, zb + 0.63);
@@ -1079,7 +1179,7 @@
         B(p, M.oldWhite, -1.85, -1.0, y, y + 1.75, zb + 0.62, zb + 1.3);
         B(p, M.oldWhite, 0.6, 1.36, y, y + 0.92, zb + 0.6, zb + 0.64); B(p, M.oldWhite, 0.6, 1.36, y + 0.92, y + 1.05, zb, zb + 0.12);
         CY(p, M.oldWhite, 1.4, U - 0.36, 0, 0.25, 0.25, 0.08, 16);
-    })(coz.before);
+    })(cozPrev);
     var steamTex = canvasTex(64, 128, function (g, w, h) { var gr = g.createRadialGradient(32, 80, 2, 32, 70, 34); gr.addColorStop(0, 'rgba(255,255,255,.7)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); }, 1, 1, false);
     coz.steam.material.map = steamTex;
 
@@ -1132,7 +1232,7 @@
     (function (p) { var y = G; B(p, M.beigeStone, 5, 9, y, y + 0.02, -1.2, 5, true); B(p, M.wood, 8.55, 8.95, y + 0.0, y + 0.8, 0.4, 2.4); plant(p, 8.6, 3.6, 1.0, y, true); frameArt(p, 8.97, y + 1.7, 1.4, -Math.PI / 2, 0.9, 0.7, M.abstract); var hl = ledMat(); B(p, hl, 5.3, 8.7, U - 0.32, U - 0.31, 1.9, 2.0, true); coz.led.push(hl); })(ground);
 
     /* ── SUÍTE PRINCIPAL (piso 1) ── */
-    var suite = room('suite', { name: 'Suíte principal', floor: 1, box: [-2, 3.4, -0.4, 5], eye: [-1.0, U + 1.6, 4.5], look: [3.0, U + 0.9, 0.8], hot: [0.8, U + 1.6, 2.3], lux: 1.1 });
+    var suite = room('suite', { name: 'Suíte principal', floor: 1, box: [-2, 3.4, -0.4, 5], eye: [2.9, U + 1.68, 2.6], look: [-1.55, U + 1.3, 4.0], hot: [0.8, U + 1.6, 2.3], lux: 1.1 });
     floorOf(suite, -2, 3.4, -0.4, 5, M.floor, M.carpet);
     wallZ(upper, M.wallIn, 3.4, -5, 5, U, C, 0.16, [[-4.9, -3.8, U, U + 2.3]]);
     wallX(upper, M.wallIn, -0.4, -2, 3.4, U, C, 0.16, [[-1.9, -0.3, U, U + 2.3], [2.0, 2.9, U, U + 2.3]]);
@@ -1148,8 +1248,10 @@
         [[0.6, 1.62], [0.6, 2.98], [0.88, 1.62], [0.88, 2.98]].forEach(function (l) { CY(p, M.black, l[0], y + 0.13, l[1], 0.022, 0.018, 0.26, 8); });
         cush(p, M.sageFabric, 0.74, y + 0.54, 1.8, 0.34, 0.08, 0.5, 0.04);
         /* roupeiro embutido com portas espelhadas e TV integrada */
-        B(p, M.whiteGloss, -1.9, -1.3, y, C - 0.05, -0.3, 4.9);
-        [0.3, 1.0, 3.6, 4.3].forEach(function (z) { B(p, M.mirror, -1.3, -1.29, y + 0.08, C - 0.15, z - 0.33, z + 0.33, true); });
+        B(p, M.whiteGloss, -1.9, -1.3, y, C - 0.05, -0.3, 3.3);
+        [0.3, 1.0].forEach(function (z) { B(p, M.mirror, -1.3, -1.29, y + 0.08, C - 0.15, z - 0.33, z + 0.33, true); });
+        /* closet aberto com prateleiras interativas por categoria (inverno, verão, calçados e acessórios) */
+        buildCloset(p, y, suite);
         B(p, M.walnut, -1.3, -1.25, y + 0.6, y + 2.2, 1.45, 3.15);
         suite.tv = tv(p, -1.24, y + 1.45, 2.3, Math.PI / 2, 1.5);
         /* consola suspensa em nogueira por baixo da TV */
@@ -1158,7 +1260,7 @@
         CY(p, M.pot, -1.04, y + 0.64, 1.65, 0.055, 0.075, 0.2, 18); for (var sf = 0; sf < 8; sf++) { var sa = sf * 2.4; SP(p, M.creamLight, -1.04 + Math.cos(sa) * 0.07, y + 0.86 + (sf % 3) * 0.045, 1.65 + Math.sin(sa) * 0.07, 0.055, 1, 0.8, 1, 1); }
         BC(p, M.navyFabric, -1.04, y + 0.56, 2.75, 0.24, 0.035, 0.18); BC(p, M.beigeFabric, -1.04, y + 0.59, 2.75, 0.2, 0.03, 0.16);
         rug(p, 1.0, 2.3, 2.5, 3.4, 0);
-        armchair(p, -0.55, 4.25, Math.PI * 0.75, M.cognac, y);
+        armchair(p, 1.55, 4.35, Math.PI * 1.15, M.cognac, y);
         plant(p, 3.0, 4.6, 1.0, y, true);
         B(p, suite.L, -1.2, 3.3, C - 0.06, C - 0.04, -0.3, -0.2, true); B(p, suite.L, -1.2, 3.3, C - 0.06, C - 0.04, 4.8, 4.9, true);
         acUnit(p, 0.9, C - 0.45, -0.25, 0, suite);
@@ -1173,7 +1275,7 @@
     })(suite.before);
 
     /* ── CASA DE BANHO DA SUÍTE ── */
-    var bsu = room('banhosuite', { name: 'Casa de banho da suíte', floor: 1, box: [-0.2, 3.4, -3.8, -0.4], eye: [3.15, U + 1.62, -0.6], look: [0.6, U + 1.15, -3.3], hot: [1.6, U + 1.7, -2.1], lux: 1.0 });
+    var bsu = room('banhosuite', { name: 'Casa de banho da suíte', floor: 1, box: [-0.2, 3.4, -3.8, -0.4], eye: [0.72, U + 1.75, -3.1], look: [2.45, U + 0.55, -1.2], hot: [1.6, U + 1.7, -2.1], lux: 1.0 });
     wallZ(upper, M.wallIn, -0.2, -3.8, -0.4, U, C, 0.14);
     wallX(upper, M.wallIn, -3.8, -2, 4.6, U, C, 0.14, [[3.5, 4.5, U, U + 2.3]]);
     floorOf(bsu, -0.2, 3.4, -3.8, -0.4, M.marble, M.oldTile);
@@ -1204,13 +1306,33 @@
         CY(p, M.white, 1.2, C - 0.31, -2.0, 0.12, 0.12, 0.02, 20);
         B(p, bsu.L, 0, 3.2, C - 0.31, C - 0.3, -0.6, -0.5, true);
         /* banheira independente em frente à janela, com torneira de chão preta */
-        var tubG = new THREE.CylinderGeometry(0.5, 0.38, 0.56, 40, 1, true); var tubM = new THREE.MeshPhysicalMaterial({ color: 0xfbfbf8, roughness: 0.12, clearcoat: 0.8, clearcoatRoughness: 0.06, side: THREE.DoubleSide });
-        var tub = new THREE.Mesh(tubG, tubM); tub.position.set(1.28, y + 0.31, -1.3); tub.scale.set(0.8, 1, 1.46); tub.castShadow = true; tub.receiveShadow = true; p.add(tub);
-        var tubBase = new THREE.Mesh(new THREE.CircleGeometry(0.38, 36), tubM); tubBase.rotation.x = -Math.PI / 2; tubBase.position.set(1.28, y + 0.04, -1.3); tubBase.scale.set(0.8, 1.46, 1); p.add(tubBase);
-        var tubRim = new THREE.Mesh(new THREE.TorusGeometry(0.5, 0.03, 10, 48), tubM); tubRim.rotation.x = -Math.PI / 2; tubRim.position.set(1.28, y + 0.59, -1.3); tubRim.scale.set(0.8, 1.46, 1); tubRim.castShadow = true; p.add(tubRim);
-        var tubWater = new THREE.Mesh(new THREE.CircleGeometry(0.47, 36), std({ color: 0x9fd6e2, roughness: 0.04, transparent: true, opacity: 0.72, envMapIntensity: 1.6 })); tubWater.rotation.x = -Math.PI / 2; tubWater.position.set(1.28, y + 0.53, -1.3); tubWater.scale.set(0.8, 1.46, 1); p.add(tubWater);
-        CY(p, M.black, 1.88, y + 0.5, -1.3, 0.022, 0.028, 1.0, 12); B(p, M.black, 1.7, 1.89, y + 0.98, y + 1.0, -1.32, -1.28, true); CY(p, M.black, 1.72, y + 0.95, -1.3, 0.02, 0.024, 0.08, 10);
-        plant(p, 2.95, -0.72, 0.55, y);
+        /* banheira de hidromassagem redonda em formato de pizza, com uma fatia retirada, no canto da casa de banho */
+        var pz = grp(p, 'banheira-pizza'); pz.position.set(2.58, y + 0.01, -1.16); dyn(pz);
+        var pCut0 = -0.38, pCut1 = 0.38;            /* a fatia sai virada para o centro da casa de banho (-X) */
+        var pA0 = Math.PI + pCut1, pA1 = Math.PI * 3 + pCut0, pArc = pA1 - pA0;   /* arco de 316° */
+        function sector(r, hole) {
+            var s = new THREE.Shape(), i, a, n = 64;
+            if (hole) { s.moveTo(Math.cos(pA0) * hole, Math.sin(pA0) * hole); s.absarc(0, 0, hole, pA0, pA1, false); s.lineTo(Math.cos(pA1) * r, Math.sin(pA1) * r); s.absarc(0, 0, r, pA1, pA0, true); s.closePath(); }
+            else { s.moveTo(0, 0); for (i = 0; i <= n; i++) { a = pA0 + pArc * i / n; s.lineTo(Math.cos(a) * r, Math.sin(a) * r); } s.lineTo(0, 0); }
+            return s;
+        }
+        var tubM = new THREE.MeshPhysicalMaterial({ color: 0xfbfbf8, roughness: 0.14, clearcoat: 0.85, clearcoatRoughness: 0.06 });
+        var pzBottom = new THREE.Mesh(new THREE.ExtrudeGeometry(sector(0.64, 0), { depth: 0.08, bevelEnabled: false, curveSegments: 24 }), tubM); pzBottom.rotation.x = -Math.PI / 2; pzBottom.position.y = 0.06; pzBottom.castShadow = true; pzBottom.receiveShadow = true; pz.add(pzBottom);
+        var pzWall = new THREE.Mesh(new THREE.ExtrudeGeometry(sector(0.72, 0.6), { depth: 0.5, bevelEnabled: true, bevelSize: 0.03, bevelThickness: 0.03, bevelSegments: 3, curveSegments: 24 }), tubM); pzWall.rotation.x = -Math.PI / 2; pzWall.position.y = 0.06; pzWall.castShadow = true; pzWall.receiveShadow = true; pz.add(pzWall);
+        /* água da hidromassagem (mesma forma, com a fatia retirada) */
+        var tubWater = new THREE.Mesh(new THREE.ShapeGeometry(sector(0.6, 0)), new THREE.MeshPhysicalMaterial({ color: 0x8fb9c2, roughness: 0.04, metalness: 0.05, clearcoat: 1, clearcoatRoughness: 0.03, transparent: true, opacity: 0.82, emissive: 0x0d5870, emissiveIntensity: 0.25, side: THREE.DoubleSide, envMapIntensity: 1.8 })); tubWater.rotation.x = -Math.PI / 2; tubWater.position.y = 0.46; pz.add(tubWater); bsu.tubWater = tubWater; bsu.tubOn = false;
+        /* base em pedra e faixa LED sob a borda, como uma pizza servida numa tábua */
+        var pzBase = new THREE.Mesh(new THREE.CylinderGeometry(0.76, 0.78, 0.05, 48), M.woodDark); pzBase.position.y = 0.03; pzBase.receiveShadow = true; pz.add(pzBase);
+        var pzLed = std({ color: 0xbff4ff, emissive: 0x59d8ff, emissiveIntensity: 1.6, roughness: 0.4 }); bsu.tubLed = pzLed;
+        for (var pj = 0; pj < 14; pj++) { var pa = pA0 + 0.12 + (pArc - 0.24) * pj / 13; CY(pz, M.brass, Math.cos(pa) * 0.635, 0.33, -Math.sin(pa) * 0.635, 0.028, 0.028, 0.05, 10); SP(pz, pzLed, Math.cos(pa) * 0.748, 0.11, -Math.sin(pa) * 0.748, 0.02, 1, 1, 1, 1); }
+        /* bolhas da hidromassagem (visíveis com a banheira ligada) */
+        bsu.bubbles = [];
+        var bubM = std({ color: 0xe9fbff, roughness: 0.1, transparent: true, opacity: 0.8, emissive: 0xbfefff, emissiveIntensity: 0.5 });
+        for (var pb = 0; pb < 30; pb++) { var ba = pA0 + 0.15 + Math.random() * (pArc - 0.3), br = 0.1 + Math.random() * 0.44, bb = SP(pz, bubM, Math.cos(ba) * br, 0.47, -Math.sin(ba) * br, 0.02 + Math.random() * 0.02, 1, 1, 1, 1); bb.visible = false; bb.userData.b = { x: Math.cos(ba) * br, z: -Math.sin(ba) * br, o: Math.random() * 6.28 }; bsu.bubbles.push(bb); }
+        bsu.tubLight = new THREE.PointLight(0x54d4ff, 0, 3.4, 2); bsu.tubLight.position.set(2.5, y + 0.95, -1.1); p.add(bsu.tubLight);
+        /* torneira de chão preta e almofada de cabeça */
+        CY(p, M.black, 3.22, y + 0.5, -0.72, 0.022, 0.028, 1.0, 12); B(p, M.black, 3.04, 3.23, y + 0.98, y + 1.0, -0.74, -0.7, true); CY(p, M.black, 3.06, y + 0.95, -0.72, 0.02, 0.024, 0.08, 10);
+        cush(p, M.linen, 3.16, y + 0.72, -1.16, 0.14, 0.18, 0.5, 0.06);
         thermostat(p, 3.31, y + 1.4, -0.7, -Math.PI / 2, bsu);
     })(bsu.after);
     (function (p) { var y = U; B(p, M.oak, -0.1, 0.5, y, y + 0.85, -2.6, -1.4); B(p, M.oldWhite, -0.1, 0.52, y + 0.85, y + 0.89, -2.62, -1.38); B(p, M.mirror, -0.09, -0.08, y + 1.3, y + 2.0, -2.5, -1.5, true); BC(p, M.oldWhite, 1.2, y + 0.38, -3.4, 0.4, 0.4, 0.6); B(p, M.oldWhite, 1.9, 3.3, y, y + 0.55, -3.7, -2.2); })(bsu.before);
@@ -1219,7 +1341,7 @@
     (function (p) { var y = U; B(p, M.floor, -2, 4.6, y, y + 0.02, -5, -3.8, true); B(p, M.floor, 3.4, 4.6, y, y + 0.02, -3.8, 5, true); B(p, M.floor, -2, -0.2, y, y + 0.02, -3.8, -0.4, true); var cl = ledMat(); B(p, cl, 3.9, 4.1, C - 0.06, C - 0.04, -4.6, 4.6, true); suite.led.push(cl); frameArt(p, 0.6, y + 1.6, -4.97, 0, 1.4, 0.9, M.abstract); })(upper);
 
     /* ── QUARTO 2 ── */
-    var q2 = room('quarto2', { name: 'Segundo quarto', floor: 1, box: [4.6, 9, 0.2, 5], eye: [8.7, U + 1.65, 4.75], look: [5.2, U + 0.85, 1.9], hot: [6.8, U + 1.6, 2.6], lux: 1.0 });
+    var q2 = room('quarto2', { name: 'Suíte 2', floor: 1, box: [4.6, 9, 0.2, 5], eye: [5.15, U + 1.65, 4.55], look: [8.4, U + 0.95, 1.6], hot: [6.8, U + 1.6, 2.6], lux: 1.0 });
     wallZ(upper, M.wallIn, 4.6, -5, 5, U, C, 0.14, [[0.5, 1.4, U, U + 2.3], [-1.0, -0.1, U, U + 2.3]]);
     wallX(upper, M.wallIn, 0.2, 4.6, 9, U, C, 0.14);
     floorOf(q2, 4.6, 9, 0.2, 5, M.floor, M.carpet);
@@ -1229,10 +1351,9 @@
         nightstand(p, 4.95, 1.9, 0, y, q2.L); nightstand(p, 4.95, 4.3, 0, y, q2.L);
         q2.tv = tv(p, 8.95, y + 1.4, 3.5, -Math.PI / 2, 1.3);
         B(p, M.walnut, 8.6, 8.97, y, y + 0.5, 2.8, 4.2);
-        B(p, M.whiteGloss, 6.0, 8.95, y, C - 0.05, 0.27, 0.9);
-        [6.0, 7.47, 8.95].forEach(function (gx, gi) { if (gi) B(p, M.black, gx - 0.006, gx + 0.006, y + 0.06, C - 0.08, 0.9, 0.912, true); });
+        /* casa de banho privativa no canto (antigo roupeiro), com duche, sanita e lavatório */
+        ensuite(p, y, 6.95, 8.93, 0.28, 2.52, q2);
         rug(p, 6.6, 3.0, 2.2, 3.0, 0); plant(p, 8.6, 4.65, 0.9, y, true);
-        armchair(p, 8.15, 1.35, -Math.PI * 0.72, M.beigeFabric, y);
         frameArt(p, 4.68, y + 1.9, 3.1, Math.PI / 2, 1.2, 0.6, M.abstract);
         acUnit(p, 7.4, C - 0.45, 0.95, 0, q2); thermostat(p, 4.68, y + 1.4, 1.75, Math.PI / 2, q2);
         rollerBlind(p, 'x', 5.04, 4.62, 9.0, C - 0.06, y + 0.01, q2);
@@ -1242,7 +1363,7 @@
     (function (p) { CY(p, M.oldWhite, 6.8, C - 0.05, 2.6, 0.25, 0.25, 0.06, 16); })(q2.before);
 
     /* ── QUARTO 3 (com secretária) ── */
-    var q3 = room('quarto3', { name: 'Terceiro quarto', floor: 1, box: [4.6, 9, -5, 0.2], eye: [8.5, U + 1.62, -4.55], look: [5.6, U + 0.8, -0.7], hot: [6.8, U + 1.6, -2.4], lux: 1.0 });
+    var q3 = room('quarto3', { name: 'Suíte 3', floor: 1, box: [4.6, 9, -5, 0.2], eye: [8.5, U + 1.62, 0.05], look: [6.1, U + 0.85, -3.4], hot: [6.8, U + 1.6, -2.4], lux: 1.0 });
     floorOf(q3, 4.6, 9, -5, 0.2, M.floor, M.carpet);
     (function (p) {
         var y = U;
@@ -1264,9 +1385,9 @@
         var ch = grp(p); ch.position.set(6.0, y, -3.9); cush(ch, M.navyFabric, 0, 0.5, 0, 0.54, 0.11, 0.52, 0.06); cush(ch, M.navyFabric, 0, 0.9, 0.24, 0.5, 0.64, 0.09, 0.07, 0, 0.1); BC(ch, M.black, 0, 0.72, 0.29, 0.08, 0.16, 0.03); CY(ch, M.black, 0, 0.24, 0, 0.03, 0.03, 0.44, 10);
         for (var i = 0; i < 5; i++) { var leg = BC(ch, M.black, Math.cos(i * 1.256) * 0.17, 0.03, Math.sin(i * 1.256) * 0.17, 0.34, 0.03, 0.04); leg.rotation.y = -i * 1.256; }
         B(p, M.whiteGloss, 4.67, 5.25, y, C - 0.05, -4.9, -1.3);
-        B(p, M.walnut, 7.4, 8.9, y + 1.5, y + 1.53, -4.97, -4.75); B(p, M.walnut, 7.4, 8.9, y + 1.9, y + 1.93, -4.97, -4.75);
-        plant(p, 8.0, -4.86, 0.4, y + 1.53); CY(p, M.navyFabric, 8.5, y + 1.65, -4.86, 0.05, 0.05, 0.22, 8);
-        rug(p, 7.2, -2.2, 2.0, 2.6, 0, M.rug); plant(p, 8.62, -2.75, 0.9, y, true);
+        /* casa de banho privativa no canto do fundo, com duche, sanita e lavatório */
+        ensuite(p, y, 7.2, 8.93, -4.94, -2.96, q3);
+        rug(p, 7.1, -2.05, 1.9, 2.3, 0, M.rug);
         acUnit(p, 5.4, C - 0.45, -1.2, 0, q3); q3.ac.flap.parent.position.set(4.75, C - 0.45, -2.8); q3.ac.flap.parent.rotation.y = Math.PI / 2;
         thermostat(p, 4.68, y + 1.4, -0.9, Math.PI / 2, q3);
         rollerBlind(p, 'z', 9.0, -2.25, -0.55, U + 2.55, U + 0.85, q3);
@@ -1310,13 +1431,13 @@
     /* ═════════════════ TEXTOS DAS DIVISÕES (editáveis no painel: Casa 3D) ═════════════════
        t título · d descrição · w trabalhos EAJ · f acabamentos · m materiais · e equipamentos · x tecnologia inteligente */
     var info = {
-        sala: { t: 'Sala principal', d: 'Sala em pé-direito duplo, aberta para o jardim, com lareira linear, parede de TV em ripado de nogueira, mesa de jantar em nogueira e a escadaria em vista.', w: ['Pladur e tetos', 'Eletricidade', 'Carpintaria', 'Pintura'], f: ['Pavimento em pedra polida bege', 'Paredes em estuque mate', 'Sanca com LED indireto'], m: ['Pedra natural', 'Mármore Calacatta', 'Nogueira', 'Latão escovado', 'Linho', 'Couro'], e: ['TV OLED de 77"', 'Lareira linear', 'Som integrado no teto', 'Ar condicionado'], x: ['Iluminação regulável', 'Cortinas motorizadas', 'Climatização por divisão'] },
-        cozinha: { t: 'Cozinha gourmet', d: 'Cozinha equipada com ilha central de quatro metros em mármore com queda de água, armários em nogueira até ao teto e eletrodomésticos de encastrar em inox.', w: ['Canalização', 'Eletricidade', 'Carpintaria', 'Revestimentos'], f: ['Armários em nogueira', 'Ilha e bancada em mármore Calacatta', 'Alçado em mármore'], m: ['Mármore', 'Nogueira', 'Aço inox', 'Latão', 'Couro'], e: ['Frigorífico americano inteligente', 'Forno multifunções e micro-ondas', 'Placa de indução', 'Exaustor integrado', 'Máquina de lavar loiça', 'Máquina de café automática', 'Torneira inteligente'], x: ['LED sob os armários', 'Gavetas com abertura automática', 'Frigorífico com ecrã'] },
-        suite: { t: 'Suíte principal', d: 'Quarto principal com cama king-size, cabeceira estofada, roupeiro embutido espelhado e acesso direto à casa de banho privativa.', w: ['Carpintaria', 'Pladur', 'Eletricidade', 'Pintura'], f: ['Pavimento em madeira premium', 'Cabeceira estofada em linho', 'Iluminação indireta'], m: ['Carvalho', 'Linho', 'Espelho bronze', 'Latão'], e: ['Cama king-size', 'Roupeiro embutido', 'TV de 65"', 'Ar condicionado'], x: ['Cortinas motorizadas', 'Cenários de luz', 'Climatização'] },
-        banhosuite: { t: 'Casa de banho da suíte', d: 'Casa de banho privativa em mármore, com duche walk-in, chuveiro de teto, bancada dupla e espelhos com luz.', w: ['Canalização', 'Revestimentos', 'Eletricidade', 'Impermeabilização'], f: ['Revestimento integral em mármore', 'Nicho embutido iluminado', 'Base de duche em pedra'], m: ['Mármore', 'Carvalho', 'Vidro temperado', 'Preto mate'], e: ['Duche walk-in com chuva', 'Chuveiro de mão', 'Bancada dupla com dois lavatórios', 'Sanita suspensa', 'Toalheiro aquecido'], x: ['Espelhos LED', 'Ventilação inteligente', 'Iluminação ambiente'] },
-        quarto2: { t: 'Segundo quarto', d: 'Quarto de casal com roupeiro embutido, televisão e acesso ao terraço sobre a garagem.', w: ['Carpintaria', 'Pintura', 'Eletricidade'], f: ['Pavimento em madeira', 'Paredes em tinta mate', 'Cabeceira estofada'], m: ['Carvalho', 'Algodão', 'Linho'], e: ['Cama de casal', 'Roupeiro embutido', 'TV', 'Ar condicionado'], x: ['Iluminação inteligente', 'Cortinas motorizadas'] },
-        quarto3: { t: 'Terceiro quarto', d: 'Quarto com secretária de design e cadeira ergonómica, ideal para estudar ou trabalhar em casa.', w: ['Carpintaria', 'Pintura', 'Eletricidade'], f: ['Pavimento em madeira', 'Prateleiras em carvalho', 'Estore de rolo'], m: ['Carvalho', 'Tecido técnico', 'Aço preto'], e: ['Cama', 'Roupeiro', 'Secretária', 'Cadeira ergonómica'], x: ['Iluminação inteligente', 'Estores automáticos'] },
-        banho: { t: 'Casa de banho social', d: 'Casa de banho completa no piso térreo, com duche moderno, móvel suspenso em verde e espelho em arco.', w: ['Canalização', 'Revestimentos', 'Eletricidade'], f: ['Revestimento em pedra e mármore', 'Torneiras em preto mate', 'Apliques em latão'], m: ['Mármore', 'Porcelânico', 'Latão'], e: ['Duche com resguardo', 'Móvel suspenso', 'Sanita suspensa'], x: ['Iluminação automática', 'Espelho com luz'] },
+        sala: { t: 'Sala principal', d: 'Sala luminosa junto à porta de entrada, com lareira linear, parede de TV em ripado de nogueira, mesa de jantar em nogueira, escadaria em vista e vista para o jardim.', w: ['Pladur e tetos', 'Eletricidade', 'Carpintaria', 'Pintura'], f: ['Pavimento em pedra polida bege', 'Paredes em estuque mate', 'Sanca com LED indireto', 'Estores motorizados'], m: ['Pedra natural', 'Mármore Calacatta', 'Nogueira', 'Latão escovado', 'Linho', 'Couro'], e: ['TV OLED de 77"', 'Lareira linear com som de fogo', 'Som integrado no teto', 'Ar condicionado'], x: ['Iluminação regulável', 'Cortinas e estores motorizados com som', 'Climatização por divisão'] },
+        cozinha: { t: 'Cozinha gourmet', d: 'Cozinha gourmet no antigo espaço da sala, com ilha central de quatro metros em mármore com queda de água, armários em nogueira até ao teto e eletrodomésticos de encastrar em inox.', w: ['Canalização', 'Eletricidade', 'Carpintaria', 'Revestimentos'], f: ['Armários em nogueira', 'Ilha e bancada em mármore Calacatta', 'Alçado em mármore'], m: ['Mármore', 'Nogueira', 'Aço inox', 'Latão', 'Couro'], e: ['Frigorífico americano inteligente', 'Forno multifunções e micro-ondas', 'Placa de indução', 'Exaustor integrado', 'Máquina de lavar loiça', 'Máquina de café automática', 'Torneira inteligente'], x: ['LED sob os armários', 'Gavetas com abertura automática', 'Frigorífico com ecrã'] },
+        suite: { t: 'Suíte principal', d: 'Suíte principal com cama king-size, cabeceira estofada, closet aberto com prateleiras interativas por categoria (inverno, verão, calçados e acessórios) e casa de banho privativa com banheira de hidromassagem em forma de pizza.', w: ['Carpintaria', 'Pladur', 'Eletricidade', 'Pintura'], f: ['Pavimento em madeira premium', 'Cabeceira estofada em linho', 'Closet em nogueira com iluminação LED', 'Iluminação indireta'], m: ['Carvalho', 'Nogueira', 'Linho', 'Espelho bronze', 'Latão'], e: ['Cama king-size', 'Closet inteligente por categorias', 'TV de 65"', 'Ar condicionado'], x: ['Roupeiro com prateleiras interativas', 'Cortinas motorizadas com som', 'Cenários de luz', 'Climatização'] },
+        banhosuite: { t: 'Casa de banho da suíte', d: 'Casa de banho privativa em mármore, com duche walk-in, chuveiro de teto, bancada dupla, espelhos com luz e banheira de hidromassagem redonda em forma de pizza, com uma fatia retirada, no canto.', w: ['Canalização', 'Revestimentos', 'Eletricidade', 'Impermeabilização'], f: ['Revestimento integral em mármore', 'Nicho embutido iluminado', 'Base de duche em pedra'], m: ['Mármore', 'Carvalho', 'Vidro temperado', 'Preto mate'], e: ['Banheira de hidromassagem em forma de pizza', 'Duche walk-in com chuva', 'Bancada dupla com dois lavatórios', 'Sanita suspensa', 'Toalheiro aquecido'], x: ['Hidromassagem com bolhas, luz e som de água', 'Espelhos LED', 'Ventilação inteligente'] },
+        quarto2: { t: 'Suíte 2', d: 'Suíte de hóspedes luminosa, virada a nascente, com casa de banho privativa em vidro, televisão, roupeiro e acesso ao terraço sobre a garagem.', w: ['Carpintaria', 'Pintura', 'Eletricidade', 'Canalização'], f: ['Pavimento em madeira', 'Paredes em tinta mate', 'Cabeceira estofada', 'Casa de banho em vidro e mármore'], m: ['Carvalho', 'Algodão', 'Linho', 'Vidro temperado'], e: ['Cama de casal', 'Casa de banho privativa com duche', 'Roupeiro', 'TV', 'Ar condicionado'], x: ['Iluminação inteligente', 'Estores motorizados com som'] },
+        quarto3: { t: 'Suíte 3', d: 'Suíte de trabalho e hóspedes, com casa de banho privativa, secretária de design, cadeira ergonómica e roupeiro.', w: ['Carpintaria', 'Pintura', 'Eletricidade', 'Canalização'], f: ['Pavimento em madeira', 'Casa de banho em vidro e mármore', 'Estore de rolo'], m: ['Carvalho', 'Tecido técnico', 'Aço preto', 'Vidro temperado'], e: ['Cama', 'Casa de banho privativa com duche', 'Roupeiro', 'Secretária', 'Cadeira ergonómica'], x: ['Iluminação inteligente', 'Estores automáticos com som'] },
+        banho: { t: 'Casa de banho social', d: 'Casa de banho social no corredor de entrada, completa, com duche moderno, móvel suspenso em verde e espelho em arco.', w: ['Canalização', 'Revestimentos', 'Eletricidade'], f: ['Revestimento em pedra e mármore', 'Torneiras em preto mate', 'Apliques em latão'], m: ['Mármore', 'Porcelânico', 'Latão'], e: ['Duche com resguardo', 'Móvel suspenso', 'Sanita suspensa'], x: ['Iluminação automática', 'Espelho com luz'] },
         escada: { t: 'Escadaria', d: 'Escadaria em degraus flutuantes de carvalho, guarda em vidro temperado e LED embutido em cada degrau, à vista de toda a sala.', w: ['Serralharia', 'Carpintaria', 'Eletricidade'], f: ['Degraus flutuantes em carvalho', 'Guarda em vidro temperado', 'Corrimão em latão'], m: ['Carvalho maciço', 'Vidro temperado', 'Latão'], e: ['Suspensão de esferas de luz'], x: ['LED nos degraus com sensor'] },
         jardim: { t: 'Exterior e jardim', d: 'Jardim paisagístico com piscina revestida a mosaico, deck em pedra natural, espreguiçadeiras, lounge com luzes de fios, palmeiras e caminhos em pedra até à entrada.', w: ['Paisagismo', 'Carpintaria exterior', 'Eletricidade', 'Pavimentos'], f: ['Deck em pedra natural', 'Coping em pedra clara', 'Relvado natural'], m: ['Pedra natural', 'Mosaico azul', 'Teca', 'Vidro'], e: ['Piscina', 'Lounge exterior', 'Espreguiçadeiras'], x: ['Iluminação exterior', 'Luz da piscina'] }
     };
@@ -1479,9 +1600,9 @@
         [8.8, 9.3, 0.9, 2.3, U], [9.25, 13.45, -5.0, 2.6, U]
     ];
     var OBST = [
-        [-5.45, -4.35, -0.65, 2.65, G], [-7.25, -5.95, 0.35, 1.65, G], [-8.05, -7.15, 3.15, 4.05, G], [-8.05, -7.15, -2.05, -1.15, G], [-6.6, -5.6, 3.3, 4.25, G], [-4.35, -3.3, -3.7, -1.65, G], [-2.55, -2.08, 3.45, 4.45, G],
-        [-0.75, 3.5, -2.45, -0.2, G], [0.25, 2.95, 1.9, 4.3, G], [-10.3, -2.5, 7.95, 12.25, 0.12], [-10.0, -6.8, 5.4, 6.6, 0.12], [-8.9, -7.9, 6.75, 7.75, 0.12], [-12.2, -10.85, 8.65, 11.1, 0.12],
-        [0.5, 3.4, 1.2, 3.45, U], [-1.3, -0.8, 1.2, 3.4, U], [0.8, 1.72, -2.05, -0.48, U], [4.6, 6.9, 2.15, 4.05, U], [7.65, 8.6, 3.85, 4.85, U], [6.8, 8.45, -2.2, 0.2, U], [4.95, 7.05, -4.97, -4.2, U], [5.7, 6.3, -4.2, -3.6, U]
+        [2.55, 3.65, -0.65, 2.65, G], [0.75, 2.05, 0.35, 1.65, G], [-0.05, 0.85, 3.15, 4.05, G], [-0.05, 0.85, -2.05, -1.15, G], [1.4, 2.4, 3.3, 4.25, G], [2.0, 4.3, -3.5, -1.8, G], [1.9, 3.35, -1.88, -0.42, U],
+        [-8.45, -4.2, -2.45, -1.0, G], [-7.45, -4.75, 1.9, 4.3, G], [-10.3, -2.5, 7.95, 12.25, 0.12], [-10.0, -6.8, 5.4, 6.6, 0.12], [-8.9, -7.9, 6.75, 7.75, 0.12], [-12.2, -10.85, 8.65, 11.1, 0.12],
+        [0.5, 3.4, 1.2, 3.45, U], [-1.9, 0.0, 3.3, 4.95, U], [-1.3, -0.8, 1.2, 3.4, U], [0.8, 1.72, -2.05, -0.48, U], [4.6, 6.9, 2.15, 4.05, U], [7.65, 8.6, 3.85, 4.85, U], [6.8, 8.45, -2.2, 0.2, U], [4.95, 7.05, -4.97, -4.2, U], [5.7, 6.3, -4.2, -3.6, U], [6.9, 8.95, 0.25, 2.55, U], [7.15, 8.95, -4.95, -2.9, U]
     ];
     function stairsY(z) { return G + clamp((3.42 - z) / 5.64, 0, 1) * (U - G); }
     function walkY(x, z, cy) {
@@ -1525,7 +1646,7 @@
         var from = r.led[0] ? r.led[0].emissiveIntensity : 0, to = on ? 1.6 : 0, lf = r.light ? r.light.intensity : 0, lt = on ? (r.lightMax || 1) * (S.night ? 1.4 : 1) : 0;
         animate(450, function (k) { r.led.forEach(function (m) { if (m !== r.mirrorLed || on) m.emissiveIntensity = lerp(from, to, k); }); if (r.light) r.light.intensity = lerp(lf, lt, k); if (r.key === 'escada') r.stepLed.emissiveIntensity = lerp(from, to, k); });
     }
-    function setBlinds(r, closed) { r.on.persianas = closed; r.bTarget = closed ? 1 : 0; r.bT = r.bT || 0; request(); }
+    function setBlinds(r, closed) { r.on.persianas = closed; r.bTarget = closed ? 1 : 0; r.bT = r.bT || 0; var rem = Math.abs(r.bTarget - r.bT); if (rem > 0.02) blindSound(rem * 1.9 + 0.25); request(); }
     var BLIND_COLORS = [['Branco', '#f1efe9'], ['Linho', '#e4d9c4'], ['Areia', '#cbb48f'], ['Cinza', '#9b9d9c'], ['Grafite', '#3e4348'], ['Azul-marinho', '#1f3a52'], ['Verde-salva', '#6f7d62'], ['Terracota', '#b2694a'], ['Dourado', '#c6a066']];
     function setBlindColor(r, hex) {
         if (!r.blindMat) return; r.blindColor = hex;
@@ -1546,6 +1667,18 @@
         return moving;
     }
     function blindLabel(r) { var t = r.bT || 0; if (t < 0.01) return 'Abertas'; if (t > 0.99) return 'Fechadas'; return Math.round(t * 100) + '% fechadas'; }
+    /* roupeiro interativo da suíte principal */
+    var CLOSET_CATS = [['tudo', 'Tudo'], ['inverno', 'Inverno'], ['verao', 'Verão'], ['calcados', 'Calçados'], ['acessorios', 'Acessórios']];
+    function closetLabel(c) { return (CLOSET_CATS.filter(function (x) { return x[0] === c; })[0] || CLOSET_CATS[0])[1]; }
+    function setCloset(cat) {
+        var c = suite.closet; if (!c || (cat !== 'tudo' && !c.groups[cat])) return;
+        c.cur = cat;
+        Object.keys(c.groups).forEach(function (k) { c.groups[k].visible = cat === 'tudo' || cat === k; });
+        var l0 = c.led.emissiveIntensity, p0 = c.light.intensity;
+        animate(320, function (e) { c.led.emissiveIntensity = lerp(l0, 2.1, e); c.light.intensity = lerp(p0, 1.25, e); });
+        beep(cat === 'inverno' ? 560 : cat === 'verao' ? 780 : cat === 'calcados' ? 500 : cat === 'acessorios' ? 880 : 680);
+        request();
+    }
     function setClima(r, on) {
         r.on.clima = on; if (!r.ac && !r.thermo) return;
         var heat = r.temp > 23;
@@ -1601,7 +1734,7 @@
     var promoC = document.createElement('canvas'); promoC.width = 960; promoC.height = 540;
     var promoT = new THREE.CanvasTexture(promoC); promoT.encoding = THREE.sRGBEncoding;
     var promoMat = new THREE.MeshBasicMaterial({ map: promoT, toneMapped: false });
-    var flameLight = new THREE.PointLight(0xff9a4a, 0, 6, 2); flameLight.position.set(-9.2, G + 0.8, 1.0); ground.add(flameLight);
+    var flameLight = new THREE.PointLight(0xff9a4a, 0, 6, 2); flameLight.position.set(-1.2, G + 0.8, 1.0); ground.add(flameLight);
     var live = { tv: {}, fire: false, cafe: 0, showers: {} };
     function makeRain(at) {
         var n = 380, geo = new THREE.BufferGeometry(), pos = new Float32Array(n * 3), sp = [];
@@ -1620,7 +1753,7 @@
         pts.visible = false; scene.add(pts); return { pts: pts, seed: seed };
     })();
     function vapourStep(dt) {
-        var on = live.hob, hood = live.hood, p = vapour.pts.geometry.attributes.position, any = false, P = coz.panAt, top = G + 1.3, hx = 2.22, hz = P.z - 0.12;
+        var on = live.hob, hood = live.hood, p = vapour.pts.geometry.attributes.position, any = false, P = coz.panAt, top = G + 1.3, hx = -5.48, hz = P.z - 0.12;
         vapour.seed.forEach(function (s, i) {
             if (!on && s.t <= 0) return;
             s.t += dt * (hood ? 0.9 : 0.35);
@@ -1658,11 +1791,66 @@
             setTimeout(function () { f.n.forEach(function (x) { try { x.stop(); } catch (e) {} }); }, 700);
         }
     }
+    /* ── sons procedurais: lareira (crepitar em ciclo), estores (motor) e hidromassagem (água em ciclo) ── */
+    var fireSnd = null, tubSnd = null, blindSnd = null;
+    function noiseBuf(c, sec) { var len = Math.floor(c.sampleRate * sec), buf = c.createBuffer(1, len, c.sampleRate), d = buf.getChannelData(0); for (var i = 0; i < len; i++) d[i] = Math.random() * 2 - 1; return buf; }
+    function fireSound(on) {
+        var c = ac(); if (!c) return;
+        if (on && !fireSnd) {
+            var sr = c.sampleRate, len = sr * 3, buf = c.createBuffer(1, len, sr), d = buf.getChannelData(0), i, k, n, amp, pos, tau;
+            for (i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * 0.06 + Math.sin(i / sr * 46) * 0.035;
+            for (k = 0; k < 52; k++) { pos = Math.floor(Math.random() * (len - 1400)); amp = 0.3 + Math.random() * 0.6; tau = 50 + Math.random() * 130; for (n = 0; n < 1200; n++) d[pos + n] += (Math.random() * 2 - 1) * amp * Math.exp(-n / tau); }
+            var src = c.createBufferSource(); src.buffer = buf; src.loop = true;
+            var bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 950; bp.Q.value = 0.55;
+            var lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 4600;
+            var g = c.createGain(); g.gain.value = 0; src.connect(bp); bp.connect(lp); lp.connect(g); g.connect(c.destination);
+            src.start(); g.gain.linearRampToValueAtTime(0.55, c.currentTime + 0.5);
+            fireSnd = { g: g, n: [src] };
+        } else if (!on && fireSnd) {
+            var f = fireSnd; fireSnd = null; f.g.gain.cancelScheduledValues(c.currentTime); f.g.gain.setValueAtTime(f.g.gain.value, c.currentTime); f.g.gain.linearRampToValueAtTime(0, c.currentTime + 0.45);
+            setTimeout(function () { f.n.forEach(function (x) { try { x.stop(); } catch (e) {} }); }, 520);
+        }
+    }
+    function tubSound(on) {
+        var c = ac(); if (!c) return;
+        if (on && !tubSnd) {
+            var src = c.createBufferSource(); src.buffer = noiseBuf(c, 2.2); src.loop = true;
+            var lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 560; lp.Q.value = 1.1;
+            var bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 190; bp.Q.value = 2.2;
+            var g = c.createGain(); g.gain.value = 0;
+            var lfo = c.createOscillator(); lfo.frequency.value = 6.8; var lg = c.createGain(); lg.gain.value = 0.04; lfo.connect(lg); lg.connect(g.gain);
+            var pump = c.createOscillator(); pump.type = 'triangle'; pump.frequency.value = 64; var pg = c.createGain(); pg.gain.value = 0.055;
+            src.connect(lp); lp.connect(bp); bp.connect(g); pump.connect(pg); pg.connect(g); g.connect(c.destination);
+            src.start(); lfo.start(); pump.start(); g.gain.linearRampToValueAtTime(0.22, c.currentTime + 0.9);
+            tubSnd = { g: g, n: [src, lfo, pump] };
+        } else if (!on && tubSnd) {
+            var t = tubSnd; tubSnd = null; t.g.gain.cancelScheduledValues(c.currentTime); t.g.gain.setValueAtTime(t.g.gain.value, c.currentTime); t.g.gain.linearRampToValueAtTime(0, c.currentTime + 0.8);
+            setTimeout(function () { t.n.forEach(function (x) { try { x.stop(); } catch (e) {} }); }, 900);
+        }
+    }
+    function blindSound(dur) {
+        var c = ac(); if (!c) return;
+        if (!blindSnd) {
+            var src = c.createBufferSource(); src.buffer = noiseBuf(c, 2); src.loop = true;
+            var bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 760; bp.Q.value = 3.2;
+            var hum = c.createOscillator(); hum.type = 'sawtooth'; hum.frequency.value = 96; var hg = c.createGain(); hg.gain.value = 0.05;
+            var lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1400;
+            var g = c.createGain(); g.gain.value = 0; src.connect(bp); bp.connect(lp); hum.connect(hg); hg.connect(lp); lp.connect(g); g.connect(c.destination);
+            src.start(); hum.start(); g.gain.linearRampToValueAtTime(0.17, c.currentTime + 0.06);
+            blindSnd = { g: g, n: [src, hum], t: 0 };
+        }
+        var s = blindSnd; clearTimeout(s.t);
+        s.t = setTimeout(function () {
+            if (blindSnd !== s) return;
+            var now = c.currentTime; s.g.gain.cancelScheduledValues(now); s.g.gain.setValueAtTime(s.g.gain.value, now); s.g.gain.linearRampToValueAtTime(0, now + 0.14);
+            setTimeout(function () { s.n.forEach(function (x) { try { x.stop(); } catch (e) {} }); if (blindSnd === s) blindSnd = null; }, 220);
+        }, Math.max(160, dur * 1000));
+    }
     var DEV = {
         sala: [{ k: 'tv', label: 'Televisão', icon: 'i-tv' }, { k: 'fire', label: 'Lareira', icon: 'i-flame' }],
         cozinha: [{ k: 'fridge', label: 'Abrir frigorífico', icon: 'i-fridge' }, { k: 'ice', label: 'Gelo e água fresca', icon: 'i-snow' }, { k: 'hob', label: 'Placa de indução', icon: 'i-flame' }, { k: 'hood', label: 'Exaustor', icon: 'i-fan' }, { k: 'cafe', label: 'Máquina de café', icon: 'i-cup' }, { k: 'oven', label: 'Forno', icon: 'i-flame' }],
         suite: [{ k: 'tv', label: 'Televisão', icon: 'i-tv' }],
-        banhosuite: [{ k: 'shower', label: 'Duche de chuva', icon: 'i-shower' }, { k: 'mirror', label: 'Espelhos LED', icon: 'i-bulb' }],
+        banhosuite: [{ k: 'tub', label: 'Hidromassagem (banheira pizza)', icon: 'i-shower' }, { k: 'shower', label: 'Duche de chuva', icon: 'i-shower' }, { k: 'mirror', label: 'Espelhos LED', icon: 'i-bulb' }],
         quarto2: [{ k: 'tv', label: 'Televisão', icon: 'i-tv' }],
         quarto3: [{ k: 'desk', label: 'Candeeiro da secretária', icon: 'i-bulb' }],
         banho: [{ k: 'shower', label: 'Duche', icon: 'i-shower' }],
@@ -1675,7 +1863,13 @@
             live.tv[r.key] = on; r.tv.screen.material = on ? promoMat : M.blackGlass;
             if (r.key === 'sala' && window.EAJPromo) { window.EAJPromo.music(on); window.EAJPromo.narrate(on); }
             if (on) live.tvStart = live.tvStart || performance.now();
-        } else if (k === 'fire') { live.fire = on; sala.fire.mesh.visible = on; if (!on) flameLight.intensity = 0; }
+        } else if (k === 'fire') { live.fire = on; sala.fire.mesh.visible = on; if (!on) flameLight.intensity = 0; fireSound(on); }
+        else if (k === 'tub') {
+            bsu.tubOn = on; var wm = bsu.tubWater.material, c0 = wm.color.clone(), c1 = new THREE.Color(on ? 0x5fd2e6 : 0x8fb9c2);
+            animate(900, function (e) { wm.color.copy(c0).lerp(c1, e); bsu.tubLed.emissiveIntensity = on ? 2.3 * e : 2.3 * (1 - e); bsu.tubLight.intensity = on ? 1.2 * e : 1.2 * (1 - e); });
+            bsu.bubbles.forEach(function (b) { b.visible = on; });
+            tubSound(on);
+        }
         else if (k === 'cafe') { coz.cafe.emissiveIntensity = on ? 2 : 0; live.cafe = on ? performance.now() : 0; if (!on) coz.steam.material.opacity = 0; }
         else if (k === 'fridge') {
             var F = coz.fridge, a0 = F.doorL.rotation.y, b0 = F.doorR.rotation.y; F.open = on;
@@ -1726,8 +1920,8 @@
     var heroHots = document.querySelector('[data-hero-hots]');
     var HERO_HOTS = [
         { k: 'suite', t: 'Suíte Principal', sub: 'Quarto + Casa de Banho', ic: 'i-star', p: ROOMS.suite.hot },
-        { k: 'quarto2', t: 'Quarto 2', sub: 'Casal', ic: 'i-home', p: ROOMS.quarto2.hot },
-        { k: 'sala', t: 'Sala Principal', sub: 'Pé-direito duplo', ic: 'i-home', p: ROOMS.sala.hot },
+        { k: 'quarto2', t: 'Suíte 2', sub: 'Quarto + Casa de Banho', ic: 'i-home', p: ROOMS.quarto2.hot },
+        { k: 'sala', t: 'Sala Principal', sub: 'Junto à entrada', ic: 'i-home', p: ROOMS.sala.hot },
         { k: 'escada', t: 'Escadaria Luxuosa', sub: 'Degraus flutuantes', ic: 'i-layers', p: ROOMS.escada.hot },
         { k: 'garagem', t: 'Garagem', sub: 'com Carregamento', ic: 'i-car', p: [11.45, G + 2.2, 3.3] }
     ];
@@ -1802,13 +1996,15 @@
             '<div class="mr-colors" role="group" aria-label="Cor das persianas">' + BLIND_COLORS.map(function (c) { return '<button type="button" data-bc="' + c[1] + '" style="--c:' + c[1] + '" title="' + c[0] + '" aria-label="Cor ' + c[0] + '" aria-pressed="' + (c[1] === cur0) + '"></button>'; }).join('') + '</div>' +
             '<p class="mr-cname">Cor: <b data-bcname>' + cname + '</b></p></div>' : '';
         var clima = (r.ac || r.thermo) ? '<div class="m-temp" data-temp><button type="button" data-t="-1" aria-label="Baixar temperatura">' + ico('i-minus') + '</button><output>' + r.temp + ' °C</output><button type="button" data-t="1" aria-label="Subir temperatura">' + ico('i-plus') + '</button></div>' : '';
+        var closet = '';
+        if (k === 'suite' && suite.closet) closet = '<div class="m-closet" role="group" aria-label="Roupeiro inteligente"><div class="mc-top">' + ico('i-layers') + '<span>Roupeiro inteligente</span><output data-closetout>' + closetLabel(suite.closet.cur) + '</output></div><div class="mc-cats">' + CLOSET_CATS.map(function (c) { return '<button type="button" data-closet="' + c[0] + '" aria-pressed="' + (suite.closet.cur === c[0]) + '">' + c[1] + '</button>'; }).join('') + '</div><p class="mc-hint">Escolha uma categoria ou toque nas prateleiras em 3D.</p></div>';
         panel.innerHTML =
             '<div class="mp-head"><div class="mp-phase" role="group" aria-label="Comparar antes e depois"><button type="button" data-ph="antes" aria-pressed="' + (r.phase === 'antes') + '">Antes</button><button type="button" data-ph="depois" aria-pressed="' + (r.phase === 'depois') + '">Depois</button></div>' +
             '<button type="button" class="mp-x" data-mp-close aria-label="Fechar painel">' + ico('i-close') + '</button></div>' +
             '<h3>' + esc(d.t) + '</h3>' +
             '<figure class="mp-thumb"><img alt="Visualização 3D: ' + esc(d.t) + '" src="' + thumb(k) + '" /></figure>' +
             '<p class="mp-desc">' + esc(d.d) + '</p>' +
-            (sw || remote ? '<div class="mp-sws" role="group" aria-label="Controlos da casa inteligente">' + sw + clima + remote + '</div>' : '') +
+            (sw || remote || closet ? '<div class="mp-sws" role="group" aria-label="Controlos da casa inteligente">' + sw + clima + remote + closet + '</div>' : '') +
             '<div class="mp-lists">' + list('Acabamentos', d.f) + list('Materiais', d.m) + list('Equipamentos', d.e) + list('Tecnologia inteligente', d.x) + list('Trabalhos da EAJ', d.w) + '</div>' +
             '<div class="mp-actions">' + (inside ? '<button type="button" class="m-btn m-btn-ghost" data-view-btn="ext">' + ico('i-arrow-left') + 'Ver a casa por fora</button>' : '<button type="button" class="m-btn m-btn-gold" data-enter="' + k + '">Entrar na divisão</button>') +
             '<a class="m-btn m-btn-line" href="#contacto" data-m-quote>Pedir orçamento</a></div>';
@@ -1833,6 +2029,7 @@
         if (b.hasAttribute('data-view-btn')) { setView(b.getAttribute('data-view-btn')); return; }
         if (b.hasAttribute('data-m-quote')) { closeExplorer(); return; }
         if (!r) return;
+        if (b.hasAttribute('data-closet')) { var cc = b.getAttribute('data-closet'); setCloset(cc); $$('[data-closet]', panel).forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); }); var co = panel.querySelector('[data-closetout]'); if (co) co.textContent = closetLabel(cc); return; }
         if (b.hasAttribute('data-bl')) { var a = b.getAttribute('data-bl'); r.bT = r.bT || 0; r.bTarget = a === 'up' ? 0 : a === 'down' ? 1 : r.bT; r.on.persianas = r.bTarget > 0.5; request(); return; }
         if (b.hasAttribute('data-bc')) { setBlindColor(r, b.getAttribute('data-bc')); $$('[data-bc]', panel).forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); }); var nm = panel.querySelector('[data-bcname]'); if (nm) nm.textContent = b.title; return; }
         if (b.hasAttribute('data-ph')) { setPhase(r, b.getAttribute('data-ph')); openPanel(r.key); return; }
@@ -1866,6 +2063,31 @@
         else if (b.hasAttribute('data-sheet')) { var s = 'sheet-' + b.getAttribute('data-sheet'), had = ui.classList.contains(s); ui.classList.remove('sheet-rooms', 'sheet-smart'); if (!had) ui.classList.add(s); }
         else if (b.hasAttribute('data-m-close')) closeExplorer();
     });
+    /* ── cor da fachada e das zonas exteriores (paredes, ripados, remates e pedra da garagem) ── */
+    var FACADE_DEFAULT = '#f4f0e9', facadeHue = 0;
+    var facadeBase = [[M.facadeWall, 0xf4f0e9], [M.facadeTrim, 0xf6f5f1], [M.facadeSlats, 0xf2e2d2], [M.facadeStone, 0xf2ebe1]].map(function (x) { var c = new THREE.Color(x[1]), h = {}; c.getHSL(h); return { m: x[0], h: h, orig: c }; });
+    function facadeSyncUI() {
+        var s = ui.querySelector('[data-fahue]'); if (s) s.value = Math.round(facadeHue);
+        var o = ui.querySelector('[data-faout]'); if (o) o.textContent = '#' + facadeBase[0].m.color.getHexString().toUpperCase();
+        var pk = ui.querySelector('[data-fapick]'); if (pk) pk.value = '#' + facadeBase[0].m.color.getHexString();
+    }
+    function facadeApply(hue) {
+        facadeHue = ((Number(hue) % 360) + 360) % 360;
+        facadeBase.forEach(function (b) { b.m.color.setHSL(facadeHue / 360, clamp(b.h.s + 0.42, 0.42, 0.82), clamp(b.h.l * 0.62, 0.3, 0.56)); });
+        facadeSyncUI(); request();
+    }
+    function facadePick(hex) { var h = {}; new THREE.Color(hex).getHSL(h); facadeApply(h.h * 360); }
+    function facadeReset() { facadeHue = 0; facadeBase.forEach(function (b) { b.m.color.copy(b.orig); }); facadeSyncUI(); request(); }
+    var mSmart = ui.querySelector('.m-smart');
+    mSmart && mSmart.addEventListener('input', function (e) {
+        var t = e.target;
+        if (t.hasAttribute('data-fahue')) facadeApply(+t.value);
+        else if (t.hasAttribute('data-fapick')) facadePick(t.value);
+    });
+    mSmart && mSmart.addEventListener('click', function (e) {
+        if (e.target.closest('[data-fareset]')) facadeReset();
+    });
+
     /* botões de movimento (toque) */
     var padTimer = null;
     $$('[data-move]', ui).forEach(function (b) {
@@ -1904,7 +2126,7 @@
         S.open = false; S.mode = 'hero';
         ROOM_ORDER.forEach(function (k) { var r = ROOMS[k]; DEV[k].forEach(function (d) { if (r.sw[d.k] && (d.k === 'tv' || d.k === 'shower')) setDev(r, d.k, false); }); });
         if (window.EAJPromo) window.EAJPromo.stopAll();
-        fanSound(false);
+        fanSound(false); fireSound(false); tubSound(false);
         document.documentElement.classList.remove('mansion-open');
         stage.classList.remove('is-exploring', 'panel-open', 'is-top'); ui.hidden = true; closePanel(true);
         S.view = 'ext'; S.room = null; fp.room = null; fp.active = false; tween = null; roomShadow(null);
@@ -1943,9 +2165,20 @@
         else if (S.view === 'top') { var k = cur.pos.y * 0.0016; cur.pos.x -= dx * k; cur.tgt.x -= dx * k; cur.pos.z -= dy * k; cur.tgt.z -= dy * k; }
         request();
     });
+    function pickCloset(e) {
+        var c = suite.closet; if (!c || S.room !== 'suite' || !c.picks.length) return false;
+        var rc = canvas.getBoundingClientRect(); ndc.set(((e.clientX - rc.left) / rc.width) * 2 - 1, -((e.clientY - rc.top) / rc.height) * 2 + 1);
+        ray.setFromCamera(ndc, camera);
+        var hits = ray.intersectObjects(c.picks, false), cat = null;
+        for (var i = 0; i < hits.length; i++) { var o = hits[i].object; if (o.userData.closetCat && o.parent && o.parent.visible) { cat = o.userData.closetCat; break; } }
+        if (!cat) return false;
+        setCloset(cat);
+        if (S.panelRoom === 'suite') { $$('[data-closet]', panel).forEach(function (x) { x.setAttribute('aria-pressed', String(x.getAttribute('data-closet') === cat)); }); var co = panel.querySelector('[data-closetout]'); if (co) co.textContent = closetLabel(cat); }
+        return true;
+    }
     function endPtr(e) {
         delete pointers[e.pointerId]; if (Object.keys(pointers).length < 2) pinch = null;
-        if (S.drag && S.drag.moved < 6 && e.type === 'pointerup' && S.view === 'top') pickTop(e);
+        if (S.drag && S.drag.moved < 6 && e.type === 'pointerup') { if (S.view === 'top') pickTop(e); else if (S.view === 'int' && S.room === 'suite') pickCloset(e); }
         if (!Object.keys(pointers).length) S.drag = null;
     }
     canvas.addEventListener('pointerup', endPtr); canvas.addEventListener('pointercancel', endPtr);
@@ -2012,6 +2245,7 @@
         var t = now / 1000;
         if (Object.keys(live.tv).some(function (k) { return live.tv[k]; }) && window.EAJPromo) { window.EAJPromo.draw(promoC, (now - live.tvStart) / 1000); promoT.needsUpdate = true; busy = true; }
         if (live.fire) { drawFlame(t); flameLight.intensity = 0.9 + Math.sin(t * 13) * 0.15 + Math.sin(t * 7.3) * 0.12; busy = true; }
+        if (bsu.tubOn) { var bu = bsu.bubbles; for (var bi = 0; bi < bu.length; bi++) { var bb = bu[bi], ud = bb.userData.b, ph = (t * (0.85 + (bi % 5) * 0.16) + ud.o) % 1; bb.position.set(ud.x, 0.46 + ph * 0.07, ud.z); bb.scale.setScalar(0.6 + Math.sin(ph * Math.PI) * 0.8); } busy = true; }
         if (live.cafe) { var c = (now - live.cafe) / 1000; coz.steam.material.opacity = c < 7 ? 0.55 * Math.min(1, c) * (0.7 + 0.3 * Math.sin(t * 4)) : Math.max(0, 0.55 - (c - 7) * 0.5); coz.steam.position.y = G + 1.2 + (c % 1.6) * 0.06; if (c > 8.2) { live.cafe = 0; coz.steam.material.opacity = 0; } busy = true; }
         if (live.hob || vapour.pts.visible) { if (vapourStep(dt)) busy = true; }
         if (live.ice) { iceStep(now); busy = true; }

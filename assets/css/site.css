@@ -1273,6 +1273,8 @@ html.mansion-open, html.mansion-open body { overflow: hidden; overscroll-behavio
     .m-close span { display: none; }
     .m-side { display: none; left: 10px; right: 10px; top: auto; bottom: calc(76px + env(safe-area-inset-bottom)); width: auto; max-height: 52%; }
     .m-ui.sheet-rooms .m-rooms, .m-ui.sheet-smart .m-smart { display: grid; }
+    .m-ui.sheet-smart .m-smart, .m-ui.sheet-rooms .m-rooms { max-height: 74%; }
+    .m-ui.sheet-smart .m-pad, .m-ui.sheet-rooms .m-pad { display: none !important; }
     .m-tabs { position: absolute; left: 10px; right: 10px; bottom: max(10px, env(safe-area-inset-bottom)); display: flex; gap: 8px; }
     .m-tabs button { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 52px; border: 0; border-radius: 16px; background: rgba(255,255,255,.92); backdrop-filter: blur(12px); font: 600 14px var(--sans); color: var(--hm-navy); box-shadow: 0 10px 24px -14px rgba(10,40,60,.5); }
     .m-tabs .ico { width: 18px; height: 18px; }
@@ -1316,6 +1318,32 @@ html.mansion-open .nav, html.mansion-open .chat-launch, html.mansion-open .tone,
 .mr-cname { margin: 10px 0 0; font-size: 12.5px; color: #b9c4cc; }
 .mr-cname b { color: #fff; font-weight: 600; }
 .mr-btns button:focus-visible, .mr-colors button:focus-visible { outline: 2px solid var(--hm-gold); outline-offset: 2px; }
+
+/* roupeiro inteligente (painel da suíte) */
+.m-closet { margin-top: 4px; padding: 14px; border-radius: 18px; background: linear-gradient(180deg, #fbf7f1, #f1e9dd); color: var(--hm-ink); box-shadow: inset 0 1px 0 #fff, 0 12px 26px -20px rgba(38,26,12,.55); }
+.mc-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; font: 600 13.5px var(--sans); color: #3d2c1c; }
+.mc-top span { display: inline-flex; align-items: center; gap: 8px; }
+.mc-top .ico { width: 16px; height: 16px; color: #a97a3c; }
+.mc-top output { font: 600 12.5px var(--sans); color: #8a5f2a; }
+.mc-cats { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+.mc-cats button { height: 36px; padding: 0 12px; border: 0; border-radius: 999px; background: #fff; color: #4a3826; font: 600 13px var(--sans); cursor: pointer; box-shadow: inset 0 0 0 1px rgba(74,56,38,.16); }
+.mc-cats button[aria-pressed="true"] { background: #3d2c1c; color: #fff; box-shadow: none; }
+.mc-cats button:focus-visible { outline: 2px solid var(--hm-gold); outline-offset: 2px; }
+.mc-hint { margin: 10px 0 0; font-size: 12px; line-height: 1.4; color: #6b5a48; }
+
+/* cor da fachada (painel lateral da casa inteligente) */
+.m-facade { margin-top: 4px; padding: 12px 12px 10px; border-radius: 16px; background: rgba(15,58,82,.05); display: grid; gap: 8px; }
+.mf-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; font: 600 13.5px var(--sans); color: var(--hm-ink); }
+.mf-top span { display: inline-flex; align-items: center; gap: 8px; }
+.mf-top .ico { width: 16px; height: 16px; color: #a97a3c; }
+.mf-reset { height: 30px; padding: 0 10px; border: 0; border-radius: 999px; background: #fff; color: var(--hm-navy); font: 600 12px var(--sans); cursor: pointer; box-shadow: inset 0 0 0 1px rgba(15,58,82,.16); white-space: nowrap; }
+.mf-reset:hover { background: var(--hm-navy); color: #fff; }
+.mf-row { display: flex; align-items: center; gap: 10px; font: 500 12.5px var(--sans); color: #4c5c66; }
+.mf-row > span { flex: 0 0 76px; }
+.mf-row input[type="range"] { flex: 1; min-width: 0; height: 28px; accent-color: #c6a066; cursor: pointer; }
+.mf-pick input[type="color"] { width: 46px; height: 32px; padding: 0; border: 0; border-radius: 10px; background: none; cursor: pointer; }
+.mf-pick output { font: 600 12.5px var(--sans); color: var(--hm-navy); }
+.mf-reset:focus-visible, .mf-row input:focus-visible { outline: 2px solid var(--hm-gold); outline-offset: 2px; }
 
 /* ═══════════════ VISITA VIRTUAL FOTOGRÁFICA ═══════════════ */
 html.tour-open, html.tour-open body { overflow: hidden; }
