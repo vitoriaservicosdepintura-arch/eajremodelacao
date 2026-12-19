@@ -7,7 +7,7 @@
     <meta name="description" content="Remodelações completas em todo o país, com sede na Batalha: casas de banho, cozinhas, pintura, pladur, eletricidade, canalização, carpintaria e alvenaria, coordenadas por uma só equipa. Fundada em 2026 por três irmãos. Tel. +351 911 103 256" />
     <meta name="theme-color" content="#ffffff" />
     <link rel="icon" type="image/png" href="assets/img/logo-eaj.png" />
-    <link rel="stylesheet" href="assets/css/site.css?v=20261219t" />
+    <link rel="stylesheet" href="assets/css/site.css?v=20261219z1" />
     <script>
         document.documentElement.classList.remove('no-js');
         try {
@@ -83,9 +83,15 @@
             </a>
 
             <nav class="nav-links" id="menu" aria-label="Principal">
-                <a class="nav-link" href="#sobre" data-cms="menu.a-1">Sobre nós</a>
-                <a class="nav-link" href="#servicos" data-cms="menu.a-2">Serviços</a>
-                <div class="has-sub" id="sub-projetos">
+                <a class="nav-link nav-3d" href="#topo" data-m-explore><svg class="ico"><use href="#i-home" /></svg><span>Casa 3D</span></a>
+                <button class="nav-link nav-3d" type="button" data-hero-view="top">Planta</button>
+                <button class="nav-link nav-3d" type="button" data-hero-view="rooms">Divisões</button>
+                <button class="nav-link nav-3d" type="button" data-hero-view="smart">Tecnologia</button>
+                <a class="nav-link nav-3d" href="#sobre">Sobre Nós</a>
+                <a class="nav-link nav-3d" href="#contacto">Contactos</a>
+                <a class="nav-link nav-site" href="#sobre" data-cms="menu.a-1">Sobre nós</a>
+                <a class="nav-link nav-site" href="#servicos" data-cms="menu.a-2">Serviços</a>
+                <div class="has-sub nav-site" id="sub-projetos">
                     <button class="nav-link" type="button" aria-expanded="false" aria-controls="sub-list" data-cms="menu.button-1">Projetos
                         <svg class="ico"><use href="#i-chevron" /></svg></button>
                     <div class="sub" id="sub-list">
@@ -94,8 +100,8 @@
                         <a href="#concluidos"><strong data-cms="menu.strong-3">Concluídos</strong><small data-cms="menu.small-3">Trabalhos já entregues</small></a>
                     </div>
                 </div>
-                <a class="nav-link" href="#clientes" data-cms="menu.a-3">Clientes</a>
-                <a class="nav-link" href="#contacto" data-cms="menu.a-4">Contacto</a>
+                <a class="nav-link nav-site" href="#clientes" data-cms="menu.a-3">Clientes</a>
+                <a class="nav-link nav-site" href="#contacto" data-cms="menu.a-4">Contacto</a>
                 <div class="menu-only"><a class="btn btn-primary" href="#contacto" data-cms="menu.a-5">Pedir orçamento</a></div>
             </nav>
 
@@ -113,16 +119,69 @@
     <main id="conteudo">
         <!-- ═════════ hero: a casa abre com o scroll ═════════ -->
         <section class="hero hero-m" id="topo" aria-label="Apresentação">
-            <div class="hm-sky" aria-hidden="true"><span class="hm-cloud c1"></span><span class="hm-cloud c2"></span><span class="hm-cloud c3"></span></div>
-            <p class="hm-giant" aria-hidden="true">EAJ</p>
-            <div class="hm-head">
-                <img class="hm-logo" src="assets/img/logo-eaj.png" alt="EAJ Remodelações" width="238" height="215" data-cms-img="hero.logo">
-                <div class="hm-panel">
-                    <h1 class="hm-title"><span class="l1" data-cms="hero.t1">Transformamos espaços.</span> <span class="l2"><span data-cms="hero.t2">Criamos</span> <em data-cms="hero.t3">casas extraordinárias.</em></span></h1>
-                    <p class="hm-sub" data-cms="hero.sub">Remodelação integral, arquitetura de interiores e acabamentos de excelência. Cada detalhe pensado para transformar a sua casa num espaço único, elegante e inteligente.</p>
-                </div>
-            </div>
+            <div class="hm-sky" aria-hidden="true"><span class="hm-glow"></span><span class="hm-stars"></span><span class="hm-cloud c1"></span><span class="hm-cloud c2"></span><span class="hm-cloud c3"></span></div>
             <div class="hm-zone" data-mansion-zone aria-hidden="true"></div>
+
+            <div class="hm-intro">
+                <h1 class="hm-title"><span data-cms="hero.t1">Transformamos espaços.</span> <span class="l2"><span data-cms="hero.t2">Criamos</span> <em data-cms="hero.t3">casas extraordinárias.</em></span></h1>
+                <p class="hm-sub" data-cms="hero.sub">Remodelação integral, arquitetura de interiores e acabamentos de excelência. Cada detalhe pensado para transformar a sua casa num espaço único, elegante e inteligente.</p>
+            </div>
+
+            <div class="hm-hero-ui">
+                <div class="hm-hots" data-hero-hots hidden></div>
+
+                <button type="button" class="hm-mini" data-hero-plan aria-label="Abrir a planta em vista superior">
+                    <span class="hm-mini-plan" aria-hidden="true">
+                        <svg viewBox="0 0 240 118" preserveAspectRatio="xMidYMid meet" role="presentation">
+                            <defs><linearGradient id="hmPlanBg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ddd3c3" /><stop offset="1" stop-color="#b7a58c" /></linearGradient></defs>
+                            <rect width="240" height="118" rx="10" fill="url(#hmPlanBg)" />
+                            <g stroke="#6d5b45" stroke-width="1.2">
+                                <rect x="14" y="58" width="60" height="46" rx="1.5" fill="#efe7d9" />
+                                <rect x="74" y="58" width="50" height="46" rx="1.5" fill="#e6d6bf" />
+                                <rect x="124" y="58" width="44" height="46" rx="1.5" fill="#dcc8ad" />
+                                <rect x="168" y="46" width="58" height="58" rx="1.5" fill="#cfc0aa" />
+                                <rect x="36" y="22" width="58" height="36" rx="1.5" fill="#f4eee4" />
+                                <rect x="94" y="22" width="58" height="36" rx="1.5" fill="#e9dccb" />
+                                <rect x="152" y="22" width="58" height="36" rx="1.5" fill="#ded0bb" />
+                            </g>
+                            <g fill="none" stroke="#8b775c" stroke-width="0.9" opacity=".8">
+                                <path d="M28 70h32v22H28zM88 70h22v20H88zM136 70h20v24h-20zM182 58h30v20h-30zM50 30h30v20H50zM108 30h30v20h-30zM166 30h30v20h-30z" />
+                            </g>
+                            <path d="M14 58h212M74 58v46M168 46v58M36 22v36M152 22v36" fill="none" stroke="#6d5b45" stroke-width="1" opacity=".55" />
+                            <circle cx="116" cy="57" r="13" fill="rgba(198,160,102,.28)" />
+                            <circle cx="116" cy="57" r="5.5" fill="#f4d08d" stroke="#7a5c2c" stroke-width="1.6" />
+                        </svg>
+                    </span>
+                    <span class="hm-mini-foot"><svg class="ico"><use href="#i-home" /></svg>Vista Superior<svg class="ico chev"><use href="#i-chevron" /></svg></span>
+                </button>
+
+                <button type="button" class="hm-explore" data-m-explore><svg class="ico"><use href="#i-eye" /></svg><span data-cms="hero.cta2">Explorar a mansão</span></button>
+
+                <aside class="hm-tech" aria-label="Tecnologia da casa">
+                    <button type="button" class="hm-tech-head" data-hero-view="smart"><svg class="ico"><use href="#i-bulb" /></svg><span>Tecnologia da Casa</span><svg class="ico chev"><use href="#i-arrow-right" /></svg></button>
+                    <ul>
+                        <li><svg class="ico"><use href="#i-bulb" /></svg>Iluminação Inteligente</li>
+                        <li><svg class="ico"><use href="#i-blinds" /></svg>Persianas Automáticas</li>
+                        <li><svg class="ico"><use href="#i-snow" /></svg>Climatização Inteligente</li>
+                        <li><svg class="ico"><use href="#i-shield" /></svg>Segurança Avançada</li>
+                        <li><svg class="ico"><use href="#i-fridge" /></svg>Eletrodomésticos Premium</li>
+                    </ul>
+                </aside>
+
+                <div class="hm-legend" aria-hidden="true">
+                    <span><svg class="ico"><use href="#i-mouse" /></svg>Arrastar para olhar</span>
+                    <span><b>+</b>Aproximar</span>
+                    <span><b>−</b>Afastar</span>
+                    <span><b>W</b>Avançar</span>
+                    <span><b>S</b>Recuar</span>
+                    <span><b>A</b>Esquerda</span>
+                    <span><b>D</b>Direita</span>
+                    <span><b>ESC</b>Menu</span>
+                </div>
+
+                <a class="hm-cta" href="#contacto"><span data-cms="hero.cta1">Transforme a sua casa</span><svg class="ico"><use href="#i-arrow-right" /></svg></a>
+            </div>
+
             <div class="mansion" data-mansion>
                 <canvas aria-label="Mansão contemporânea em 3D, remodelada pela EAJ" role="img"></canvas>
                 <img class="m-poster" src="assets/img/mansao.webp" alt="" width="1600" height="900" aria-hidden="true" loading="lazy">
@@ -179,17 +238,7 @@
                     </nav>
                 </div>
             </div>
-            <div class="hm-cta">
-                <a class="hm-btn hm-btn-primary" href="#contacto" data-cms="hero.cta1">Transforme a sua casa</a>
-                <button type="button" class="hm-btn hm-btn-ghost" data-m-explore><svg class="ico"><use href="#i-eye" /></svg><span data-cms="hero.cta2">Explorar a mansão</span></button>
             </div>
-            <nav class="hm-strip" aria-label="Serviços">
-                <a href="#servicos" data-cms="hero.s1">Cozinhas</a>
-                <a href="#servicos" data-cms="hero.s2">Casas de banho</a>
-                <a href="#servicos" data-cms="hero.s3">Interiores</a>
-                <a href="#servicos" data-cms="hero.s4">Fachadas</a>
-                <a href="#servicos" data-cms="hero.s5">Casa inteligente</a>
-            </nav>
         </section>
 
         <!-- ═════════ 01 sobre nós ═════════ -->
@@ -644,7 +693,7 @@
     <script src="assets/js/cms.js?v=20261219t"></script>
     <script src="assets/js/three.min.js"></script>
     <script src="assets/js/promo.js?v=20261219p"></script>
-    <script src="assets/js/mansion.js?v=20261219t"></script>
+    <script src="assets/js/mansion.js?v=20261219z1"></script>
     <script src="assets/js/tour.js?v=20261219t"></script>
     <script src="assets/js/site.js?v=20261219m"></script>
     <script src="assets/js/i18n.js?v=20261219m"></script>
