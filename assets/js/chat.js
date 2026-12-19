@@ -72,7 +72,6 @@
                 state.cid = d.cid || state.cid;
                 state.msgs.push({ role: 'assistant', content: d.reply }); save();
                 bubble('bot', fmt(d.reply));
-                if (window.EAJVoice) window.EAJVoice.speak(d.reply);
                 if (d.leadSaved) bubble('bot', '<span class="chat-ok">✓</span> ' + esc({ en: 'Request sent to the team.', es: 'Solicitud enviada al equipo.' }[window.EAJ_LANG] || 'Pedido enviado à equipa.'));
                 actions(d.acao);
             })
