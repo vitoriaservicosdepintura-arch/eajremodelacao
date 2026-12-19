@@ -106,23 +106,34 @@
 
             if (m.type === 'progress') {
                 var pct = Math.min(100, Math.round((m.loaded / m.total) * 100));
-                progresso(T('A transferir a voz… ', 'Downloading the voice… ', 'Descargando la voz… ') + pct + '%');
+                progresso(pct < 100
+                    ? T('A transferir a voz… ', 'Downloading the voice… ', 'Descargando la voz… ') + pct + '%'
+                    : T('A preparar a voz…', 'Getting the voice ready…', 'Preparando la voz…'));
                 return;
             }
 
             if (m.type === 'ready') {
-                state.ready = true; state.loading = false; paint();
-                fecharBarra();
-                notice(T('Voz ligada. Vou ler as respostas em voz alta.',
-                         'Voice on. I will read the answers aloud.',
-                         'Voz activada. Leeré las respuestas en voz alta.'), 'is-ok');
-                limpar('.chat-voice-note.is-ok', 4000);
-                drain();
+                /* O motor só carrega mesmo o modelo na primeira síntese, e essa
+                   demora ~10s. Fazemo-la já, em silêncio, para que a primeira
+                   resposta ao visitante saia num instante. */
+                state.warming = true;
+                worker.postMessage({ type: 'speak', id: 0, text: 'Olá.', voice: vozAtual() });
                 return;
             }
 
             if (m.type === 'audio') {
                 fecharBarra();
+                /* id 0 é o aquecimento: o áudio é descartado, não se ouve nada. */
+                if (m.id === 0) {
+                    state.warming = false;
+                    state.ready = true; state.loading = false; paint();
+                    notice(T('Voz ligada. Vou ler as respostas em voz alta.',
+                             'Voice on. I will read the answers aloud.',
+                             'Voz activada. Leeré las respuestas en voz alta.'), 'is-ok');
+                    limpar('.chat-voice-note.is-ok', 4000);
+                    drain();
+                    return;
+                }
                 var job = state.pending[m.id];
                 delete state.pending[m.id];
                 if (job) job.resolve(m.wav);
@@ -130,7 +141,7 @@
             }
 
             if (m.type === 'error') {
-                if (m.fatal) {
+                if (m.fatal || m.id === 0) {
                     falhou(T('Não consegui carregar a voz. Verifique a ligação e tente outra vez.',
                              'Could not load the voice. Check your connection and try again.',
                              'No pude cargar la voz. Compruebe la conexión e inténtelo de nuevo.'));
