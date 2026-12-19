@@ -2736,6 +2736,6 @@
         open: openExplorer, close: closeExplorer, view: setView, enter: enterRoom, panel: openPanel,
         phase: function (k, ph) { setPhase(ROOMS[k], ph); }, smart: smart, dev: function (k, d, on) { setDev(ROOMS[k], d, on); },
         night: setNight, state: function () { return { view: S.view, room: S.room, floor: S.floor, open: S.open }; },
-        render: function () { frame(performance.now()); }, rooms: ROOMS, info: info, _fp: fp, _move: fpMove
+        render: function () { frame(performance.now()); }, rooms: ROOMS, info: info, _fp: fp, _move: fpMove, _scene: scene, _three: THREE
     };
 })();
