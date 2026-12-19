@@ -396,6 +396,90 @@
         pts.name = 'ceu-estrelado'; pts.frustumCulled = false; pts.visible = false; pts.renderOrder = -1; scene.add(pts); return pts;
     })();
 
+    /* ───────── vida no exterior: vento na vegetação, nuvens, aves de dia e pirilampos à noite ───────── */
+    var WIND = { value: 0 };
+    function windify(src, amp) {
+        var m = src.clone(); m.name = (src.name || 'veg') + '-vento';
+        m.onBeforeCompile = function (sh) {
+            sh.uniforms.uWT = WIND;
+            sh.vertexShader = 'uniform float uWT;\n' + sh.vertexShader.replace('#include <begin_vertex>',
+                '#include <begin_vertex>\n' +
+                'float wh = max(position.y - 1.2, 0.0);\n' +
+                'float wp = position.x * 0.31 + position.z * 0.23;\n' +
+                'float wg = sin(uWT * 0.9 + wp) * 0.6 + sin(uWT * 1.7 + wp * 2.1) * 0.4;\n' +
+                'transformed.x += wg * wh * ' + amp.toFixed(4) + ';\n' +
+                'transformed.z += sin(uWT * 1.1 + wp * 1.3 + 1.7) * wh * ' + (amp * 0.7).toFixed(4) + ';\n' +
+                'transformed.y += sin(uWT * 2.3 + wp * 3.0) * 0.012 * min(wh, 3.0);\n');
+        };
+        m.customProgramCacheKey = function () { return 'vento' + amp; };
+        return m;
+    }
+    M.foliageW = windify(M.foliage, 0.016); M.foliage2W = windify(M.foliage2, 0.016);
+    M.plantW = windify(M.plant, 0.014); M.plant2W = windify(M.plant2, 0.014);
+
+    var life = (function () {
+        var g = new THREE.Group(); g.name = 'vida'; scene.add(g);
+        var rr = rand(77), i;
+        /* nuvens: aglomerados de elipsoides macios que derivam devagar */
+        var cmat = new THREE.MeshLambertMaterial({ color: 0xffffff, transparent: true, opacity: 0.82, fog: false, depthWrite: false });
+        var clouds = [];
+        for (i = 0; i < 7; i++) {
+            var c = new THREE.Group(), n = 5 + ((rr() * 4) | 0);
+            for (var j = 0; j < n; j++) {
+                var s = new THREE.Mesh(new THREE.IcosahedronGeometry(1, 1), cmat);
+                s.position.set((j - n / 2) * 4.2 + rr() * 2, rr() * 1.6, (rr() - 0.5) * 5);
+                s.scale.set(4.5 + rr() * 3, 1.6 + rr() * 1.1, 3 + rr() * 2.2); c.add(s);
+            }
+            c.position.set(-140 + i * 46 + rr() * 20, 52 + rr() * 22, -120 + rr() * 90);
+            c.userData.sp = 0.9 + rr() * 1.2; g.add(c); clouds.push(c);
+        }
+        /* aves: duas asas triangulares que batem enquanto rodam sobre a propriedade */
+        var wingGeo = new THREE.BufferGeometry();
+        wingGeo.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, -0.12, 0.9, 0, 0.05, 0, 0, 0.22], 3)); wingGeo.computeVertexNormals();
+        var bmat = new THREE.MeshBasicMaterial({ color: 0x1d2228, side: THREE.DoubleSide, fog: false });
+        var birds = [];
+        for (i = 0; i < 6; i++) {
+            var b = new THREE.Group(), wl = new THREE.Mesh(wingGeo, bmat), wr = new THREE.Mesh(wingGeo, bmat);
+            wr.scale.x = -1; b.add(wl); b.add(wr);
+            b.scale.setScalar(1.3 + rr() * 0.6); b.userData = { wl: wl, wr: wr, r: 30 + rr() * 22, h: 17 + rr() * 9, a: rr() * 6.28, w: 0.16 + rr() * 0.1, f: 7 + rr() * 3, cx: 1.5, cz: 3 };
+            g.add(b); birds.push(b);
+        }
+        /* pirilampos: pontos luminosos que flutuam no jardim à noite */
+        var nf = 46, fp = new Float32Array(nf * 3), fd = [];
+        for (i = 0; i < nf; i++) fd.push({ x: -15 + rr() * 33, y: 0.4 + rr() * 2.4, z: -9 + rr() * 23, p: rr() * 6.28, s: 0.25 + rr() * 0.5 });
+        var fg = new THREE.BufferGeometry(); fg.setAttribute('position', new THREE.BufferAttribute(fp, 3));
+        var fm = new THREE.PointsMaterial({ color: 0xd8ff7a, size: 4, sizeAttenuation: false, transparent: true, opacity: 0.9, depthWrite: false, blending: THREE.AdditiveBlending });
+        var flies = new THREE.Points(fg, fm); flies.frustumCulled = false; flies.visible = false; g.add(flies);
+        return { g: g, clouds: clouds, birds: birds, flies: flies, fd: fd, fp: fp, cmat: cmat };
+    })();
+    var lifeAcc = 0;
+    function lifeStep(dt, now) {
+        if (reduce) { WIND.value = 0; return false; }
+        var vis = S.mode === 'hero' ? heroVisible : (S.view === 'ext' || S.view === 'top' || S.room === 'jardim');
+        if (!vis) return false;
+        lifeAcc += dt; if (lifeAcc < (lowEnd ? 0.05 : 0.022)) return true; var d = lifeAcc; lifeAcc = 0;
+        var t = now / 1000, night = S.night, i;
+        WIND.value = t;
+        life.clouds.forEach(function (c) { c.visible = !night; c.position.x += c.userData.sp * d; if (c.position.x > 170) c.position.x = -170; });
+        life.birds.forEach(function (b) {
+            var u = b.userData; b.visible = !night; if (night) return;
+            u.a += u.w * d; var x = u.cx + Math.cos(u.a) * u.r, z = u.cz + Math.sin(u.a) * u.r * 0.7;
+            b.position.set(x, u.h + Math.sin(t * 0.5 + u.a * 3) * 0.8, z);
+            b.rotation.y = -u.a + (u.w > 0 ? 0 : Math.PI) - Math.PI / 2 + Math.PI;
+            var fl = Math.sin(t * u.f + u.a * 5) * 0.55; u.wl.rotation.z = fl; u.wr.rotation.z = -fl;
+        });
+        life.flies.visible = night;
+        if (night) {
+            for (i = 0; i < life.fd.length; i++) {
+                var f = life.fd[i];
+                life.fp[i * 3] = f.x + Math.sin(t * f.s + f.p) * 0.9; life.fp[i * 3 + 1] = f.y + Math.sin(t * f.s * 1.7 + f.p * 2) * 0.35; life.fp[i * 3 + 2] = f.z + Math.cos(t * f.s * 0.8 + f.p) * 0.9;
+            }
+            life.flies.geometry.attributes.position.needsUpdate = true;
+            life.flies.material.opacity = 0.55 + 0.4 * Math.sin(t * 2.1);
+        }
+        return true;
+    }
+
     var hemi = new THREE.HemisphereLight(0x9fb4dc, 0x4a3b38, 0.34); scene.add(hemi);
     var sun = new THREE.DirectionalLight(0xffb273, 1.25);
     sun.position.set(28, 9, 20);
@@ -490,7 +574,7 @@
     function tree(x, z, s, m2) {
         var r = rand((x * 31 + z * 17) | 0 || 3);
         CY(trees, M.trunk, x, 1.4 * s, z, 0.1 * s, 0.16 * s, 2.8 * s, 8);
-        for (var i = 0; i < 11; i++) SP(trees, i % 3 ? M.foliage : (m2 || M.foliage2), x + (r() - 0.5) * 2.5 * s, (2.9 + r() * 2.0) * s, z + (r() - 0.5) * 2.5 * s, (0.72 + r() * 0.62) * s, 1, 0.85, 1, 1);
+        for (var i = 0; i < 11; i++) SP(trees, i % 3 ? M.foliageW : (m2 ? M.foliageW : M.foliage2W), x + (r() - 0.5) * 2.5 * s, (2.9 + r() * 2.0) * s, z + (r() - 0.5) * 2.5 * s, (0.72 + r() * 0.62) * s, 1, 0.85, 1, 1);
     }
     tree(-13.4, -3, 1.2); tree(-13.6, 4.6, 1.0, M.foliage); tree(-12.8, 10.6, 0.8);
     tree(16.4, -3.5, 1.15); tree(16.6, 5.6, 0.95); tree(15.8, 10.8, 0.8, M.foliage);
@@ -520,7 +604,7 @@
         var top = grp(g); top.position.set(tx, h, tz);
         var nf = 18;
         for (var k = 0; k < nf; k++) {
-            var len = (2.6 + (k % 4) * 0.24) * (scale || 1), m = new THREE.Mesh(frondGeo(len, len * 0.22), k % 2 ? M.plant2 : M.plant);
+            var len = (2.6 + (k % 4) * 0.24) * (scale || 1), m = new THREE.Mesh(frondGeo(len, len * 0.22), k % 2 ? M.plant2W : M.plantW);
             m.rotation.order = 'YXZ'; m.rotation.y = k * 2.39996; m.rotation.x = 0.12 + (k % 5) * 0.17; m.rotation.z = ((k % 3) - 1) * 0.16;
             m.position.y = (k % 3) * 0.07; m.castShadow = true; m.receiveShadow = true; top.add(m);
         }
@@ -2570,6 +2654,7 @@
         else { busy = stepTween(now) || busy; if (!tween) fpApply(); busy = keysStep(dt) || busy; if (!tween && S.view === 'int') fpApply(); }
         busy = blindsStep(dt) || busy;
         busy = waterStep(dt, now) || busy;
+        busy = lifeStep(dt, now) || busy;
         /* animações */
         for (var i = anims.length - 1; i >= 0; i--) { var a = anims[i], k = clamp((now - a.t0) / a.dur, 0, 1); a.fn(ease(k)); if (k >= 1) { anims.splice(i, 1); a.done && a.done(); } else busy = true; }
         var t = now / 1000;
