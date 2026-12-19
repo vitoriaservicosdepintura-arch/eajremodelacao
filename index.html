@@ -205,11 +205,11 @@
                         <h2>Divisões</h2>
                         <ol>
                             <li><button type="button" data-go="sala"><b>Sala principal</b><small>Junto à entrada</small></button></li>
-                            <li><button type="button" data-go="cozinha"><b>Cozinha gourmet</b><small>No lugar da antiga sala</small></button></li>
-                            <li><button type="button" data-go="escada"><b>Escadaria</b><small>Degraus flutuantes</small></button></li>
+                            <li><button type="button" data-go="cozinha"><b>Cozinha gourmet</b><small>Ilha de 4 m e zona de refeições</small></button></li>
+                            <li><button type="button" data-go="escada"><b>Escadaria</b><small>Na sala, em pé-direito duplo</small></button></li>
                             <li><button type="button" data-go="banho"><b>Casa de banho social</b><small>Corredor de entrada</small></button></li>
                             <li><button type="button" data-go="suite"><b>Suíte principal</b><small>Piso 1 · closet interativo</small></button></li>
-                            <li><button type="button" data-go="banhosuite"><b>Casa de banho da suíte</b><small>Banheira pizza + duche</small></button></li>
+                            <li><button type="button" data-go="banhosuite"><b>Casa de banho da suíte</b><small>Banheira de hidromassagem + duche</small></button></li>
                             <li><button type="button" data-go="quarto2"><b>Suíte 2</b><small>Quarto + Casa de Banho</small></button></li>
                             <li><button type="button" data-go="quarto3"><b>Suíte 3</b><small>Quarto + Casa de Banho</small></button></li>
                             <li><button type="button" data-go="jardim"><b>Exterior e jardim</b><small>Piscina e lounge</small></button></li>
@@ -223,8 +223,20 @@
                         <button type="button" class="m-sw" data-smart="clima" aria-pressed="false"><svg class="ico"><use href="#i-snow" /></svg><span>Climatização</span><b class="m-sw-track"><i></i></b></button>
                         <button type="button" class="m-sw is-on" data-smart="exterior" aria-pressed="true"><svg class="ico"><use href="#i-bulb" /></svg><span>Iluminação exterior</span><b class="m-sw-track"><i></i></b></button>
                         <button type="button" class="m-sw" data-smart="noite" aria-pressed="false"><svg class="ico"><use href="#i-moon" /></svg><span>Ver de noite</span><b class="m-sw-track"><i></i></b></button>
+                        <button type="button" class="m-sw is-on" data-smart="ambiente" aria-pressed="true"><svg class="ico"><use href="#i-volume" /></svg><span>Som ambiente (dia/noite)</span><b class="m-sw-track"><i></i></b></button>
+                        <button type="button" class="m-sw" data-smart="musica" aria-pressed="false"><svg class="ico"><use href="#i-volume-off" /></svg><span>Música de fundo</span><b class="m-sw-track"><i></i></b></button>
                         <div class="m-facade" role="group" aria-label="Cor da fachada">
-                            <div class="mf-top"><span><svg class="ico"><use href="#i-bulb" /></svg>Cor da fachada</span><button type="button" class="mf-reset" data-fareset>Voltar à cor padrão</button></div>
+                            <div class="mf-top"><span><svg class="ico"><use href="#i-paint" /></svg>Cor da fachada</span><button type="button" class="mf-reset" data-fareset>Voltar à cor padrão</button></div>
+                            <div class="mf-swatches" role="group" aria-label="Cores sugeridas para a fachada">
+                                <button type="button" data-faswatch="#f4f0e9" style="--sw:#f4f0e9" aria-pressed="true" aria-label="Branco areia"></button>
+                                <button type="button" data-faswatch="#e6ded2" style="--sw:#e6ded2" aria-pressed="false" aria-label="Areia"></button>
+                                <button type="button" data-faswatch="#d7cdbd" style="--sw:#d7cdbd" aria-pressed="false" aria-label="Taupe claro"></button>
+                                <button type="button" data-faswatch="#c9b79c" style="--sw:#c9b79c" aria-pressed="false" aria-label="Terra clara"></button>
+                                <button type="button" data-faswatch="#b7bfb2" style="--sw:#b7bfb2" aria-pressed="false" aria-label="Verde salva"></button>
+                                <button type="button" data-faswatch="#9fb0b8" style="--sw:#9fb0b8" aria-pressed="false" aria-label="Azul pedra"></button>
+                                <button type="button" data-faswatch="#8d8f8c" style="--sw:#8d8f8c" aria-pressed="false" aria-label="Cinza pedra"></button>
+                                <button type="button" data-faswatch="#5f6a6b" style="--sw:#5f6a6b" aria-pressed="false" aria-label="Grafite esverdeado"></button>
+                            </div>
                             <label class="mf-row"><span>Misturador</span><input type="range" min="0" max="360" step="1" value="0" data-fahue aria-label="Misturador de cor da fachada" /></label>
                             <label class="mf-row mf-pick"><span>Escolher cor</span><input type="color" value="#f4f0e9" data-fapick aria-label="Seletor de cor da fachada" /><output data-faout>#F4F0E9</output></label>
                         </div>
