@@ -168,6 +168,7 @@
 
         /* casa 3D: textos dos painéis das divisões */
         window.__eajCMS = c;
+        try { document.dispatchEvent(new CustomEvent('eaj:cms')); } catch (e) {}
         if (!isPreview) {
             try { localStorage.setItem(CACHE, JSON.stringify({ built: built, defaultTone: c.theme && c.theme.defaultTone, content: c })); } catch (e) {}
             var dt = c.theme && c.theme.defaultTone, chosen = null;

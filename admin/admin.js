@@ -116,7 +116,7 @@
         Promise.all([
             api('content').catch(function () { return {}; }),
             fetch('/index.html', { cache: 'no-store' }).then(function (r) { return r.text(); }),
-            fetch('/assets/js/house.js', { cache: 'no-store' }).then(function (r) { return r.text(); }).catch(function () { return ''; })
+            fetch('/assets/js/mansion.js', { cache: 'no-store' }).then(function (r) { return r.text(); }).catch(function () { return ''; })
         ]).then(function (res) {
             S.published = normalize(res[0]);
             S.draft = clone(S.published);
@@ -179,8 +179,8 @@
     }
     function allTexts() { return S.fields.texts.concat(addedTexts()); }
     function allImages() { return S.fields.images.concat(addedImages()); }
-    var CARD_SEL = '.house-pins, .house-ctrl, article, figure, .fact, .step, .founder, .area, .channel, .footer-col, .field, .sec-head, .hero-copy, .nav-links, .nav-end, .hero-foot, .hero-hint, form, .filters';
-    var CARD_NAME = { svc: 'Serviço', job: 'Obra em andamento', done: 'Projeto concluído', quote: 'Testemunho', ba: 'Antes e depois', value: 'Valor', step: 'Passo', fact: 'Número', founder: 'Fundador', channel: 'Contacto', 'footer-col': 'Coluna', field: 'Campo do formulário', 'sec-head': 'Cabeçalho da secção', 'hero-copy': 'Texto do topo', 'nav-links': 'Ligações do menu', 'nav-end': 'Botões do menu', 'hero-foot': 'Números do topo', area: 'Zona de trabalho', 'house-pins': 'Etiquetas da casa 3D', 'house-ctrl': 'Ajuda da casa 3D' };
+    var CARD_SEL = '.hm-head, .hm-cta, .hm-strip, .m-rooms, .m-smart, .house-pins, .house-ctrl, article, figure, .fact, .step, .founder, .area, .channel, .footer-col, .field, .sec-head, .hero-copy, .nav-links, .nav-end, .hero-foot, .hero-hint, form, .filters';
+    var CARD_NAME = { 'hm-head': 'Topo: painel azul', 'hm-cta': 'Topo: botões', 'hm-strip': 'Topo: serviços', 'm-rooms': 'Mansão: lista de divisões', 'm-smart': 'Mansão: casa inteligente', svc: 'Serviço', job: 'Obra em andamento', done: 'Projeto concluído', quote: 'Testemunho', ba: 'Antes e depois', value: 'Valor', step: 'Passo', fact: 'Número', founder: 'Fundador', channel: 'Contacto', 'footer-col': 'Coluna', field: 'Campo do formulário', 'sec-head': 'Cabeçalho da secção', 'hero-copy': 'Texto do topo', 'nav-links': 'Ligações do menu', 'nav-end': 'Botões do menu', 'hero-foot': 'Números do topo', area: 'Zona de trabalho', 'house-pins': 'Etiquetas da casa 3D', 'house-ctrl': 'Ajuda da casa 3D' };
 
     function ownText(el) {
         return Array.prototype.filter.call(el.childNodes, function (n) { return n.nodeType === 3 && n.nodeValue.trim(); }).map(function (n) { return n.nodeValue.trim(); }).join(' ');
@@ -312,7 +312,7 @@
         aparencia: ['Cores e fontes', 'As quatro cores do site e as letras dos títulos e do texto'],
         avaliacoes: ['Avaliações', 'Avaliações reais do Google, mostradas em carrossel no site'],
         contactos: ['Contactos e Google', 'Telefone, email, morada, redes sociais e como o site aparece no Google'],
-        casa: ['Casa 3D', 'Textos das divisões da casa animada']
+        casa: ['Mansão 3D', 'Textos das 9 divisões da mansão interativa']
     };
     function route() {
         var h = (location.hash || '#painel').slice(1);
@@ -730,21 +730,24 @@
     });
 
     /* ───────────────────────── casa 3d ───────────────────────── */
-    var ROOM_NAME = { cozinha: 'Cozinha', banho: 'Casa de banho', sala: 'Sala', quarto: 'Quarto' };
+    var ROOM_NAME = { sala: 'Sala principal', cozinha: 'Cozinha gourmet', escada: 'Escadaria', banho: 'Casa de banho social', suite: 'Suíte principal', banhosuite: 'Casa de banho da suíte', quarto2: 'Segundo quarto', quarto3: 'Terceiro quarto', jardim: 'Exterior e jardim' };
+    var ROOM_LISTS = [['f', 'Acabamentos'], ['m', 'Materiais'], ['e', 'Equipamentos'], ['x', 'Tecnologia inteligente'], ['w', 'Trabalhos da EAJ']];
     function renderRooms() {
         $('#rooms').innerHTML = Object.keys(ROOM_NAME).map(function (k) {
-            var d = S.roomDefaults[k] || { t: '', d: '', w: [] }, o = S.draft.rooms[k] || {};
+            var d = S.roomDefaults[k] || { t: '', d: '' }, o = S.draft.rooms[k] || {};
             return '<div class="card"><div class="card-head"><h2>' + ROOM_NAME[k] + '</h2></div><div class="stack">' +
-                '<label class="fld"><span>Título</span><input data-room="' + k + '" data-f="t" value="' + esc(o.t || '') + '" placeholder="' + esc(d.t) + '" /></label>' +
-                '<label class="fld"><span>Descrição</span><textarea data-room="' + k + '" data-f="d" rows="3" placeholder="' + esc(d.d) + '">' + esc(o.d || '') + '</textarea></label>' +
-                '<label class="fld"><span>Trabalhos<small>separados por vírgulas</small></span><input data-room="' + k + '" data-f="w" value="' + esc((o.w || []).join(', ')) + '" placeholder="' + esc((d.w || []).join(', ')) + '" /></label>' +
+                '<label class="fld"><span>Título</span><input data-room="' + k + '" data-f="t" value="' + esc(o.t || '') + '" placeholder="' + esc(d.t || '') + '" /></label>' +
+                '<label class="fld"><span>Descrição</span><textarea data-room="' + k + '" data-f="d" rows="3" placeholder="' + esc(d.d || '') + '">' + esc(o.d || '') + '</textarea></label>' +
+                ROOM_LISTS.map(function (l) {
+                    return '<label class="fld"><span>' + l[1] + '<small>separados por vírgulas</small></span><input data-room="' + k + '" data-f="' + l[0] + '" value="' + esc((o[l[0]] || []).join(', ')) + '" placeholder="' + esc((d[l[0]] || []).join(', ')) + '" /></label>';
+                }).join('') +
                 '</div></div>';
         }).join('');
     }
     $('#rooms').addEventListener('input', function (e) {
         var k = e.target.getAttribute('data-room'), f = e.target.getAttribute('data-f'); if (!k) return;
         var r = S.draft.rooms[k] = S.draft.rooms[k] || {}, v = e.target.value;
-        if (f === 'w') { var arr = v.split(',').map(function (x) { return x.trim(); }).filter(Boolean); if (arr.length) r.w = arr; else delete r.w; }
+        if (f !== 't' && f !== 'd') { var arr = v.split(',').map(function (x) { return x.trim(); }).filter(Boolean); if (arr.length) r[f] = arr; else delete r[f]; }
         else if (v.trim()) r[f] = v; else delete r[f];
         if (!Object.keys(r).length) delete S.draft.rooms[k];
         changed();

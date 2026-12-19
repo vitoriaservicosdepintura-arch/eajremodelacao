@@ -7,7 +7,7 @@
     <meta name="description" content="Remodelações completas em todo o país, com sede na Batalha: casas de banho, cozinhas, pintura, pladur, eletricidade, canalização, carpintaria e alvenaria, coordenadas por uma só equipa. Fundada em 2026 por três irmãos. Tel. +351 911 103 256" />
     <meta name="theme-color" content="#ffffff" />
     <link rel="icon" type="image/png" href="assets/img/logo-eaj.png" />
-    <link rel="stylesheet" href="assets/css/site.css?v=20261219f" />
+    <link rel="stylesheet" href="assets/css/site.css?v=20261219m" />
     <script>
         document.documentElement.classList.remove('no-js');
         try {
@@ -40,6 +40,15 @@
         <symbol id="i-rotate" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" /><path d="M3 3v5h5" /></symbol>
         <symbol id="i-bulb" viewBox="0 0 24 24"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5" /><path d="M9 18h6" /><path d="M10 22h4" /></symbol>
         <symbol id="i-fridge" viewBox="0 0 24 24"><path d="M5 6a4 4 0 0 1 4-4h6a4 4 0 0 1 4 4v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6Z" /><path d="M5 10h14" /><path d="M15 7v6" /></symbol>
+        <symbol id="i-flame" viewBox="0 0 24 24"><path d="M12 3c1 3.5 5 5.5 5 10a5 5 0 0 1-10 0c0-2 1-3.5 2-4.5 0 2 1 3 2 3 0-3-1-5 1-8.5Z" /></symbol>
+        <symbol id="i-cup" viewBox="0 0 24 24"><path d="M4 9h12v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5Z" /><path d="M16 11h1.5a2.5 2.5 0 0 1 0 5H16" /><path d="M8 3c0 1.5 1 1.5 1 3M12 3c0 1.5 1 1.5 1 3" /></symbol>
+        <symbol id="i-blinds" viewBox="0 0 24 24"><path d="M4 4h16M5 4v12M19 4v12M5 8h14M5 12h14M5 16h14M12 16v4" /></symbol>
+        <symbol id="i-snow" viewBox="0 0 24 24"><path d="M12 2v20M4.5 6.5l15 11M19.5 6.5l-15 11M9 4l3 2 3-2M9 20l3-2 3 2" /></symbol>
+        <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" /></symbol>
+        <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11 12 4l9 7" /><path d="M5 10v10h14V10" /><path d="M10 20v-5h4v5" /></symbol>
+        <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5Z" /><path d="m3 13 9 5 9-5" /></symbol>
+        <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" /><circle cx="12" cy="12" r="3" /></symbol>
+        <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5Z" /></symbol>
         <symbol id="i-tv" viewBox="0 0 24 24"><rect width="20" height="15" x="2" y="7" rx="2" ry="2" /><polyline points="17 2 12 7 7 2" /></symbol>
         <symbol id="i-shower" viewBox="0 0 24 24"><path d="m4 4 2.5 2.5" /><path d="M13.5 6.5a4.95 4.95 0 0 0-7 7" /><path d="M15 5 5 15" /><path d="M14 17v.01" /><path d="M10 16v.01" /><path d="M13 13v.01" /><path d="M16 10v.01" /><path d="M11 20v.01" /><path d="M17 14v.01" /><path d="M20 11v.01" /></symbol>
         <symbol id="i-arrow-up" viewBox="0 0 24 24"><path d="m5 12 7-7 7 7" /><path d="M12 19V5" /></symbol>
@@ -97,77 +106,83 @@
 
     <main id="conteudo">
         <!-- ═════════ hero: a casa abre com o scroll ═════════ -->
-        <section class="hero" id="topo" aria-label="Apresentação">
-            <div class="hero-pin">
-                <div class="wrap hero-grid">
-                    <div class="hero-copy">
-                        <p class="hero-place rise" data-cms="topo.p-1"><svg class="ico"><use href="#i-pin" /></svg>Sede na Batalha · obras em todo o país</p>
-                        <h1 class="rise" style="--d:60ms" data-cms="topo.h1-1">A casa inteira, remodelada por uma só equipa</h1>
-                        <p class="hero-sub rise" style="--d:120ms" data-cms="topo.p-2">Casas de banho, cozinhas, eletricidade, canalização, carpintaria, alvenaria, pintura e pladur. Coordenamos todas as frentes da obra, do orçamento à entrega da chave.</p>
-                        <div class="hero-actions rise" style="--d:180ms">
-                            <a class="btn btn-primary" href="#contacto" data-cms="topo.a-1">Pedir orçamento</a>
-                            <a class="btn btn-secondary" href="#antes-depois" data-cms="topo.a-2">Ver projetos</a>
-                        </div>
-                    </div>
-
-                </div>
-
-                <div class="house" data-house>
-                    <canvas aria-label="Casa em 3D que se abre para mostrar as divisões em obra" role="img"></canvas>
-                    <div class="house-ctrl" role="group" aria-label="Rodar e aproximar a casa">
-                        <span class="hc-hint" data-cms="topo.span-1">Arraste para rodar · clique na casa e use a roda para aproximar</span>
-                        <div class="facade">
-                            <button type="button" class="facade-btn" aria-expanded="false" aria-label="Escolher a cor de tinta da fachada"><svg class="ico"><use href="#i-paint" /></svg><span>Cor da fachada</span></button>
-                            <div class="facade-list" role="group" aria-label="Cores de tinta da fachada"></div>
-                        </div>
-                        <div class="rp-zoom">
-                            <button type="button" data-oz="out" aria-label="Afastar"><svg class="ico"><use href="#i-minus" /></svg></button>
-                            <button type="button" data-oz="reset" aria-label="Repor vista"><svg class="ico"><use href="#i-rotate" /></svg></button>
-                            <button type="button" data-oz="in" aria-label="Aproximar"><svg class="ico"><use href="#i-plus" /></svg></button>
-                        </div>
-                    </div>
-                    <div class="house-pins">
-                        <button class="pin" type="button" data-room="cozinha"><i></i><span data-cms="topo.span-2">Cozinha</span></button>
-                        <button class="pin" type="button" data-room="banho"><i></i><span data-cms="topo.span-3">Casa de banho</span></button>
-                        <button class="pin" type="button" data-room="sala"><i></i><span data-cms="topo.span-4">Sala</span></button>
-                        <button class="pin" type="button" data-room="quarto"><i></i><span data-cms="topo.span-5">Quarto</span></button>
-                    </div>
-                    <div class="room-panel" role="region" aria-label="Divisão remodelada" aria-hidden="true">
-                        <div class="rp-top">
-                            <div class="rp-phase" role="group" aria-label="Comparar">
-                                <button type="button" data-phase="antes" aria-pressed="true" class="is-on">Em obra</button>
-                                <button type="button" data-phase="depois" aria-pressed="false">Remodelada</button>
-                            </div>
-                            <button class="rp-back" type="button" data-back><svg class="ico"><use href="#i-arrow-left" /></svg><span class="rp-back-l">Voltar à casa</span><span class="rp-back-s">Voltar</span></button>
-                            <button class="rp-min" type="button" data-min aria-expanded="true" aria-label="Recolher painel"><svg class="ico"><use href="#i-chevron" /></svg></button>
-                        </div>
-                        <h3 data-p="title">Divisão</h3>
-                        <div class="rp-switches" data-p="switches" role="group" aria-label="Interruptores"></div>
-                        <p data-p="desc"></p>
-                        <ul class="rp-works" data-p="works"></ul>
-                        <div class="rp-view">
-                            <span class="rp-hint">Arraste para os lados para rodar e para cima ou baixo para mover · dois dedos para aproximar</span>
-                            <div class="rp-zoom" role="group" aria-label="Aproximar">
-                                <button type="button" data-pan="up" aria-label="Mover a vista para cima"><svg class="ico"><use href="#i-arrow-up" /></svg></button>
-                                <button type="button" data-pan="down" aria-label="Mover a vista para baixo"><svg class="ico rp-down"><use href="#i-arrow-up" /></svg></button>
-                                <button type="button" data-zoom="out" aria-label="Afastar"><svg class="ico"><use href="#i-minus" /></svg></button>
-                                <button type="button" data-zoom="reset" aria-label="Repor vista"><svg class="ico"><use href="#i-rotate" /></svg></button>
-                                <button type="button" data-zoom="in" aria-label="Aproximar"><svg class="ico"><use href="#i-plus" /></svg></button>
-                            </div>
-                        </div>
-                        <a class="btn btn-primary btn-sm" href="#contacto" data-p="quote">Pedir orçamento para esta divisão</a>
-                    </div>
-                </div>
-
-                <div class="wrap hero-foot">
-                    <div class="hero-facts">
-                        <p class="fact-inline"><b class="num" data-count="89" data-cms="topo.b-1">89</b><span data-cms="topo.span-6">projetos</span></p>
-                        <p class="fact-inline"><b data-cms="topo.b-2">24 h</b><span data-cms="topo.span-7">para responder a um pedido</span></p>
-                        <p class="fact-inline"><b class="num" data-cms="topo.b-3">2026</b><span data-cms="topo.span-8">ano de fundação</span></p>
-                    </div>
-                    <p class="hero-hint" aria-hidden="true"><span class="hint-a" data-cms="topo.span-9">Desça para abrir a casa</span><span class="hint-b" data-cms="topo.span-10">Clique numa divisão para a ver remodelada</span><span class="hint-track"><i></i></span></p>
+        <section class="hero hero-m" id="topo" aria-label="Apresentação">
+            <div class="hm-sky" aria-hidden="true"><span class="hm-cloud c1"></span><span class="hm-cloud c2"></span><span class="hm-cloud c3"></span></div>
+            <p class="hm-giant" aria-hidden="true">EAJ</p>
+            <div class="hm-head">
+                <img class="hm-logo" src="assets/img/logo-eaj.png" alt="EAJ Remodelações" width="238" height="215" data-cms-img="hero.logo">
+                <div class="hm-panel">
+                    <h1 class="hm-title"><span class="l1" data-cms="hero.t1">Transformamos espaços.</span> <span class="l2"><span data-cms="hero.t2">Criamos</span> <em data-cms="hero.t3">casas extraordinárias.</em></span></h1>
+                    <p class="hm-sub" data-cms="hero.sub">Remodelação integral, arquitetura de interiores e acabamentos de excelência. Cada detalhe pensado para transformar a sua casa num espaço único, elegante e inteligente.</p>
                 </div>
             </div>
+            <div class="hm-zone" data-mansion-zone aria-hidden="true"></div>
+            <div class="mansion" data-mansion>
+                <canvas aria-label="Mansão contemporânea em 3D, remodelada pela EAJ" role="img"></canvas>
+                <img class="m-poster" src="assets/img/mansao.webp" alt="" width="1600" height="900" aria-hidden="true" loading="lazy">
+                <div class="m-hots" hidden></div>
+                <div class="m-ui" hidden data-view="ext">
+                    <header class="m-top">
+                        <img class="m-logo" src="assets/img/logo-eaj-claro.png" alt="EAJ Remodelações" width="238" height="215">
+                        <div class="m-seg" role="group" aria-label="Vista">
+                            <button type="button" data-view="ext" aria-pressed="true"><svg class="ico"><use href="#i-home" /></svg><span>Exterior</span></button>
+                            <button type="button" data-view="top" aria-pressed="false"><svg class="ico"><use href="#i-layers" /></svg><span>Planta</span></button>
+                            <button type="button" data-view="int" aria-pressed="false"><svg class="ico"><use href="#i-eye" /></svg><span>Interior</span></button>
+                        </div>
+                        <div class="m-seg m-floors" role="group" aria-label="Piso">
+                            <button type="button" data-floor="0" aria-pressed="true">Piso 0</button>
+                            <button type="button" data-floor="1" aria-pressed="false">Piso 1</button>
+                        </div>
+                        <button type="button" class="m-rooms-btn" data-sheet="rooms" aria-label="Escolher divisão"><svg class="ico"><use href="#i-layers" /></svg><span>Divisões</span></button>
+                        <button type="button" class="m-close" data-m-close><span>Voltar ao site</span><svg class="ico"><use href="#i-close" /></svg></button>
+                    </header>
+                    <aside class="m-side m-rooms" aria-label="Divisões">
+                        <h2>Divisões</h2>
+                        <ol>
+                            <li><button type="button" data-go="sala"><b>Sala principal</b><small>Pé-direito duplo</small></button></li>
+                            <li><button type="button" data-go="cozinha"><b>Cozinha gourmet</b><small>Ilha em mármore</small></button></li>
+                            <li><button type="button" data-go="escada"><b>Escadaria</b><small>Degraus flutuantes</small></button></li>
+                            <li><button type="button" data-go="banho"><b>Casa de banho social</b><small>Piso 0</small></button></li>
+                            <li><button type="button" data-go="suite"><b>Suíte principal</b><small>Piso 1</small></button></li>
+                            <li><button type="button" data-go="banhosuite"><b>Casa de banho da suíte</b><small>Duche walk-in</small></button></li>
+                            <li><button type="button" data-go="quarto2"><b>Segundo quarto</b><small>Piso 1</small></button></li>
+                            <li><button type="button" data-go="quarto3"><b>Terceiro quarto</b><small>Com secretária</small></button></li>
+                            <li><button type="button" data-go="jardim"><b>Exterior e jardim</b><small>Piscina e lounge</small></button></li>
+                        </ol>
+                    </aside>
+                    <aside class="m-side m-smart" aria-label="Casa inteligente">
+                        <h2>Casa inteligente</h2>
+                        <button type="button" class="m-sw is-on" data-smart="luzes" aria-pressed="true"><svg class="ico"><use href="#i-bulb" /></svg><span>Luzes interiores</span><b class="m-sw-track"><i></i></b></button>
+                        <button type="button" class="m-sw" data-smart="persianas" aria-pressed="false"><svg class="ico"><use href="#i-blinds" /></svg><span>Cortinas e estores</span><b class="m-sw-track"><i></i></b></button>
+                        <button type="button" class="m-sw" data-smart="clima" aria-pressed="false"><svg class="ico"><use href="#i-snow" /></svg><span>Climatização</span><b class="m-sw-track"><i></i></b></button>
+                        <button type="button" class="m-sw is-on" data-smart="exterior" aria-pressed="true"><svg class="ico"><use href="#i-bulb" /></svg><span>Iluminação exterior</span><b class="m-sw-track"><i></i></b></button>
+                        <button type="button" class="m-sw" data-smart="noite" aria-pressed="false"><svg class="ico"><use href="#i-moon" /></svg><span>Ver de noite</span><b class="m-sw-track"><i></i></b></button>
+                    </aside>
+                    <section class="m-panel" hidden aria-live="polite"></section>
+                    <div class="m-pad" role="group" aria-label="Andar dentro da divisão">
+                        <button type="button" data-move="l" aria-label="Olhar para a esquerda"><svg class="ico m-rl"><use href="#i-arrow-left" /></svg></button>
+                        <button type="button" data-move="f" aria-label="Avançar"><svg class="ico"><use href="#i-arrow-up" /></svg></button>
+                        <button type="button" data-move="b" aria-label="Recuar"><svg class="ico m-down"><use href="#i-arrow-up" /></svg></button>
+                        <button type="button" data-move="r" aria-label="Olhar para a direita"><svg class="ico m-rr"><use href="#i-arrow-left" /></svg></button>
+                    </div>
+                    <p class="m-help"><span class="mh-ext">Arraste para rodar · role para aproximar · toque num ponto para ver a divisão</span><span class="mh-int">Arraste para olhar · W S para andar · A D para virar · Esc para sair</span><span class="mh-top">Toque numa divisão da planta</span></p>
+                    <nav class="m-tabs" aria-label="Painéis">
+                        <button type="button" data-sheet="rooms"><svg class="ico"><use href="#i-layers" /></svg>Divisões</button>
+                        <button type="button" data-sheet="smart"><svg class="ico"><use href="#i-bulb" /></svg>Casa inteligente</button>
+                    </nav>
+                </div>
+            </div>
+            <div class="hm-cta">
+                <a class="hm-btn hm-btn-primary" href="#contacto" data-cms="hero.cta1">Transforme a sua casa</a>
+                <button type="button" class="hm-btn hm-btn-ghost" data-m-explore><svg class="ico"><use href="#i-eye" /></svg><span data-cms="hero.cta2">Explorar a mansão</span></button>
+            </div>
+            <nav class="hm-strip" aria-label="Serviços">
+                <a href="#servicos" data-cms="hero.s1">Cozinhas</a>
+                <a href="#servicos" data-cms="hero.s2">Casas de banho</a>
+                <a href="#servicos" data-cms="hero.s3">Interiores</a>
+                <a href="#servicos" data-cms="hero.s4">Fachadas</a>
+                <a href="#servicos" data-cms="hero.s5">Casa inteligente</a>
+            </nav>
         </section>
 
         <!-- ═════════ 01 sobre nós ═════════ -->
@@ -579,11 +594,12 @@
     </div>
 
     <script type="application/json" id="reviews-default">[{"nome": "Ricardo Silva", "estrelas": 5, "data": "há uma semana", "fonte": "Google", "texto": "Contratei esta empresa para pintar duas divisões da minha casa e fiquei muito satisfeito. Em apenas dois dias prepararam, pintaram, arrumaram e limparam tudo. …"}, {"nome": "Revisor de habitissimo", "estrelas": 4, "data": "há 2 meses", "fonte": "habitissimo", "link": "https://www.habitissimo.pt/pro/ej-remodelacoes", "texto": "Posso dizer e para já que, foi rápido no contacto, rápido a ir ao local, pontual, tomou notas, deu ideias e rápido no orçamento bem detalhado e aberto a …"}, {"nome": "Emanuel Coelho", "estrelas": 5, "data": "há 2 meses", "fonte": "Google", "texto": "Pedi orçamento para umas reparações ainda da tempestade Kristen. Foram rápidos a orçamentar e a realizar as obras que não precisavam de terceiros (encomendas de material). Um telhado, electricidade e madeiras dos roupeiros"}, {"nome": "Revisor de habitissimo", "estrelas": 4, "data": "há 2 meses", "fonte": "habitissimo", "link": "https://www.habitissimo.pt/pro/ej-remodelacoes", "texto": "Foi a primeira vez que recorri a este contacto .Expliquei o problema,fui bem recebida,bem aconselhada e o trabalho decorreu de uma forma profissional e muito amável. Obrigada, Eduardo."}, {"nome": "João Pedrosa", "estrelas": 5, "data": "há 9 meses", "fonte": "Google", "texto": "Excelentes profissionais! Prazos cumpridos e qualidade na execução"}]</script>
-    <script src="assets/js/cms.js?v=20261216f"></script>
+    <script src="assets/js/cms.js?v=20261219m"></script>
     <script src="assets/js/three.min.js"></script>
-    <script src="assets/js/house.js?v=20261216f"></script>
-    <script src="assets/js/site.js?v=20261216f"></script>
-    <script src="assets/js/i18n.js?v=20261216f"></script>
+    <script src="assets/js/promo.js?v=20261219m"></script>
+    <script src="assets/js/mansion.js?v=20261219m"></script>
+    <script src="assets/js/site.js?v=20261219m"></script>
+    <script src="assets/js/i18n.js?v=20261219m"></script>
     <script src="assets/js/chat.js?v=20261219d"></script>
     <script src="assets/js/voice.js?v=20261219f"></script>
 </body>

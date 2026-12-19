@@ -29,13 +29,13 @@ function clean(c) {
         if (f && ['default', 'google', 'upload'].includes(f.source)) fonts[s] = { source: f.source, name: str(f.name, 60) || '', url: str(f.url, 300) || '' };
     });
     const rooms = {};
-    ['cozinha', 'banho', 'sala', 'quarto'].forEach(k => {
+    ['sala', 'cozinha', 'escada', 'banho', 'suite', 'banhosuite', 'quarto2', 'quarto3', 'jardim'].forEach(k => {
         const r = (c.rooms || {})[k];
         if (!r) return;
         const o = {};
         if (str(r.t, 120)) o.t = str(r.t, 120);
         if (str(r.d, 600)) o.d = str(r.d, 600);
-        if (Array.isArray(r.w)) o.w = r.w.map(w => str(w, 60)).filter(Boolean).slice(0, 8);
+        ['w', 'f', 'm', 'e', 'x'].forEach(f => { if (Array.isArray(r[f])) { const a = r[f].map(w => str(w, 80)).filter(Boolean).slice(0, 10); if (a.length) o[f] = a; } });
         if (Object.keys(o).length) rooms[k] = o;
     });
     const contacts = cleanMap(c.contacts, 200);
