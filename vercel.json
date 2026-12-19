@@ -2,7 +2,6 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "headers": [
     {
-      "comment": "Isolamento entre origens: deixa o motor de voz usar vários núcleos do processador (SharedArrayBuffer) em vez de um só, tornando a fala cerca de 3x mais rápida. O site não carrega recursos de terceiros, por isso o isolamento não afeta mais nada, e 'credentialless' mantém o descarregamento do modelo de voz a funcionar. Navegadores sem suporte continuam a funcionar, apenas mais devagar.",
       "source": "/(.*)",
       "headers": [
         { "key": "Cross-Origin-Opener-Policy", "value": "same-origin" },
