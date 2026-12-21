@@ -245,17 +245,18 @@
     pbrTo(M.marble, 'marble', { rx: 0.32, nor: true, ns: 0.4, tint: 0xffffff });
     pbrTo(M.beigeStone, 'beige', { rx: 0.33, rough: true, tint: 0xf2ebe1, ns: 0.55 });
     pbrTo(M.poolDeck, 'beige', { rx: 0.38, rough: true, tint: 0xf6efe5, ns: 0.6 });
-    pbrTo(M.stone, 'stone', { rx: 0.42, rough: true, tint: 0xffffff, ns: 0.7 });
-    pbrTo(M.paving, 'stone', { rx: 0.32, rough: true, tint: 0xb9bfc4, ns: 0.55 });
+    var HD = lowEnd ? '' : '_hd';
+    pbrTo(M.stone, 'stone' + HD, { rx: 0.42, rough: true, tint: 0xffffff, ns: 0.7 });
+    pbrTo(M.paving, 'stone' + HD, { rx: 0.32, rough: true, tint: 0xb9bfc4, ns: 0.55 });
     pbrTo(M.lawn, 'grass', { rx: 0.2, nor: false, tint: 0x9dc77b });
     pbrTo(M.land, 'grass', { rx: 0.16, nor: false, tint: 0x55684f });
     pbrTo(M.tile, 'beige', { rx: 0.42, rough: true, tint: 0xf7f2e9, ns: 0.5 });
     pbrTo(M.poolTile, 'mosaic', { rx: 1.6, nor: true, tint: 0x7ec4e4, ns: 0.7 });
-    pbrTo(M.wallIn, 'stucco', { rx: 0.45, rough: true, tint: 0xf4f0e9, ns: 0.35 });
-    pbrTo(M.wallWarm, 'stucco', { rx: 0.45, rough: true, tint: 0xeee4d5, ns: 0.35 });
-    pbrTo(M.white, 'stucco', { rx: 0.5, rough: true, tint: 0xf7f5f0, ns: 0.35 });
-    pbrTo(M.facadeWall, 'stucco', { rx: 0.5, rough: true, tint: 0xf4f0e9, ns: 0.35 });
-    pbrTo(M.facadeTrim, 'stucco', { rx: 0.55, rough: true, tint: 0xf6f5f1, ns: 0.28 });
+    pbrTo(M.wallIn, 'stucco' + HD, { rx: 0.45, rough: true, tint: 0xf4f0e9, ns: 0.35 });
+    pbrTo(M.wallWarm, 'stucco' + HD, { rx: 0.45, rough: true, tint: 0xeee4d5, ns: 0.35 });
+    pbrTo(M.white, 'stucco' + HD, { rx: 0.5, rough: true, tint: 0xf7f5f0, ns: 0.35 });
+    pbrTo(M.facadeWall, 'stucco' + HD, { rx: 0.5, rough: true, tint: 0xf4f0e9, ns: 0.35 });
+    pbrTo(M.facadeTrim, 'stucco' + HD, { rx: 0.55, rough: true, tint: 0xf6f5f1, ns: 0.28 });
     pbrTo(M.facadeSlats, 'slats', { rx: 1, nor: true, ns: 0.9, tint: 0xf2e2d2 });
     pbrTo(M.facadeStone, 'beige', { rx: 0.33, rough: true, tint: 0xf2ebe1, ns: 0.55 });
     pbrTo(M.cream, 'linen', { rx: 3, rough: true, tint: 0xe7dccb, ns: 0.8 });
@@ -382,6 +383,18 @@
     })();
 
     /* céu estrelado (só de noite): pontos numa esfera enorme que acompanha a câmara */
+    var envSky = { day: null, night: null, cur: 'dusk' };
+    function setEnvSky(night) {
+        var k = night ? 'night' : 'day'; if (lowEnd || envSky.cur === k) return;
+        function use(rt) { if (rt && rt.texture) { scene.environment = rt.texture; envSky.cur = k; request(); } }
+        if (envSky[k]) { use(envSky[k]); return; }
+        texLoader.load(TEXBASE + k + '_sky.jpg', function (t) {
+            t.mapping = THREE.EquirectangularReflectionMapping; t.encoding = THREE.sRGBEncoding;
+            try { envSky[k] = pmrem.fromEquirectangular(t); } catch (e) { return; }
+            if ((S.night ? 'night' : 'day') === k) use(envSky[k]);
+        });
+    }
+
     var stars = (function () {
         var n = 900, pos = new Float32Array(n * 3), col = new Float32Array(n * 3), rs = rand(31), i, u, v, y, r, a, k;
         for (i = 0; i < n; i++) {
@@ -1978,7 +1991,7 @@
         animate(500, function (k) { extLed.emissiveIntensity = lerp(f, t, k); ext.lights.forEach(function (l) { l.intensity = lerp(l.intensity, on ? (S.night ? 1.9 : 1.35) : 0, k); }); jardim.poolLed.emissiveIntensity = lerp(jardim.poolLed.emissiveIntensity, on ? (S.night ? 1.5 : 0.6) : 0, k); jardim.poolLight.intensity = lerp(pl0, plt, k); });
     }
     function setNight(on) {
-        S.night = on; stage.classList.toggle('is-night', on); stars.visible = on;
+        S.night = on; stage.classList.toggle('is-night', on); stars.visible = on; setEnvSky(on);
         renderer.toneMappingExposure = on ? 1.16 : 1.06;
         if (scene.fog) { scene.fog.color.setHex(on ? 0x0b1a2b : 0x3b4266); scene.fog.density = on ? 0.0045 : 0.0026; }
         daylight();
