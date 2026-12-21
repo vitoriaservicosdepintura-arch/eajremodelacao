@@ -836,7 +836,32 @@
     function cush(p, m, x, y, z, w, h, d, r, ry, rx, rz) {
         var me = new THREE.Mesh(roundGeo(w, h, d, r), m); me.position.set(x, y, z); me.rotation.set(rx || 0, ry || 0, rz || 0); me.castShadow = true; me.receiveShadow = true; p.add(me); return me;
     }
+    /* mobiliário modelado no Blender (assets/js/furn-assets.js): geometria partilhada entre instâncias */
+    var FG = {};
+    function furnGeo(name, mn) {
+        var k = name + ':' + mn; if (FG[k]) return FG[k];
+        var d = window.EAJ_FURN && window.EAJ_FURN[name] && window.EAJ_FURN[name][mn]; if (!d) return null;
+        function dec(str, T) { var bin = atob(str), u = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return new T(u.buffer); }
+        var Pp = dec(d.p, Int16Array), N = dec(d.n, Int8Array), I = dec(d.i, Uint16Array), n = Pp.length / 3, pf = new Float32Array(Pp.length), nf = new Float32Array(N.length), uv = new Float32Array(n * 2), i;
+        for (i = 0; i < Pp.length; i++) pf[i] = Pp[i] / 2000;
+        for (i = 0; i < N.length; i++) nf[i] = N[i] / 127;
+        for (i = 0; i < n; i++) { /* UV por projeção na face dominante */
+            var ax = Math.abs(nf[i * 3]), ay = Math.abs(nf[i * 3 + 1]), az = Math.abs(nf[i * 3 + 2]), x = pf[i * 3], y = pf[i * 3 + 1], z = pf[i * 3 + 2];
+            if (ay >= ax && ay >= az) { uv[i * 2] = x; uv[i * 2 + 1] = z; } else if (ax >= az) { uv[i * 2] = z; uv[i * 2 + 1] = y; } else { uv[i * 2] = x; uv[i * 2 + 1] = y; }
+        }
+        var g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pf, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nf, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setIndex(new THREE.BufferAttribute(I, 1));
+        return (FG[k] = g);
+    }
+    function furn(name, p, x, y, z, ry, sx, mats) {
+        if (!window.EAJ_FURN || !window.EAJ_FURN[name]) return null;
+        var g = grp(p); g.position.set(x, y, z); g.rotation.y = ry || 0; g.scale.x = sx || 1;
+        Object.keys(window.EAJ_FURN[name]).forEach(function (mn) {
+            var m = mats[mn] || M.black, me = new THREE.Mesh(furnGeo(name, mn), m); me.castShadow = true; me.receiveShadow = true; g.add(me);
+        });
+        return g;
+    }
     function sofa(p, x, z, ry, len, m, y) {
+        var fb = furn('sofa', p, x, y, z, ry, len / 3, { fabric: m, pa: M.sageFabric, pb: M.beigeFabric, pc: M.terracotta, pd: M.creamLight, black: M.black }); if (fb) return fb;
         var s = grp(p); s.position.set(x, y, z); s.rotation.y = ry || 0;
         [-1, 1].forEach(function (k) { BC(s, M.black, k * (len / 2 - 0.22), 0.06, 0.32, 0.06, 0.12, 0.06); BC(s, M.black, k * (len / 2 - 0.22), 0.06, -0.32, 0.06, 0.12, 0.06); });
         cush(s, m, 0, 0.22, 0, len, 0.22, 0.92, 0.08);
@@ -857,6 +882,7 @@
         return s;
     }
     function armchair(p, x, z, ry, m, y) {
+        var fb = furn('armchair', p, x, y, z, ry, 1, { fabric: m, pb: M.beigeFabric, black: M.black }); if (fb) return fb;
         var a = grp(p); a.position.set(x, y, z); a.rotation.y = ry || 0;
         /* base giratória em estrela, como nas poltronas de couro da referência */
         CY(a, M.black, 0, 0.16, 0, 0.05, 0.055, 0.26, 14); CY(a, M.black, 0, 0.03, 0, 0.28, 0.3, 0.035, 20);
@@ -894,12 +920,14 @@
     function lampFloor(p, x, y, z, led) { CY(p, M.black, x, y + 0.78, z, 0.014, 0.014, 1.56, 8); CY(p, M.black, x, y + 0.02, z, 0.16, 0.17, 0.035, 24); CY(p, led, x, y + 1.58, z, 0.17, 0.24, 0.28, 24); }
     function pendantDome(p, x, yTop, z, len, led) { CY(p, M.black, x, yTop - len / 2, z, 0.006, 0.006, len, 6); var d = new THREE.Mesh(new THREE.SphereGeometry(0.2, 20, 12, 0, 6.3, 0, 1.6), M.black); d.position.set(x, yTop - len, z); d.castShadow = true; p.add(d); SP(p, led, x, yTop - len - 0.05, z, 0.065, 1, 1, 1, 1); }
     function stool(p, x, y, z) {
+        if (furn('stool', p, x, y, z, 0, 1, { fabric: M.cognac, black: M.black, brass: M.brass })) return;
         cush(p, M.cognac, x, y + 0.73, z, 0.42, 0.09, 0.4, 0.06);
         cush(p, M.cognac, x, y + 1.0, z + 0.18, 0.4, 0.3, 0.08, 0.05, 0, -0.16);
         [[0.15, 0.14], [-0.15, 0.14], [0.15, -0.14], [-0.15, -0.14]].forEach(function (l) { CY(p, M.black, x + l[0], y + 0.35, z + l[1], 0.015, 0.02, 0.7, 8); });
         CY(p, M.brass, x, y + 0.24, z + 0.14, 0.012, 0.012, 0.3, 8).rotation.z = Math.PI / 2; CY(p, M.brass, x, y + 0.24, z - 0.14, 0.012, 0.012, 0.3, 8).rotation.z = Math.PI / 2;
     }
     function bed(p, x, z, ry, w, y, throwM, headM) {
+        var fb = furn('bed', p, x, y, z, ry, w / 1.6, { oak: M.oak, linen: M.linen, duvet: M.creamLight, throw: throwM || M.sageFabric, head: headM || M.beigeFabric, black: M.black }); if (fb) return fb;
         var b = grp(p); b.position.set(x, y, z); b.rotation.y = ry || 0; /* cabeceira em -z local */
         var L = 2.1;
         [-1, 1].forEach(function (k) { BC(b, M.black, k * (w / 2 - 0.12), 0.05, L / 2 - 0.2, 0.07, 0.1, 0.07); BC(b, M.black, k * (w / 2 - 0.12), 0.05, -L / 2 + 0.2, 0.07, 0.1, 0.07); });
@@ -927,7 +955,7 @@
         var scr = new THREE.Mesh(new THREE.PlaneGeometry(w * 0.97, w * 0.545), mat || M.blackGlass); scr.position.z = 0.022; t.add(scr); scr.userData.dyn = true;
         return { g: t, screen: scr };
     }
-    function chair(p, x, y, z, ry, m) { var c = grp(p); c.position.set(x, y, z); c.rotation.y = ry || 0; BC(c, m, 0, 0.46, 0, 0.46, 0.08, 0.46); BC(c, m, 0, 0.75, -0.21, 0.44, 0.5, 0.06); [[-0.19, -0.19], [0.19, -0.19], [-0.19, 0.19], [0.19, 0.19]].forEach(function (l) { CY(c, M.woodDark, l[0], 0.22, l[1], 0.018, 0.014, 0.44, 6); }); return c; }
+    function chair(p, x, y, z, ry, m) { var fc = furn('chair', p, x, y, z, ry, 1, { fabric: m, wood: M.woodDark }); if (fc) return fc; var c = grp(p); c.position.set(x, y, z); c.rotation.y = ry || 0; BC(c, m, 0, 0.46, 0, 0.46, 0.08, 0.46); BC(c, m, 0, 0.75, -0.21, 0.44, 0.5, 0.06); [[-0.19, -0.19], [0.19, -0.19], [-0.19, 0.19], [0.19, 0.19]].forEach(function (l) { CY(c, M.woodDark, l[0], 0.22, l[1], 0.018, 0.014, 0.44, 6); }); return c; }
     /* carro elétrico: carroçaria paramétrica suave (superelipses), vidros panorâmicos, jantes com travões, faróis LED, espelhos e sombra de contacto */
     function car(p, x, y, z, ry) {
         var c = grp(p, 'carro-eletrico'); c.position.set(x, y, z); c.rotation.y = ry || 0;
