@@ -160,6 +160,8 @@
         frame: std({ color: 0x202326, roughness: 0.32, metalness: 0.65 }),
         glass: std({ color: 0x9cbccb, roughness: 0.03, metalness: 0.25, transparent: true, opacity: 0.24, depthWrite: false, envMapIntensity: 2.1, clearcoat: 1, clearcoatRoughness: 0.02 }),
         glassRail: std({ color: 0xcfe0e6, roughness: 0.02, metalness: 0.1, transparent: true, opacity: 0.16, depthWrite: false, envMapIntensity: 1.7 }),
+        gymFloor: std({ color: 0x33373b, roughness: 0.72, metalness: 0.02 }),
+        curtain: std({ color: 0xefe9dd, roughness: 0.96, side: THREE.DoubleSide, transparent: true, opacity: 0.94 }),
         mirror: std({ color: 0xe4ebee, roughness: 0.015, metalness: 1.0, envMapIntensity: 1.7 }),
         lawn: std({ map: TX.grass, color: 0xffffff, roughness: 1 }),
         land: std({ map: TX.grass, color: 0xffffff, roughness: 1 }),
@@ -468,7 +470,7 @@
 
     /* relva com folhas individuais: tufos em instâncias que balançam com o vento */
     (function () {
-        var rects = [[-15, -11, -8, 12], [14.2, 18, -8, 12], [-11, 14.2, -8, -5.6], [-1.6, 5.2, 6.8, 12], [8, 14.2, 3, 12]];
+        var rects = [[-15, -11, -8, 12], [14.2, 32, -8, -5.4], [16.4, 32, 2.9, 12], [24.2, 32, -5.3, 2.9], [-11, 14.2, -8, -5.6], [-1.6, 5.2, 6.8, 12], [8, 9.1, 3, 12]];
         var per = lowEnd ? 1800 : 11000, rg = rand(913), total = 0, area = rects.map(function (r) { var a = (r[1] - r[0]) * (r[3] - r[2]); total += a; return a; });
         var tuft = [], idx = [], H = 0.13, k, b;
         for (b = 0; b < 3; b++) {
@@ -532,7 +534,7 @@
     sun.position.set(28, 9, 20);
     sun.castShadow = true;
     sun.shadow.mapSize.set(lowEnd ? 1024 : 4096, lowEnd ? 1024 : 4096);
-    var sc = sun.shadow.camera; sc.left = -27; sc.right = 27; sc.top = 24; sc.bottom = -24; sc.near = 5; sc.far = 85;
+    var sc = sun.shadow.camera; sc.left = -34; sc.right = 34; sc.top = 24; sc.bottom = -24; sc.near = 5; sc.far = 85;
     sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.035; sun.shadow.radius = 4;
     scene.add(sun); scene.add(sun.target);
     var fill = new THREE.DirectionalLight(0x7f95cf, 0.18); fill.position.set(-20, 13, -10); scene.add(fill);
@@ -593,14 +595,15 @@
     /* ─── terreno, jardim, piscina, árvores ─── */
     /* chão contínuo até ao horizonte: o lote deixa de parecer uma maquete suspensa */
     B(site, M.land, -75, 82, -0.62, -0.05, -58, 78, true);
-    B(site, M.plinth, -15.5, 18.5, -0.6, 0, -8.5, 12.5);
+    B(site, M.plinth, -15.5, 33, -0.6, 0, -8.5, 12.5);
     B(site, M.lawn, -15, -11, 0, 0.04, -8, 12, true);
-    B(site, M.lawn, 14.2, 18, 0, 0.04, -8, 12, true);
+    B(site, M.lawn, 14.2, 32.5, 0, 0.04, -8, -5.3, true); B(site, M.lawn, 16.4, 32.5, 0, 0.04, 2.9, 12, true); B(site, M.lawn, 24.1, 32.5, 0, 0.04, -5.3, 2.9, true);
+    B(site, M.poolDeck, 24.0, 26.2, 0, 0.1, -4.4, 2.2, true); /* deck de contemplação a nascente do ginásio */
     B(site, M.lawn, -11, 14.2, 0, 0.04, -8, -5.6, true);
-    B(site, M.lawn, -1.6, 5.2, 0, 0.04, 6.8, 12, true); B(site, M.lawn, 8, 14.2, 0, 0.04, 3, 12, true);
+    B(site, M.lawn, -1.6, 5.2, 0, 0.04, 6.8, 12, true); B(site, M.lawn, 8, 9.2, 0, 0.04, 3, 12, true);
     B(site, M.paving, 5.4, 7.8, 0, 0.06, 5.2, 12.4, true); /* caminho até à entrada */
     for (var st = 0; st < 3; st++) B(site, M.paving, 5.5, 7.7, 0.06, 0.08, 7 + st * 1.5, 7.9 + st * 1.5, true);
-    B(site, M.concrete, 9.2, 13.8, 0, 0.05, 2.8, 12.4, true); /* acesso à garagem */
+    B(site, M.concrete, 9.2, 16.4, 0, 0.05, 2.8, 12.4, true); /* acesso à garagem */
     /* piscina: deck em pedra natural, espelho de água com normais reais, revestimento mosaicado e iluminação subaquática */
     var pool = G2(site, 'piscina');
     B(pool, M.poolDeck, -12.2, -0.9, 0, 0.12, 6.4, 12.48, true);
@@ -624,7 +627,7 @@
         for (var i = 0; i < 11; i++) SP(trees, i % 3 ? M.foliageW : (m2 ? M.foliageW : M.foliage2W), x + (r() - 0.5) * 2.5 * s, (2.9 + r() * 2.0) * s, z + (r() - 0.5) * 2.5 * s, (0.72 + r() * 0.62) * s, 1, 0.85, 1, 1);
     }
     tree(-13.4, -3, 1.2); tree(-13.6, 4.6, 1.0, M.foliage); tree(-12.8, 10.6, 0.8);
-    tree(16.4, -3.5, 1.15); tree(16.6, 5.6, 0.95); tree(15.8, 10.8, 0.8, M.foliage);
+    tree(18.2, -7.0, 1.1); tree(17.6, 6.0, 0.95); tree(19.8, 10.8, 0.8, M.foliage); tree(27.6, -3.2, 1.25); tree(28.4, 3.4, 1.05, M.foliage); tree(27.2, -7.2, 1.0); tree(26.5, 8.6, 0.9);
     tree(-6, -7.2, 1.05); tree(3, -7.4, 1.1); tree(11.6, -7.0, 0.9);
     /* palmeiras: tronco em segmentos e folhas arqueadas, como na imagem da fachada */
     var frondCache = {};
@@ -660,10 +663,10 @@
     }
     palm(-12.9, 8.5, 8.4, 0.68, 1.0);
     palm(-13.1, 11.4, 5.8, 0.35, 0.82);
-    palm(16.1, 9.2, 5.4, -0.4, 0.78);
+    palm(21.5, 8.0, 5.4, -0.4, 0.78); palm(26.6, 1.6, 6.4, -0.5, 0.9);
     /* arbustos e canteiros (como na referência) */
     function shrub(p, x, z, s) { SP(p, M.plant, x, 0.32 * s, z, 0.42 * s, 1.3, 0.75, 1, 1); }
-    [[-0.6, 6.4], [1.6, 6.3], [3.6, 6.4], [8.4, 6.2], [14.6, 3.6], [14.8, 6], [-11.6, 6.2], [-12, 3], [-12, -1], [12.6, 4.6]].forEach(function (a, i) { shrub(site, a[0], a[1], 0.8 + (i % 3) * 0.2); });
+    [[-0.6, 6.4], [1.6, 6.3], [3.6, 6.4], [8.4, 6.2], [17.6, 3.9], [18.4, 6.4], [-11.6, 6.2], [-12, 3], [-12, -1], [8.7, 4.4]].forEach(function (a, i) { shrub(site, a[0], a[1], 0.8 + (i % 3) * 0.2); });
     /* candeeiros de jardim (iluminação exterior) */
     var extLed = ledMat(0xffd59a), ext = { led: [extLed], lights: [], on: true };
     [[5.1, 8], [5.1, 11], [8.1, 8], [8.1, 11], [-1.3, 7], [-11.3, 7], [-11.3, 12.6]].forEach(function (a) {
@@ -675,35 +678,36 @@
     B(ground, M.concrete, -10.3, 9.3, 0, G, -5.3, 5.3);
     B(ground, M.wood, -2, 5.2, 0.06, G, 5.3, 6.2, true); /* degrau de entrada em madeira */
     B(ground, M.wood, 5.2, 8.4, 0.06, G, 5.3, 6.6, true);
-    var DOOR_OB = [6.2, 7.5, 4.95, 5.4, G], GATE_OB = [9.8, 13.1, 2.5, 2.95, G];
+    var DOOR_OB = [6.2, 7.5, 4.95, 5.4, G], GATE_OB = [10.0, 16.1, 2.5, 2.95, G], GDOOR_OB = [16.6, 16.9, -4.7, -3.7, G], BAL_OB = [[0.6, 1.8, 5.0, 5.4, 3.6], [6.2, 7.4, 5.0, 5.4, 3.6]];
     var garage = G2(ground, 'garagem');
-    B(garage, M.concrete, 9.1, 13.8, 0, G, -5.3, 2.9);
-    wallZ(garage, M.facadeStone, 13.65, -5.3, 2.9, G, U - 0.3, 0.3);
-    wallX(garage, M.facadeStone, -5.15, 9.1, 13.8, G, U - 0.3, 0.3);
-    wallX(garage, M.facadeStone, 2.75, 9.1, 13.8, G, U - 0.3, 0.3, [[9.8, 13.1, G, 2.75]]);
+    B(garage, M.concrete, 9.1, 17.0, 0, G, -5.3, 2.9);
+    wallZ(garage, M.facadeStone, 16.75, -5.3, 2.9, G, U - 0.3, 0.3, [[-4.7, -3.7, G, G + 2.25]]);
+    B(garage, M.frame, 16.6, 16.9, G, G + 2.3, -4.76, -4.7); B(garage, M.frame, 16.6, 16.9, G, G + 2.3, -3.7, -3.64); B(garage, M.frame, 16.6, 16.9, G + 2.25, G + 2.3, -4.76, -3.64);
+    wallX(garage, M.facadeStone, -5.15, 9.1, 17.0, G, U - 0.3, 0.3);
+    wallX(garage, M.facadeStone, 2.75, 9.1, 17.0, G, U - 0.3, 0.3, [[10.0, 16.1, G, 2.75]]);
     /* portão seccional em ripas, aberto: só a testeira superior fica à vista */
-    B(garage, M.facadeSlats, 9.8, 13.1, G + 2.16, 2.75, 2.66, 2.72);
-    B(garage, M.frame, 9.76, 9.82, G, 2.78, 2.6, 2.76); B(garage, M.frame, 13.08, 13.14, G, 2.78, 2.6, 2.76);
-    B(garage, M.frame, 9.8, 13.1, G + 2.13, G + 2.17, 2.6, 2.76);
+    B(garage, M.facadeSlats, 10.0, 16.1, G + 2.16, 2.75, 2.66, 2.72);
+    B(garage, M.frame, 9.96, 10.02, G, 2.78, 2.6, 2.76); B(garage, M.frame, 16.08, 16.14, G, 2.78, 2.6, 2.76);
+    B(garage, M.frame, 10.0, 16.1, G + 2.13, G + 2.17, 2.6, 2.76);
     /* folha do portão seccional (fechada por omissão): sobe e enrola-se sob a testeira */
     var gateDoor = (function () {
         var g = grp(garage, 'portao-garagem'); g.position.set(0, G + 2.16, 0);
-        B(g, M.black, 9.82, 13.08, -2.16, 0, 2.66, 2.668, true);
+        B(g, M.black, 10.02, 16.08, -2.16, 0, 2.66, 2.668, true);
         var n = 8, hh = 2.16 / n;
-        for (var i = 0; i < n; i++) B(g, M.facadeSlats, 9.82, 13.08, -(i + 1) * hh + 0.012, -i * hh, 2.664, 2.716);
-        B(g, M.steel, 9.86, 9.9, -2.14, 0, 2.62, 2.664, true); B(g, M.steel, 13.0, 13.04, -2.14, 0, 2.62, 2.664, true);
-        B(g, M.brass, 11.2, 11.7, -2.0, -1.97, 2.716, 2.73, true);
+        for (var i = 0; i < n; i++) B(g, M.facadeSlats, 10.02, 16.08, -(i + 1) * hh + 0.012, -i * hh, 2.664, 2.716);
+        B(g, M.steel, 10.06, 10.1, -2.14, 0, 2.62, 2.664, true); B(g, M.steel, 16.0, 16.04, -2.14, 0, 2.62, 2.664, true);
+        B(g, M.brass, 12.8, 13.3, -2.0, -1.97, 2.716, 2.73, true);
         dyn(g);
-        var o = { g: g, k: 0, set: function (k) { o.k = k; g.scale.y = Math.max(0.015, 1 - k); g.visible = k < 0.985; var d = GATE_OB; if (k > 0.5) { d[0] = 0; d[1] = 0; d[2] = 0; d[3] = 0; } else { d[0] = 9.8; d[1] = 13.1; d[2] = 2.5; d[3] = 2.95; } } };
+        var o = { g: g, k: 0, set: function (k) { o.k = k; g.scale.y = Math.max(0.015, 1 - k); g.visible = k < 0.985; var d = GATE_OB; if (k > 0.5) { d[0] = 0; d[1] = 0; d[2] = 0; d[3] = 0; } else { d[0] = 10.0; d[1] = 16.1; d[2] = 2.5; d[3] = 2.95; } } };
         o.set(0); return o;
     })();
     /* garagem mobilada: carro elétrico, carregador, prateleiras e luzes de teto */
-    car(garage, 11.45, G, 0.35, 0);
+    car(garage, 11.45, G, 0.35, 0); car(garage, 14.75, G, 0.35, 0);
     (function (p) {
         var y = G; /* parede de fundo: prateleiras e arrumação */
         [1.35, 1.85, 2.35].forEach(function (h, j) {
-            B(p, M.walnut, 9.55, 13.35, y + h, y + h + 0.045, -4.98, -4.55);
-            for (var q = 0; q < 7; q++) {
+            B(p, M.walnut, 9.55, 16.4, y + h, y + h + 0.045, -4.98, -4.55);
+            for (var q = 0; q < 14; q++) {
                 var fm = [M.terracotta, M.creamLight, M.sageDeep, M.brass, M.navyFabric, M.foliage2][(q + j * 2) % 6];
                 BC(p, fm, 9.85 + q * 0.48, y + h + 0.16, -4.76, 0.28, 0.24 + (q + j) % 2 * 0.08, 0.28);
             }
@@ -711,23 +715,25 @@
         /* armário de parede e bancada de apoio */
         B(p, M.walnut, 9.3, 10.0, y, y + 0.9, -4.4, -1.2); B(p, M.stone, 9.26, 10.04, y + 0.9, y + 0.94, -4.44, -1.16);
         /* carregador de parede com luz de estado e cabo até ao carro */
-        BC(p, M.whiteGloss, 13.42, y + 1.32, 1.55, 0.08, 0.62, 0.34);
-        var chLed = std({ color: 0x33ff99, emissive: 0x33ff99, emissiveIntensity: 2.2 }); BC(p, chLed, 13.37, y + 1.52, 1.55, 0.02, 0.05, 0.2);
-        BC(p, M.blackGlass, 13.37, y + 1.3, 1.55, 0.01, 0.2, 0.22);
-        var pts = [V3(13.36, y + 1.2, 1.55), V3(13.1, y + 0.75, 1.45), V3(12.7, y + 0.62, 1.2), V3(12.45, y + 0.86, 1.08), V3(12.4, y + 0.92, 1.02)];
+        BC(p, M.whiteGloss, 16.52, y + 1.32, 1.55, 0.08, 0.62, 0.34);
+        var chLed = std({ color: 0x33ff99, emissive: 0x33ff99, emissiveIntensity: 2.2 }); BC(p, chLed, 16.47, y + 1.52, 1.55, 0.02, 0.05, 0.2);
+        BC(p, M.blackGlass, 16.47, y + 1.3, 1.55, 0.01, 0.2, 0.22);
+        var pts = [V3(16.46, y + 1.2, 1.55), V3(16.2, y + 0.75, 1.45), V3(15.95, y + 0.62, 1.25), V3(15.78, y + 0.86, 1.1), V3(15.72, y + 0.92, 1.04)];
         var cable = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 22, 0.022, 8, false), M.black); cable.castShadow = true; p.add(cable);
         /* iluminação linear do teto da garagem */
-        [10.3, 11.5, 12.7].forEach(function (x) { B(p, M.facadeTrim, x - 0.04, x + 0.04, U - 0.355, U - 0.34, -3.8, 1.6, true); B(p, extLed, x - 0.035, x + 0.035, U - 0.36, U - 0.355, -3.75, 1.55, true); });
+        [10.3, 11.6, 12.9, 14.2, 15.5].forEach(function (x) { B(p, M.facadeTrim, x - 0.04, x + 0.04, U - 0.355, U - 0.34, -3.8, 1.6, true); B(p, extLed, x - 0.035, x + 0.035, U - 0.36, U - 0.355, -3.75, 1.55, true); });
         var gl = new THREE.PointLight(0xffe0b5, 0, 8, 2); gl.position.set(11.4, y + 2.0, -0.8); p.add(gl); ext.lights.push(gl);
         var gl2 = new THREE.PointLight(0xffd6a0, 0, 7, 2); gl2.position.set(11.45, y + 2.3, 2.1); p.add(gl2); ext.lights.push(gl2);
+        var gl3 = new THREE.PointLight(0xffe0b5, 0, 8, 2); gl3.position.set(15.0, y + 2.0, -0.8); p.add(gl3); ext.lights.push(gl3);
+        var gl4 = new THREE.PointLight(0xffd6a0, 0, 7, 2); gl4.position.set(15.0, y + 2.3, 2.1); p.add(gl4); ext.lights.push(gl4);
     })(garage);
-    B(garage, M.facadeTrim, 9.0, 13.9, U - 0.32, U - 0.02, -5.4, 3.05); /* laje-terraço */
-    B(garage, M.wood, 9.2, 13.6, U - 0.02, U + 0.02, -5.2, 2.8, true);
-    var tr1 = B(garage, M.glassRail, 9.2, 13.65, U, U + 1.05, 2.8, 2.84, true); tr1.castShadow = false; tr1.userData.keep = true;
-    var tr2 = B(garage, M.glassRail, 13.6, 13.64, U, U + 1.05, -5.2, 2.84, true); tr2.castShadow = false; tr2.userData.keep = true;
-    B(garage, M.frame, 9.2, 13.66, U + 1.03, U + 1.07, 2.78, 2.86);
+    B(garage, M.facadeTrim, 9.0, 17.1, U - 0.32, U - 0.02, -5.4, 3.05); /* laje-terraço */
+    B(garage, M.wood, 9.2, 16.9, U - 0.02, U + 0.02, -5.2, 2.8, true);
+    var tr1 = B(garage, M.glassRail, 9.2, 16.95, U, U + 1.05, 2.8, 2.84, true); tr1.castShadow = false; tr1.userData.keep = true;
+    var tr2 = B(garage, M.glassRail, 16.9, 16.94, U, U + 1.05, -5.2, 2.84, true); tr2.castShadow = false; tr2.userData.keep = true;
+    B(garage, M.frame, 9.2, 16.96, U + 1.03, U + 1.07, 2.78, 2.86);
     /* luzes embutidas na fachada da garagem */
-    [10.2, 11.45, 12.7].forEach(function (x) { B(garage, extLed, x - 0.12, x + 0.12, U - 0.34, U - 0.32, 2.95, 3.0, true); });
+    [10.4, 11.7, 13.0, 14.3, 15.6].forEach(function (x) { B(garage, extLed, x - 0.12, x + 0.12, U - 0.34, U - 0.32, 2.95, 3.0, true); });
 
     /* ─── paredes exteriores do piso 0 ─── */
     var W0 = G2(ground, 'paredes0');
@@ -792,9 +798,9 @@
     wallX(W1, M.facadeWall, -5.15, -2, 9.3, U, C, 0.3, [[-1.6, 4.4, C - 0.7, C - 0.25], [5.4, 8.4, U + 1.3, U + 2.4]]);
     glazing(W1, 'x', -5.15, -1.6, 4.4, C - 0.7, C - 0.25, 1.5);
     glazing(W1, 'x', -5.15, 5.4, 8.4, U + 1.3, U + 2.4, 1.5);
-    glazing(W1, 'x', 5.15, -2.0, 3.4, U, C, 1.35);                  /* suíte: vidro do chão ao teto */
+    glazing(W1, 'x', 5.15, -2.0, 0.6, U, C, 1.3); glazing(W1, 'x', 5.15, 1.8, 3.4, U, C, 1.6); glazing(W1, 'x', 5.15, 0.6, 1.8, U + 2.5, C, 1.2); /* suíte: vidro do chão ao teto, com porta de correr para a varanda */
     B(W1, M.facadeWall, 3.4, 4.6, U, C, 4.85, 5.3); slatsX(W1, 5.31, 3.4, 4.6, U, C);
-    glazing(W1, 'x', 5.15, 4.6, 9.2, U, C, 1.5);                    /* quarto 2 */
+    glazing(W1, 'x', 5.15, 4.6, 6.2, U, C, 1.6); glazing(W1, 'x', 5.15, 7.4, 9.2, U, C, 1.8); glazing(W1, 'x', 5.15, 6.2, 7.4, U + 2.5, C, 1.2); /* quarto 2, com porta de correr para a varanda */
     wallZ(W1, M.facadeWall, 9.15, -5.3, 5.3, U, C, 0.3, [[-2.2, -0.6, U + 0.9, U + 2.5], [0.8, 2.4, U, U + 2.5]]);
     glazing(W1, 'z', 9.15, -2.2, -0.6, U + 0.9, U + 2.5, 1.6);
     glazing(W1, 'z', 9.15, 0.8, 2.4, U, U + 2.5, 0.8);
@@ -1140,7 +1146,7 @@
     }
 
     /* ═════════════════ DIVISÕES ═════════════════ */
-    var ROOMS = {}, ROOM_ORDER = ['sala', 'cozinha', 'suite', 'banhosuite', 'quarto2', 'quarto3', 'banho', 'escada', 'jardim', 'entrada', 'garagem'];
+    var ROOMS = {}, ROOM_ORDER = ['sala', 'cozinha', 'suite', 'banhosuite', 'quarto2', 'quarto3', 'banho', 'escada', 'jardim', 'entrada', 'garagem', 'ginasio'];
     function room(key, o) {
         var r = { key: key, name: o.name, floor: o.floor, box: o.box, y: o.floor ? U : G, h: o.h || (o.floor ? C - U : U - 0.3 - G),
             eye: o.eye, look: o.look, hot: o.hot, blinds: [], led: [], phase: 'depois', on: { luz: true, persianas: false, clima: false },
@@ -1668,9 +1674,9 @@
     entrada.approach = function (t) { return [{ pos: V3(6.85, 1.9, 16.0), tgt: V3(6.85, 1.7, 5.0), fov: 40 }, { pos: V3(6.85, 1.7, 7.6), tgt: V3(6.85, G + 1.5, 3.0), fov: 52 }, t]; };
     entrada.approachDur = 6200;
     entrada.onEnter = function () { setTimeout(function () { entryDoorSet(true); }, 1500); };
-    var garagem = room('garagem', { name: 'Garagem', floor: 0, box: [9.3, 13.6, -5.1, 2.8], eye: [11.45, 1.78, 6.4], look: [11.45, G + 0.95, -0.6], hot: [11.45, G + 2.2, 3.3], ceilY: U - 0.34, lux: 1.3 });
+    var garagem = room('garagem', { name: 'Garagem', floor: 0, box: [9.3, 16.6, -5.1, 2.8], eye: [13.1, 1.78, 6.4], look: [13.1, G + 0.95, -0.6], hot: [13.1, G + 2.2, 3.3], ceilY: U - 0.34, lux: 1.3 });
     garagem.sw.gate = false; garagem.startY = 0.12;
-    garagem.approach = function (t) { return [{ pos: V3(11.45, 2.0, 15.5), tgt: V3(11.45, 1.2, 3.0), fov: 40 }, t]; };
+    garagem.approach = function (t) { return [{ pos: V3(13.1, 2.0, 15.5), tgt: V3(13.1, 1.2, 3.0), fov: 40 }, t]; };
     garagem.approachDur = 4200;
     garagem.onEnter = function () { setTimeout(function () { gateSet(true); }, 1100); };
     function entryDoorSet(on, instant) {
@@ -1689,7 +1695,119 @@
         gateSound(on);
         if (S.panelRoom === 'garagem') openPanel('garagem');
     }
-    function resetDoors() { entryDoorSet(false, true); gateSet(false, true); }
+    function resetDoors() { entryDoorSet(false, true); gateSet(false, true); gymDoorSet(false, true); curtSwitch(true, true); SLIDERS.forEach(function (o) { slideSet(o, false, true); }); }
+    /* ─── portas de correr das varandas (suíte e suíte 2) ─── */
+    var SLIDERS = [];
+    function slideDoor(x0, x1, dir, ob) {
+        var g = grp(W1, 'porta-varanda'), z = 5.24, w = x1 - x0;
+        var gl = B(g, M.glass, x0, x1, U + 0.03, U + 2.5, z - 0.012, z + 0.012, true); gl.castShadow = false; gl.renderOrder = 2; gl.userData.keep = true;
+        B(g, M.frame, x0, x0 + 0.05, U + 0.03, U + 2.5, z - 0.04, z + 0.04); B(g, M.frame, x1 - 0.05, x1, U + 0.03, U + 2.5, z - 0.04, z + 0.04);
+        B(g, M.frame, x0, x1, U + 0.03, U + 0.09, z - 0.04, z + 0.04); B(g, M.frame, x0, x1, U + 2.44, U + 2.5, z - 0.04, z + 0.04);
+        B(g, M.steel, dir > 0 ? x1 - 0.13 : x0 + 0.08, dir > 0 ? x1 - 0.08 : x0 + 0.13, U + 0.95, U + 1.45, z + 0.04, z + 0.07, true);
+        dyn(g);
+        var o = { g: g, k: 0, x0: x0, x1: x1, busy: false, set: function (k) { o.k = k; g.position.x = dir * w * 0.96 * k; if (k > 0.5) { ob[0] = 0; ob[1] = 0; ob[2] = 0; ob[3] = 0; } else { ob[0] = x0; ob[1] = x1; ob[2] = 5.0; ob[3] = 5.4; } } };
+        o.set(0); SLIDERS.push(o); return o;
+    }
+    slideDoor(0.6, 1.8, 1, BAL_OB[0]); slideDoor(6.2, 7.4, -1, BAL_OB[1]);
+    function slideSet(o, on, instant) {
+        var a = o.k, b = on ? 1 : 0;
+        if (instant) { o.set(b); o.busy = false; request(); return; }
+        if (Math.abs(a - b) < 0.01 || o.busy) return;
+        o.busy = true; doorSound(on);
+        animate(1500, function (e) { o.set(lerp(a, b, e)); }, function () { o.busy = false; });
+    }
+
+    /* ─── GINÁSIO: ligado à garagem; paredes de vidro com cortinas elétricas e vista para o jardim ─── */
+    var GX1 = 24.0;
+    var ginasio = room('ginasio', { name: 'Ginásio', floor: 0, box: [17.0, 23.9, -5.1, 2.8], eye: [23.2, G + 1.65, 2.0], look: [17.3, G + 1.25, -0.9], hot: [20.5, G + 2.2, -1.0], ceilY: U - 0.34, lux: 1.5 });
+    ginasio.sw.gcurt = true; ginasio.sw.gdoor = false;
+    B(ground, M.concrete, 16.9, GX1 + 0.1, 0, G, -5.3, 2.9);
+    floorOf(ginasio, 17.0, GX1, -5.2, 2.8, M.gymFloor, M.floor);
+    B(garage, M.facadeTrim, 16.9, GX1 + 0.15, U - 0.32, U - 0.02, -5.4, 3.05); B(garage, M.concrete, 16.9, GX1 + 0.15, U - 0.02, U + 0.05, -5.4, 3.05, true);
+    B(garage, M.ceiling, 16.9, GX1, U - 0.34, U - 0.32, -5.2, 2.8, true);
+    /* paredes de vidro: norte, nascente e sul */
+    glazing(garage, 'x', -5.15, 16.9, GX1, G, U - 0.3, 1.75); glazing(garage, 'z', GX1, -5.2, 2.85, G, U - 0.3, 1.7); glazing(garage, 'x', 2.85, 16.9, GX1, G, U - 0.3, 1.75);
+    B(garage, M.frame, GX1 - 0.05, GX1 + 0.05, G, U - 0.3, -5.25, -5.05); B(garage, M.frame, GX1 - 0.05, GX1 + 0.05, G, U - 0.3, 2.75, 2.95);
+    /* parede poente interior: reboco claro, espelhos e painel da TV */
+    B(garage, M.wallIn, 16.9, 16.96, G, U - 0.34, -5.2, -4.76, true); B(garage, M.wallIn, 16.9, 16.96, G, U - 0.34, -3.7, 2.8, true);
+    B(garage, M.wallIn, 16.9, 16.96, G + 2.3, U - 0.34, -4.76, -3.7, true);
+    [[-3.45, -1.1], [1.1, 2.7]].forEach(function (z) { var m = B(garage, M.mirror, 16.96, 16.985, G + 0.12, G + 2.62, z[0], z[1], true); m.castShadow = false; B(garage, M.frame, 16.96, 16.99, G + 0.1, G + 0.12, z[0], z[1], true); B(garage, M.frame, 16.96, 16.99, G + 2.62, G + 2.64, z[0], z[1], true); });
+    B(garage, M.walnut, 16.96, 17.02, G + 0.35, G + 2.45, -1.0, 1.0, true);
+    B(garage, M.walnut, 16.96, 17.02, G + 0.0, G + 0.35, -3.45, 2.7, true);
+    B(garage, ginasio.L, 16.99, 17.03, G + 0.33, G + 0.35, -1.0, 1.0, true);
+    ginasio.tv = tv(ginasio.after, 17.06, G + 1.5, 0, Math.PI / 2, 1.5, M.blackGlass);
+    /* porta de vidro com articulação: abre para dentro do ginásio */
+    var gymDoor = (function () {
+        var g = grp(garage, 'porta-ginasio'); g.position.set(16.8, 0, -4.7);
+        var gl = B(g, M.glass, -0.015, 0.015, G + 0.03, G + 2.22, 0.02, 0.93, true); gl.castShadow = false; gl.renderOrder = 2; gl.userData.keep = true;
+        B(g, M.frame, -0.03, 0.03, G, G + 2.25, 0, 0.05); B(g, M.frame, -0.03, 0.03, G, G + 2.25, 0.93, 0.98); B(g, M.frame, -0.03, 0.03, G, G + 0.06, 0, 0.98); B(g, M.frame, -0.03, 0.03, G + 2.2, G + 2.25, 0, 0.98);
+        B(g, M.steel, -0.06, 0.06, G + 1.0, G + 1.04, 0.8, 0.9, true);
+        dyn(g);
+        var o = { g: g, k: 0, set: function (k) { o.k = k; g.rotation.y = k * 1.5; if (k > 0.5) { GDOOR_OB[0] = 0; GDOOR_OB[1] = 0; GDOOR_OB[2] = 0; GDOOR_OB[3] = 0; } else { GDOOR_OB[0] = 16.6; GDOOR_OB[1] = 16.9; GDOOR_OB[2] = -4.7; GDOOR_OB[3] = -3.7; } } };
+        o.set(0); return o;
+    })();
+    function gymDoorSet(on, instant) {
+        var a = gymDoor.k, b = on ? 1 : 0; ginasio.sw.gdoor = on;
+        if (instant) { gymDoor.set(b); request(); return; }
+        if (Math.abs(a - b) < 0.01) return;
+        animate(1500, function (e) { gymDoor.set(lerp(a, b, e)); }); doorSound(on);
+        if (S.panelRoom === 'ginasio') openPanel('ginasio');
+    }
+    /* cortinas elétricas: dois panos por parede que se recolhem para os cantos */
+    var curtains = [];
+    function curtain(axis, c, a0, a1, side) {
+        var h = U - 0.3 - G - 0.1, w = (a1 - a0) / 2, pa = [];
+        [0, 1].forEach(function (i) {
+            var geo = new THREE.PlaneGeometry(w, h, Math.round(w / 0.07), 1), P = geo.attributes.position;
+            for (var v = 0; v < P.count; v++) P.setZ(v, Math.sin((P.getX(v) + w / 2) * 34) * 0.035);
+            geo.translate(i ? -w / 2 : w / 2, 0, 0); geo.computeVertexNormals();
+            var m = new THREE.Mesh(geo, M.curtain); m.castShadow = true; m.userData.dyn = true;
+            var aa = i ? a1 : a0, y = G + 0.06 + h / 2;
+            if (axis === 'x') { m.position.set(aa, y, c + side * 0.22); } else { m.position.set(c + side * 0.22, y, aa); m.rotation.y = -Math.PI / 2; }
+            ginasio.grp.add(m); pa.push(m);
+        });
+        if (axis === 'x') B(garage, M.black, a0, a1, U - 0.43, U - 0.38, c + side * 0.22 - 0.03, c + side * 0.22 + 0.03, true); else B(garage, M.black, c + side * 0.22 - 0.03, c + side * 0.22 + 0.03, U - 0.43, U - 0.38, a0, a1, true);
+        curtains.push(pa);
+    }
+    curtain('x', -5.15, 17.0, GX1, 1); curtain('z', GX1, -5.15, 2.8, -1); curtain('x', 2.85, 17.0, GX1, -1);
+    var curtK = 1;
+    function curtSet(k) { curtK = k; curtains.forEach(function (pa) { pa.forEach(function (m) { m.scale.x = lerp(1, 0.1, k); }); }); }
+    curtSet(1);
+    function curtSwitch(on, instant) {
+        var a = curtK, b = on ? 1 : 0; ginasio.sw.gcurt = on;
+        if (instant) { curtSet(b); request(); return; }
+        if (Math.abs(a - b) < 0.01) return;
+        animate(2800, function (e) { curtSet(lerp(a, b, e)); }); gateSound(on);
+        if (S.panelRoom === 'ginasio') openPanel('ginasio');
+    }
+    /* equipamento modelado no Blender (passadeira, bicicletas, banco e halteres) */
+    var GM = {
+        plastic: std({ color: 0x2b2e33, roughness: 0.42, metalness: 0.15 }), belt: std({ color: 0x151617, roughness: 0.92 }),
+        screen: std({ color: 0x06101a, emissive: 0x3fb4ff, emissiveIntensity: 1.1, roughness: 0.3 }), rubber: std({ color: 0x0d0e0f, roughness: 0.9 }),
+        steel: M.steel, frame: std({ color: 0xc4161f, roughness: 0.3, metalness: 0.45, clearcoat: 0.8, clearcoatRoughness: 0.15 }),
+        flywheel: std({ color: 0x23262a, roughness: 0.35, metalness: 0.9 }), seat: std({ color: 0x15161a, roughness: 0.55 }),
+        iron: std({ color: 0x1b1d20, roughness: 0.42, metalness: 0.85 }), black: M.black
+    };
+    function b64(str, T) { var bin = atob(str), u = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return new T(u.buffer); }
+    function gymItem(name, x, z, ry) {
+        var d = window.EAJ_GYM && window.EAJ_GYM[name]; if (!d) return null;
+        var g = grp(ginasio.after, 'gym-' + name); g.position.set(x, G + 0.02, z); g.rotation.y = ry || 0;
+        Object.keys(d).forEach(function (m) {
+            var P = b64(d[m].p, Int16Array), N = b64(d[m].n, Int8Array), I = b64(d[m].i, Uint16Array), pf = new Float32Array(P.length), nf = new Float32Array(N.length), k;
+            for (k = 0; k < P.length; k++) pf[k] = P[k] / 2000; for (k = 0; k < N.length; k++) nf[k] = N[k] / 127;
+            var geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pf, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(nf, 3)); geo.setIndex(new THREE.BufferAttribute(I, 1));
+            var me = new THREE.Mesh(geo, GM[m] || M.black); me.castShadow = true; me.receiveShadow = true; g.add(me);
+        });
+        return g;
+    }
+    gymItem('treadmill', 19.7, 0, Math.PI);
+    gymItem('bike', 19.4, -2.35, Math.PI); gymItem('bike', 19.4, 2.0, Math.PI);
+    gymItem('bench', 21.6, -3.2, Math.PI / 2); gymItem('rack', 21.6, -4.55, 0);
+    /* tapetes de ioga enrolados e bola */
+    [[22.6, -2.2, 0x6f7d62], [22.6, -1.8, 0xc4a77d], [22.6, -1.4, 0x3a4a5c]].forEach(function (a) { var m = std({ color: a[2], roughness: 0.85 }); var c = CY(ginasio.after, m, a[0], G + 0.17, a[1], 0.15, 0.15, 0.6, 18); c.rotation.z = Math.PI / 2; });
+    SP(ginasio.after, std({ color: 0x4a6f8c, roughness: 0.5 }), 22.9, G + 0.34, 0.6, 0.32, 1, 1, 1, 1);
+    B(ginasio.after, std({ color: 0x1c1d1f, roughness: 0.9 }), 22.0, 23.6, G + 0.02, G + 0.045, -2.5, 0.2, true);
+    [[17.7, 2.45], [23.55, -4.7]].forEach(function (a) { CY(ginasio.after, M.pot, a[0], G + 0.3, a[1], 0.22, 0.2, 0.6, 20); shrub(ginasio.after, a[0], a[1], 0.9); ginasio.after.children[ginasio.after.children.length - 1].position.y += G + 0.55; });
     gateSet(false, true); entryDoorSet(false, true);
 
     var info = {
@@ -1702,7 +1820,8 @@
         banho: { t: 'Casa de banho social', d: 'Casa de banho social no corredor de entrada, completa, com duche moderno, móvel suspenso em nogueira com tampo em mármore e espelho em arco com luz.', w: ['Canalização', 'Revestimentos', 'Eletricidade'], f: ['Revestimento em pedra e mármore', 'Torneiras em preto mate', 'Apliques em latão'], m: ['Mármore', 'Porcelânico', 'Latão'], e: ['Duche com resguardo', 'Móvel suspenso', 'Sanita suspensa'], x: ['Iluminação automática', 'Espelho com luz'] },
         escada: { t: 'Escadaria', d: 'Escadaria em degraus flutuantes de carvalho, guarda em vidro temperado e LED embutido em cada degrau, à vista de toda a sala.', w: ['Serralharia', 'Carpintaria', 'Eletricidade'], f: ['Degraus flutuantes em carvalho', 'Guarda em vidro temperado', 'Corrimão em latão'], m: ['Carvalho maciço', 'Vidro temperado', 'Latão'], e: ['Suspensão de esferas de luz'], x: ['LED nos degraus com sensor'] },
         entrada: { t: 'Entrada principal', d: 'Hall de entrada com porta pivotante em nogueira, soleira em pedra e corredor em pedra natural que liga à sala, à casa de banho social e à escadaria.', f: ['Porta pivotante em nogueira maciça', 'Pavimento em pedra natural', 'Iluminação embutida'], m: ['Nogueira', 'Pedra natural', 'Latão escovado'], e: ['Fechadura inteligente', 'Videoporteiro'], x: ['Abertura automática ao aproximar'] },
-        garagem: { t: 'Garagem', d: 'Garagem para dois lugares com portão seccional em ripado, carregador de carro elétrico, arrumação em nogueira e iluminação linear.', f: ['Pavimento em betão polido', 'Portão seccional em ripado', 'Iluminação linear LED'], m: ['Betão polido', 'Nogueira', 'Pedra da fachada'], e: ['Carregador de carro elétrico', 'Portão motorizado'], x: ['Portão com abertura automática'] },
+        ginasio: { t: 'Ginásio', d: 'Ginásio privado ligado à garagem, com paredes de vidro do chão ao teto, cortinas elétricas e vista para o jardim, passadeira diante da televisão, duas bicicletas de spinning, banco e halteres, e parede de espelhos.', f: ['Pavimento técnico em borracha', 'Paredes de vidro em três lados', 'Parede de espelhos e painel de TV em nogueira'], m: ['Vidro temperado', 'Borracha técnica', 'Nogueira', 'Espelho'], e: ['Passadeira', '2 bicicletas de spinning', 'Banco e halteres', 'Televisão', 'Cortinas elétricas'], x: ['Cortinas que abrem e fecham sozinhas', 'Porta de vidro para a garagem'] },
+        garagem: { t: 'Garagem', d: 'Garagem ampla para dois carros, com portão seccional em ripado de seis metros, e porta direta para o ginásio, carregador de carro elétrico, arrumação em nogueira e iluminação linear.', f: ['Pavimento em betão polido', 'Portão seccional em ripado', 'Iluminação linear LED'], m: ['Betão polido', 'Nogueira', 'Pedra da fachada'], e: ['Carregador de carro elétrico', 'Portão motorizado'], x: ['Portão com abertura automática'] },
         jardim: { t: 'Exterior e jardim', d: 'Jardim paisagístico com piscina revestida a mosaico, deck em pedra natural, espreguiçadeiras, lounge com luzes de fios, palmeiras e caminhos em pedra até à entrada.', w: ['Paisagismo', 'Carpintaria exterior', 'Eletricidade', 'Pavimentos'], f: ['Deck em pedra natural', 'Coping em pedra clara', 'Relvado natural'], m: ['Pedra natural', 'Mosaico azul', 'Teca', 'Vidro'], e: ['Piscina', 'Lounge exterior', 'Espreguiçadeiras'], x: ['Iluminação exterior', 'Luz da piscina'] }
     };
     window.__eajRoomInfo = info;
@@ -1725,7 +1844,7 @@
     var tween = null, hero = { mx: 0, my: 0, t: 0 }, viewOffY = 0;
 
     /* enquadramento: caixa da casa dentro de uma zona do ecrã */
-    var HOUSE_BOX = [V3(-13.8, 0, -6.2), V3(15.2, 8.8, 9.2)];
+    var HOUSE_BOX = [V3(-13.8, 0, -6.2), V3(29, 8.8, 9.2)];
     function corners(b) { var o = []; [b[0].x, b[1].x].forEach(function (x) { [b[0].y, b[1].y].forEach(function (y) { [b[0].z, b[1].z].forEach(function (z) { o.push(V3(x, y, z)); }); }); }); return o; }
     var HC = corners(HOUSE_BOX), HTGT = V3(1.4, 3.25, 1.2);
     function fitR(az, pol, zone, margin) {
@@ -1858,20 +1977,24 @@
         [-9.75, -2.15, -4.75, 4.75, G], [-2.25, -1.9, 3.5, 4.75, G],
         [-0.95, 4.85, -4.25, 4.8, G], [-1.95, -0.7, 1.05, 4.75, G], [4.8, 5.2, 1.4, 2.3, G], [5.15, 8.85, -1.05, 4.8, G], [7.2, 7.9, -1.4, -0.95, G], [6.55, 8.85, -4.8, -1.3, G],
         [-6.2, -4.8, 4.7, 5.7, G], [6.3, 7.4, 4.7, 5.7, G],
-        [-12.0, 13.6, 5.3, 12.3, 0.12],
+        [-12.0, 16.9, 5.3, 12.3, 0.12],
         [-1.9, -0.85, -3.9, 1.0, 's'],
         [-1.95, 4.55, -4.95, -3.8, U], [-0.68, 0.45, -3.9, -0.45, U], [-0.5, 0.3, -0.5, -0.25, U],
         [-0.65, 3.25, -0.3, 4.8, U], [0.7, 1.6, -0.62, -0.2, U], [0.75, 3.25, -3.65, -0.55, U], [3.5, 4.5, -3.9, 4.8, U],
         [4.4, 4.8, 0.6, 1.3, U], [4.75, 8.85, 0.35, 4.85, U], [4.4, 4.8, -0.9, -0.2, U], [4.75, 8.85, -4.85, 0.05, U],
-        [8.8, 9.3, 0.9, 2.3, U], [9.25, 13.45, -5.0, 2.6, U],
-        [9.45, 13.45, -4.55, 2.55, G], [9.85, 13.05, 2.4, 3.0, G], [9.3, 13.6, 2.9, 5.4, 0.12]
+        [8.8, 9.3, 0.9, 2.3, U], [9.25, 16.65, -5.0, 2.6, U],
+        [0.6, 1.8, 4.7, 5.5, U], [6.2, 7.4, 4.7, 5.5, U], [-1.9, 9.0, 5.3, 6.2, U],
+        [16.5, 17.4, -4.65, -3.75, G], [17.0, 23.8, -5.0, 2.7, G], [16.9, 33, -8, 12.3, 0.12],
+        [9.45, 16.55, -4.55, 2.55, G], [10.05, 16.05, 2.4, 3.0, G], [9.3, 16.6, 2.9, 5.4, 0.12]
     ];
     var OBST = [
         [1.05, 2.15, -3.9, -0.5, G], [2.25, 3.55, -2.85, -1.55, G], [2.75, 3.65, 0.1, 0.9, G], [2.65, 3.55, -4.3, -3.5, G], [1.4, 3.8, 2.25, 3.75, G], [0.3, 2.4, -5.0, -4.5, G], [4.3, 4.95, -4.45, 0.05, G], [1.72, 3.28, -2.08, -0.52, U],
         [-8.45, -4.2, -2.45, -1.0, G], [-7.45, -4.75, 1.9, 4.3, G], [-10.3, -2.5, 7.95, 12.25, 0.12], [-10.0, -6.8, 5.4, 6.6, 0.12], [-8.9, -7.9, 6.75, 7.75, 0.12], [-12.2, -10.85, 8.65, 11.1, 0.12],
         [0.5, 3.4, 1.2, 3.45, U], [-1.9, 0.0, 3.3, 4.95, U], [-1.35, -0.8, 1.0, 3.4, U], [0.55, 1.3, -3.4, -0.85, U], [4.6, 6.9, 2.15, 4.05, U], [7.65, 8.6, 3.85, 4.85, U], [6.8, 8.45, -2.2, 0.2, U], [4.95, 7.05, -4.97, -4.2, U], [5.7, 6.3, -4.2, -3.6, U], [6.9, 8.95, 0.25, 2.55, U], [7.15, 8.95, -4.95, -2.9, U]
     ];
-    OBST.push(DOOR_OB, GATE_OB, [10.45, 12.45, -2.1, 2.8, G], [9.3, 10.1, -4.55, -1.15, G]);
+    OBST.push(DOOR_OB, GATE_OB, GDOOR_OB, BAL_OB[0], BAL_OB[1], [10.45, 12.45, -2.1, 2.8, G], [13.75, 15.75, -2.1, 2.8, G], [9.3, 10.1, -4.55, -1.15, G],
+        [-1.7, -0.7, 5.8, 6.2, U], [3.5, 4.5, 5.8, 6.2, U], [7.9, 8.9, 5.8, 6.2, U]);
+    OBST.push([18.7, 20.4, -0.55, 0.55, G], [18.9, 20.0, -2.75, -1.95, G], [18.9, 20.0, 1.6, 2.4, G], [21.0, 22.2, -3.6, -2.8, G], [20.8, 22.4, -4.8, -4.3, G]);
     function stairsY(z) { return G + clamp((0.95 - z) / 4.8, 0, 1) * (U - G); }
     function walkY(x, z, cy) {
         var best = null;
@@ -1888,6 +2011,7 @@
         if (x >= -1.98 && x <= -0.74 && z >= -3.9 && z <= 1.05 && y > G + 0.15 && y < U - 0.15) return 'escada';
         if (y < G - 0.1) return 'jardim';
         var f = y > U - 0.4 ? 1 : 0;
+        if (f === 1 && z > 5.0 && z < 6.4 && x > -2 && x < 9.1) return x < 4.0 ? 'suite' : 'quarto2';
         for (var i = 0; i < ROOM_ORDER.length; i++) { var k = ROOM_ORDER[i], r = ROOMS[k], b = r.box; if (k === 'escada' || k === 'jardim' || r.floor !== f) continue; if (x >= b[0] && x <= b[1] && z >= b[2] && z <= b[3]) return k; }
         return null;
     }
@@ -1897,13 +2021,15 @@
         var y = walkY(nx, nz, fp.baseY);
         if (y === null) { y = walkY(nx, fp.pos.z, fp.baseY); if (y !== null) nz = fp.pos.z; else { y = walkY(fp.pos.x, nz, fp.baseY); if (y !== null) nx = fp.pos.x; else return; } }
         fp.pos.x = nx; fp.pos.z = nz; fp.baseY = y; fp.pos.y = lerp(fp.pos.y, y + 1.62, 0.35);
-        if (gateDoor.k < 0.5 && nz > 0.8 && nz < 6.2 && nx > 9.6 && nx < 13.3 && dist > 0) gateSet(true);
+        if (gateDoor.k < 0.5 && nz > 0.8 && nz < 6.2 && nx > 10.0 && nx < 16.2 && dist > 0) gateSet(true);
+        SLIDERS.forEach(function (o) { var near = nx > o.x0 - 0.6 && nx < o.x1 + 0.6 && nz > 3.9 && nz < 6.3 && y > U - 0.3; if (near && o.k < 0.5) slideSet(o, true); else if (!near && o.k > 0.5 && (nz < 3.4 || nz > 6.5 || nx < o.x0 - 1.4 || nx > o.x1 + 1.4)) slideSet(o, false); });
+        if (gymDoor.k < 0.5 && nx > 15.4 && nx < 18.2 && nz > -5.0 && nz < -3.4 && y < U - 0.3) gymDoorSet(true);
         if (entryDoor.k < 0.5 && nz > 4.6 && nz < 7.6 && nx > 6.0 && nx < 7.7 && dist > 0) entryDoorSet(true);
         var k = roomAt(nx, nz, y);
         if (k && k !== S.room) {
             S.room = k; fp.room = k; S.floor = ROOMS[k].floor; roomShadow(k === 'escada' || k === 'jardim' ? null : k);
             $$('[data-go]', ui).forEach(function (b) { b.setAttribute('aria-current', String(b.getAttribute('data-go') === k)); });
-            if (!panel.hidden) openPanel(k);
+            if (S.view === 'int') openPanel(k);
             daylight();
         }
     }
@@ -2132,7 +2258,7 @@
        De dia: pássaros. De noite: grilos suaves. Tudo sintetizado em WebAudio
        (sem ficheiros, sem ruído de fundo, sem música). */
     var ambi = null;
-    S.sound = true;
+    S.sound = false;
 
     function ambiBuild() {
         var c = ac(); if (!c) return null;
@@ -2261,7 +2387,8 @@
         escada: [],
         jardim: [{ k: 'pool', label: 'Luz da piscina', icon: 'i-bulb' }],
         entrada: [{ k: 'door', label: 'Porta de entrada', icon: 'i-home' }],
-        garagem: [{ k: 'gate', label: 'Portão da garagem', icon: 'i-car' }]
+        garagem: [{ k: 'gate', label: 'Portão da garagem', icon: 'i-car' }],
+        ginasio: [{ k: 'tv', label: 'Televisão', icon: 'i-tv' }, { k: 'gcurt', label: 'Cortinas elétricas abertas', icon: 'i-blinds' }, { k: 'gdoor', label: 'Porta da garagem', icon: 'i-home' }]
     };
     function setDev(r, k, on) {
         r.sw[k] = on;
@@ -2293,6 +2420,8 @@
         else if (k === 'desk') { animate(300, function (e) { q3.deskLed.emissiveIntensity = on ? 2 * e : 2 * (1 - e); }); }
         else if (k === 'door') { entryDoorSet(on); }
         else if (k === 'gate') { gateSet(on); }
+        else if (k === 'gcurt') { curtSwitch(on); }
+        else if (k === 'gdoor') { gymDoorSet(on); }
         else if (k === 'pool') { var pli = jardim.poolLight.intensity; animate(500, function (e) { jardim.poolLed.emissiveIntensity = on ? 1.4 * e : 1.4 * (1 - e); jardim.poolLight.intensity = lerp(pli, on ? 1.5 : 0, e); }); }
         request();
     }
@@ -2331,7 +2460,7 @@
         { k: 'quarto2', t: 'Suíte 2', sub: 'Quarto + Casa de Banho', ic: 'i-home', p: ROOMS.quarto2.hot },
         { k: 'sala', t: 'Sala Principal', sub: 'Junto à entrada', ic: 'i-home', p: ROOMS.sala.hot },
         { k: 'escada', t: 'Escadaria Luxuosa', sub: 'Degraus flutuantes', ic: 'i-layers', p: ROOMS.escada.hot },
-        { k: 'garagem', t: 'Garagem', sub: 'com Carregamento', ic: 'i-car', p: [11.45, G + 2.2, 3.3] }
+        { k: 'garagem', t: 'Garagem', sub: 'com Carregamento', ic: 'i-car', p: [13.1, G + 2.2, 3.3] }
     ];
     HERO_HOTS.forEach(function (h) {
         if (!heroHots) return;
@@ -2587,7 +2716,7 @@
         S.open = false; S.mode = 'hero';
         ROOM_ORDER.forEach(function (k) { var r = ROOMS[k]; DEV[k].forEach(function (d) { if (r.sw[d.k] && (d.k === 'tv' || d.k === 'shower')) setDev(r, d.k, false); }); });
         if (window.EAJPromo) window.EAJPromo.stopAll();
-        fanSound(false); fireSound(false); tubSound(false); soundAllOff(); S.sound = true; resetDoors();
+        fanSound(false); fireSound(false); tubSound(false); soundAllOff(); S.sound = false; resetDoors();
         document.documentElement.classList.remove('mansion-open');
         stage.classList.remove('is-exploring', 'panel-open', 'is-top'); ui.hidden = true; closePanel(true);
         S.view = 'ext'; S.room = null; fp.room = null; fp.active = false; tween = null; roomShadow(null);
