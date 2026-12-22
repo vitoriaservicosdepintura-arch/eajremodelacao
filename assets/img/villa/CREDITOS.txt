@@ -1,0 +1,5 @@
+Imagens calculadas para a EAJ Remodelações (Blender Cycles). Casa desenhada de raiz.
+Alguns objetos de cena vêm da biblioteca Khronos glTF Sample Assets, licença CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/) ou CC0:
+CarConcept, GlamVelvetSofa, SheenChair, GlassVaseFlowers, GlassHurricaneCandleHolder, IridescentDishWithOlives (materiais adaptados).
+Autores e licenças: https://github.com/KhronosGroup/glTF-Sample-Assets
+Textura de relva: ambientCG (CC0).
