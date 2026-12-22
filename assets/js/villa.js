@@ -4,7 +4,7 @@
 (function () {
     'use strict';
     var root = document.querySelector('[data-vx]'); if (!root) return;
-    var P = 'assets/img/villa/', V = '?v=7';
+    var P = 'assets/img/villa/', V = '?v=8';
     var $ = function (s, r) { return (r || root).querySelector(s); }, $$ = function (s, r) { return [].slice.call((r || root).querySelectorAll(s)); };
     var calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     var touch = window.matchMedia('(hover: none)').matches;
@@ -53,7 +53,7 @@
     }
 
     /* ── obra ↔ concluído: uma linha que se arrasta, igual na fachada, nas plantas e nas divisões ── */
-    var MODES = { obra: 100, comparar: 50, pronto: 0 }, mode = 'comparar', cut = 0, cutT = 0, cutR = 0;
+    var MODES = { obra: 100, comparar: 55, pronto: 0 }, mode = 'comparar', cut = 0, cutT = 0, cutR = 0;
     function setCut(v) { cut = v; root.style.setProperty('--cut', v.toFixed(2) + '%'); root.classList.toggle('has-obra', v > .2); root.classList.toggle('all-obra', v > 99.5); var g = $('.vx-grip'); g.setAttribute('aria-valuenow', Math.round(v)); $$('.vx-work').forEach(function (e) { e.classList.toggle('on', state === 'chegada' && !busy && +e.dataset.x < v - 2); }); }
     function cutTo(v, ms) {
         cancelAnimationFrame(cutR); if (calm || !ms) { setCut(v); return Promise.resolve(); }
