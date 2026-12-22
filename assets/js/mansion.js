@@ -727,13 +727,14 @@
         var gl3 = new THREE.PointLight(0xffe0b5, 0, 8, 2); gl3.position.set(15.0, y + 2.0, -0.8); p.add(gl3); ext.lights.push(gl3);
         var gl4 = new THREE.PointLight(0xffd6a0, 0, 7, 2); gl4.position.set(15.0, y + 2.3, 2.1); p.add(gl4); ext.lights.push(gl4);
     })(garage);
-    B(garage, M.facadeTrim, 9.0, 17.1, U - 0.32, U - 0.02, -5.4, 3.05); /* laje-terraço */
-    B(garage, M.wood, 9.2, 16.9, U - 0.02, U + 0.02, -5.2, 2.8, true);
-    var tr1 = B(garage, M.glassRail, 9.2, 16.95, U, U + 1.05, 2.8, 2.84, true); tr1.castShadow = false; tr1.userData.keep = true;
-    var tr2 = B(garage, M.glassRail, 16.9, 16.94, U, U + 1.05, -5.2, 2.84, true); tr2.castShadow = false; tr2.userData.keep = true;
-    B(garage, M.frame, 9.2, 16.96, U + 1.03, U + 1.07, 2.78, 2.86);
+    var gslab = G2(upper, 'laje-garagem'); /* terraço da garagem e teto do ginásio: acompanham o piso 1 (escondidos na planta do piso 0) */
+    B(gslab, M.facadeTrim, 9.0, 17.1, U - 0.32, U - 0.02, -5.4, 3.05); /* laje-terraço */
+    B(gslab, M.wood, 9.2, 16.9, U - 0.02, U + 0.02, -5.2, 2.8, true);
+    var tr1 = B(gslab, M.glassRail, 9.2, 16.95, U, U + 1.05, 2.8, 2.84, true); tr1.castShadow = false; tr1.userData.keep = true;
+    var tr2 = B(gslab, M.glassRail, 16.9, 16.94, U, U + 1.05, -5.2, 2.84, true); tr2.castShadow = false; tr2.userData.keep = true;
+    B(gslab, M.frame, 9.2, 16.96, U + 1.03, U + 1.07, 2.78, 2.86);
     /* luzes embutidas na fachada da garagem */
-    [10.4, 11.7, 13.0, 14.3, 15.6].forEach(function (x) { B(garage, extLed, x - 0.12, x + 0.12, U - 0.34, U - 0.32, 2.95, 3.0, true); });
+    [10.4, 11.7, 13.0, 14.3, 15.6].forEach(function (x) { B(gslab, extLed, x - 0.12, x + 0.12, U - 0.34, U - 0.32, 2.95, 3.0, true); });
 
     /* ─── paredes exteriores do piso 0 ─── */
     var W0 = G2(ground, 'paredes0');
@@ -1751,8 +1752,8 @@
     ginasio.sw.gcurt = true; ginasio.sw.gdoor = false;
     B(ground, M.concrete, 16.9, GX1 + 0.1, 0, G, -5.3, 2.9);
     floorOf(ginasio, 17.0, GX1, -5.2, 2.8, M.gymFloor, M.floor);
-    B(garage, M.facadeTrim, 16.9, GX1 + 0.15, U - 0.32, U - 0.02, -5.4, 3.05); B(garage, M.concrete, 16.9, GX1 + 0.15, U - 0.02, U + 0.05, -5.4, 3.05, true);
-    B(garage, M.ceiling, 16.9, GX1, U - 0.34, U - 0.32, -5.2, 2.8, true);
+    B(gslab, M.facadeTrim, 16.9, GX1 + 0.15, U - 0.32, U - 0.02, -5.4, 3.05); B(gslab, M.concrete, 16.9, GX1 + 0.15, U - 0.02, U + 0.05, -5.4, 3.05, true);
+    B(gslab, M.ceiling, 16.9, GX1, U - 0.34, U - 0.32, -5.2, 2.8, true);
     /* paredes de vidro: norte, nascente e sul */
     glazing(garage, 'x', -5.15, 16.9, GX1, G, U - 0.3, 1.75); glazing(garage, 'z', GX1, -5.2, 2.85, G, U - 0.3, 1.7); glazing(garage, 'x', 2.85, 16.9, GX1, G, U - 0.3, 1.75);
     B(garage, M.frame, GX1 - 0.05, GX1 + 0.05, G, U - 0.3, -5.25, -5.05); B(garage, M.frame, GX1 - 0.05, GX1 + 0.05, G, U - 0.3, 2.75, 2.95);
@@ -1860,7 +1861,7 @@
     }
 
     /* juntar malhas estáticas (menos chamadas de desenho) */
-    [site, trees, pool, garage, W0, W1, slab1, roof, ground, upper].forEach(function (g) { try { mergeGroup(g); } catch (e) {} });
+    [site, trees, pool, garage, W0, W1, slab1, gslab, roof, ground, upper].forEach(function (g) { try { mergeGroup(g); } catch (e) {} });
     ROOM_ORDER.forEach(function (k) { var r = ROOMS[k]; [r.after, r.before].forEach(function (g) { try { mergeGroup(g); } catch (e) {} }); });
 
     /* ═════════════════ ESTADO, CÂMARA E VISTAS ═════════════════ */
@@ -1943,6 +1944,7 @@
         var prev = S.view; S.view = v;
         ui && ui.setAttribute('data-view', v);
         $$('[data-view]', ui).forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-view') === v)); });
+        if (v !== 'top') closePlanCard();
         if (v === 'ext') {
             S.room = null; closePanel(true); roomShadow(null);
             var o = extOrbitDefault(); orbit.az = o.az; orbit.pol = o.pol; orbit.r = o.r; orbit.tgt.copy(o.tgt);
@@ -1953,8 +1955,8 @@
         } else if (v === 'top') {
             S.room = null; roomShadow(null);
             visibility();
-            var fov = 32, tn = Math.tan(fov * Math.PI / 360), asp = S.size.w / S.size.h, d = Math.max(12 / tn, 16 / (tn * asp)) * (asp < 1 ? 1.02 : 1.08);
-            goTo([{ pos: V3(1.4, d, 1.6), tgt: V3(1.4, 0, 1.2), fov: fov }], 1500);
+            var fov = 32, tn = Math.tan(fov * Math.PI / 360), asp = S.size.w / S.size.h, d = Math.max(10.8 / tn, 21.4 / (tn * asp)) * (asp < 1 ? 1.02 : 1.05);
+            goTo([{ pos: V3(7.2, d, 3.6), tgt: V3(7.2, 0, 3.2), fov: fov }], 1500); closePlanCard();
         } else if (v === 'int') {
             enterRoom(opts.room || fp.room || 'sala');
         }
@@ -2152,6 +2154,7 @@
         ROOM_ORDER.forEach(function (k) { var r = ROOMS[k]; if (r.light && r.on.luz) r.light.intensity = (r.lightMax || 1) * (on ? 1.4 : 1); });
         setExt(S.ext);
         if (typeof ambiMode === 'function') ambiMode();
+        if (typeof syncTime === 'function') syncTime();
         request();
     }
 
@@ -2476,7 +2479,7 @@
     var hotEls = {};
     ROOM_ORDER.forEach(function (k, i) {
         var b = document.createElement('button'); b.type = 'button'; b.className = 'm-hot'; b.setAttribute('data-hot', k);
-        b.innerHTML = '<i></i><span>' + esc(roomInfo(k).t) + '</span>';
+        b.innerHTML = '<i>' + (i < 9 ? '0' : '') + (i + 1) + '</i><span>' + esc(roomInfo(k).t) + '</span>';
         b.addEventListener('click', function () { if (S.view === 'top' || S.view === 'ext') { openPanel(k); } });
         hots && hots.appendChild(b); hotEls[k] = b;
     });
@@ -2543,7 +2546,7 @@
     function updateHots() {
         if (!hots) return;
         var show = S.open && (S.view === 'ext' || S.view === 'top');
-        hots.hidden = !show; if (!show) return;
+        hots.hidden = !show; if (S.view === 'top') { buildPlanUI(); fillPlanSel(); } if (!show) return;
         placeDoorBtn(doorBtnExt);
         ROOM_ORDER.forEach(function (k) {
             var r = ROOMS[k], el = hotEls[k];
@@ -2559,10 +2562,11 @@
 
     /* miniatura 3D da divisão para o painel */
     var thumbs = {};
-    function thumb(k) {
-        if (thumbs[k + ROOMS[k].phase]) return thumbs[k + ROOMS[k].phase];
+    function thumb(k, big) {
+        var tk = k + ROOMS[k].phase + (big ? 'L' : '') + (S.night ? 'n' : 'd');
+        if (thumbs[tk]) return thumbs[tk];
         try {
-            var r = ROOMS[k], w = 480, h = 300, rt = new THREE.WebGLRenderTarget(w, h, { samples: 4 }); rt.texture.encoding = THREE.sRGBEncoding;
+            var r = ROOMS[k], w = big ? 960 : 480, h = big ? 600 : 300, rt = new THREE.WebGLRenderTarget(w, h, { samples: 4 }); rt.texture.encoding = THREE.sRGBEncoding;
             var cam = new THREE.PerspectiveCamera(62, w / h, 0.05, 200), f = eyeFrame(r);
             cam.position.copy(f.pos); cam.lookAt(f.tgt);
             var rv = roof.visible, uv = upper.visible; roof.visible = true; upper.visible = true;
@@ -2572,7 +2576,7 @@
             var c = document.createElement('canvas'); c.width = w; c.height = h; var g = c.getContext('2d'), id = g.createImageData(w, h);
             for (var y = 0; y < h; y++) id.data.set(px.subarray((h - 1 - y) * w * 4, (h - y) * w * 4), y * w * 4);
             g.putImageData(id, 0, 0);
-            return (thumbs[k + r.phase] = c.toDataURL('image/jpeg', 0.82));
+            return (thumbs[tk] = c.toDataURL('image/jpeg', big ? 0.86 : 0.82));
         } catch (e) { return ''; }
     }
 
@@ -2580,6 +2584,7 @@
     function switchBtn(k, label, icon, on, extra) { return '<button type="button" class="m-sw' + (on ? ' is-on' : '') + '" data-sw="' + k + '" aria-pressed="' + on + '"' + (extra || '') + '>' + ico(icon) + '<span>' + esc(label) + '</span><b class="m-sw-track"><i></i></b></button>'; }
     function openPanel(k) {
         if (!panel) return;
+        if (S.view === 'top') { openPlanCard(k); return; }
         var r = ROOMS[k], d = roomInfo(k); S.panelRoom = k;
         var inside = S.view === 'int' && S.room === k;
         var sw = '';
@@ -2609,6 +2614,65 @@
         measurePanel(); setTimeout(measurePanel, 400);
         updateHots(); request();
     }
+    /* ─── PLANTA INTERATIVA: pontos numerados, cartão com fotografia, escolha de piso e hora do dia ─── */
+    var plan = null, planSel = null, timeBar = null, timeIn = null, timeOut = null, planFloor = -1;
+    function pad2(n) { return (n < 10 ? '0' : '') + n; }
+    function heading(r) { var dx = r.look[0] - r.eye[0], dz = r.look[2] - r.eye[2], a = Math.atan2(dx, -dz) * 180 / Math.PI; a = (a + 360) % 360; return a; }
+    function compass(a) { return ['N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO'][Math.round(a / 45) % 8]; }
+    function buildPlanUI() {
+        if (plan || !ui) return;
+        plan = document.createElement('div'); plan.className = 'm-plan'; plan.hidden = true; plan.setAttribute('role', 'dialog'); plan.setAttribute('aria-modal', 'true'); plan.setAttribute('aria-label', 'Divisão');
+        plan.innerHTML = '<div class="mpl-card"><figure class="mpl-fig"><img alt="" /><div class="mpl-dial" aria-hidden="true"><svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="21" /><path class="mpl-needle" d="M24 1.5l3.2 6h-6.4z" /></svg><b></b><small></small></div><button type="button" class="mpl-x" data-plan-close aria-label="Fechar">' + ico('i-close') + '</button></figure>' +
+            '<div class="mpl-foot"><div class="mpl-txt"><h3></h3><p></p></div><div class="mpl-btns"><button type="button" class="mpl-enter" data-plan-enter>' + ico('i-eye') + 'Entrar na divisão</button><a class="mpl-visit" href="#contacto" data-m-quote>Marcar visita</a></div></div></div>';
+        ui.appendChild(plan);
+        plan.addEventListener('click', function (e) {
+            if (e.target === plan || e.target.closest('[data-plan-close]')) { closePlanCard(); return; }
+            if (e.target.closest('[data-plan-enter]')) { var k = plan.getAttribute('data-room'); closePlanCard(); enterRoom(k); return; }
+            if (e.target.closest('[data-m-quote]')) { closePlanCard(); closeExplorer(); }
+        });
+        planSel = document.createElement('label'); planSel.className = 'm-plansel';
+        planSel.innerHTML = '<span>Escolher divisão</span><select aria-label="Escolher divisão"></select>';
+        ui.appendChild(planSel);
+        planSel.querySelector('select').addEventListener('change', function (e) { var k = e.target.value; if (k) { openPlanCard(k); } e.target.value = ''; });
+        timeBar = document.createElement('div'); timeBar.className = 'm-time';
+        timeBar.innerHTML = '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2" /><path d="M12 2.5v2.6M12 18.9v2.6M2.5 12h2.6M18.9 12h2.6M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8" /></svg><input type="range" min="0" max="100" step="1" value="10" aria-label="Hora do dia" />' + ico('i-moon') + '<output></output>';
+        ui.appendChild(timeBar); timeIn = timeBar.querySelector('input'); timeOut = timeBar.querySelector('output');
+        timeIn.addEventListener('input', function () { var night = timeAt() >= 19.5 * 60; timeLabel(); if (night !== S.night) { setNightUI(night); } });
+        timeLabel();
+    }
+    function timeAt() { return 10 * 60 + (+timeIn.value / 100) * 13 * 60; }
+    function timeLabel() { if (!timeIn) return; var m = Math.round(timeAt() / 5) * 5; timeOut.textContent = pad2(Math.floor(m / 60) % 24) + ':' + pad2(m % 60); }
+    function syncTime() {
+        if (!timeIn) return;
+        var night = timeAt() >= 19.5 * 60; if (night === S.night) return;
+        timeIn.value = S.night ? 88 : 10; timeLabel();
+    }
+    function setNightUI(on) {
+        var b = ui.querySelector('[data-smart="noite"]'); if (b) { b.setAttribute('aria-pressed', String(on)); b.classList.toggle('is-on', on); }
+        setNight(on); if (plan && !plan.hidden) openPlanCard(plan.getAttribute('data-room'));
+    }
+    function fillPlanSel() {
+        if (!planSel || planFloor === S.floor) return; planFloor = S.floor;
+        var sel = planSel.querySelector('select'), h = '<option value="">' + (S.floor ? 'Piso 1' : 'Piso 0') + '</option>';
+        ROOM_ORDER.forEach(function (k, i) { var r = ROOMS[k]; if (k === 'entrada' || (r.floor !== S.floor && k !== 'jardim')) return; h += '<option value="' + k + '">' + pad2(i + 1) + ' · ' + esc(roomInfo(k).t) + '</option>'; });
+        sel.innerHTML = h;
+    }
+    function openPlanCard(k) {
+        buildPlanUI(); var r = ROOMS[k]; if (!r || !plan) return;
+        var d = roomInfo(k), h = heading(r), src = thumb(k, true);
+        plan.setAttribute('data-room', k);
+        plan.querySelector('img').src = src; plan.querySelector('img').alt = 'Visualização 3D: ' + d.t;
+        plan.querySelector('.mpl-dial b').textContent = Math.round(h) + '°'; plan.querySelector('.mpl-dial small').textContent = compass(h);
+        plan.querySelector('.mpl-needle').setAttribute('transform', 'rotate(' + Math.round(h) + ' 24 24)');
+        plan.querySelector('h3').textContent = d.t;
+        var sub = (info[k] && info[k].s) || ((r.floor ? 'Piso 1' : 'Piso 0') + ' · divisão ' + pad2(ROOM_ORDER.indexOf(k) + 1));
+        plan.querySelector('p').textContent = (r.floor ? 'Piso 1' : 'Piso 0') + ' · divisão ' + pad2(ROOM_ORDER.indexOf(k) + 1) + (S.night ? ' · noite' : ' · dia');
+        plan.hidden = false; S.panelRoom = null; stage.classList.add('plan-open');
+        var b = plan.querySelector('[data-plan-enter]'); b && b.focus({ preventScroll: true });
+        $$('[data-hot]', hots).forEach(function (x) { x.classList.toggle('is-on', x.getAttribute('data-hot') === k); });
+        request();
+    }
+    function closePlanCard() { if (!plan || plan.hidden) return; plan.hidden = true; stage.classList.remove('plan-open'); $$('[data-hot]', hots).forEach(function (x) { x.classList.remove('is-on'); }); request(); }
     function closePanel(silent) { if (!panel) return; panel.hidden = true; stage.classList.remove('panel-open'); S.panelRoom = null; S.pan = null; request(); if (!silent) updateHots(); }
     function measurePanel() {
         if (!panel || panel.hidden) { S.pan = null; return; }
@@ -2739,7 +2803,7 @@
         if (S.sound) setSound(true);
         request();
     }
-    function closeExplorer() {
+    function closeExplorer() { closePlanCard();
         if (!S.open) return;
         S.open = false; S.mode = 'hero';
         ROOM_ORDER.forEach(function (k) { var r = ROOMS[k]; DEV[k].forEach(function (d) { if (r.sw[d.k] && (d.k === 'tv' || d.k === 'shower')) setDev(r, d.k, false); }); });
@@ -2821,7 +2885,7 @@
         if (!S.open) return;
         if (/INPUT|TEXTAREA|SELECT/.test((e.target || {}).tagName || '')) return;
         var k = e.key.toLowerCase();
-        if (k === 'escape') { e.preventDefault(); if (!panel.hidden && S.view !== 'int') closePanel(); else if (S.view === 'int' || S.view === 'top') setView('ext'); else closeExplorer(); return; }
+        if (k === 'escape') { e.preventDefault(); if (plan && !plan.hidden) { closePlanCard(); return; } if (!panel.hidden && S.view !== 'int') closePanel(); else if (S.view === 'int' || S.view === 'top') setView('ext'); else closeExplorer(); return; }
         if (['w', 's', 'a', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].indexOf(k) >= 0) { S.keys[k] = true; e.preventDefault(); request(); }
     });
     document.addEventListener('keyup', function (e) { delete S.keys[e.key.toLowerCase()]; });
