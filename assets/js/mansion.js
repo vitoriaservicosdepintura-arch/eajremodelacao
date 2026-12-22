@@ -2562,11 +2562,24 @@
 
     /* miniatura 3D da divisão para o painel */
     var thumbs = {};
+    /* acabamento fotográfico: brilho suave nas luzes, contraste, vinheta e grão fino */
+    function photoGrade(c) {
+        var w = c.width, h = c.height, g = c.getContext('2d'), b = document.createElement('canvas'); b.width = w >> 2; b.height = h >> 2;
+        var bg = b.getContext('2d'); bg.drawImage(c, 0, 0, b.width, b.height);
+        try { g.save(); g.filter = 'contrast(1.07) saturate(1.1)'; g.drawImage(c, 0, 0); g.restore(); } catch (e) {}
+        var t = document.createElement('canvas'); t.width = b.width; t.height = b.height; var tg = t.getContext('2d');
+        try { tg.filter = 'brightness(1.25) contrast(1.5) blur(5px)'; } catch (e) {} tg.drawImage(b, 0, 0);
+        g.save(); g.globalCompositeOperation = 'screen'; g.globalAlpha = 0.26; g.imageSmoothingQuality = 'high'; g.drawImage(t, 0, 0, w, h); g.restore();
+        var v = g.createRadialGradient(w / 2, h / 2, h * 0.38, w / 2, h / 2, h * 0.95); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(8,6,4,0.42)'); g.fillStyle = v; g.fillRect(0, 0, w, h);
+        var id = g.getImageData(0, 0, w, h), d = id.data, n = 0;
+        for (var i = 0; i < d.length; i += 4) { n = (((i * 2654435761) >>> 24) - 128) * 0.05; d[i] += n; d[i + 1] += n; d[i + 2] += n; }
+        g.putImageData(id, 0, 0);
+    }
     function thumb(k, big) {
         var tk = k + ROOMS[k].phase + (big ? 'L' : '') + (S.night ? 'n' : 'd');
         if (thumbs[tk]) return thumbs[tk];
         try {
-            var r = ROOMS[k], w = big ? 960 : 480, h = big ? 600 : 300, rt = new THREE.WebGLRenderTarget(w, h, { samples: 4 }); rt.texture.encoding = THREE.sRGBEncoding;
+            var r = ROOMS[k], w = big ? 1280 : 480, h = big ? 800 : 300, rt = new THREE.WebGLRenderTarget(w, h, { samples: big ? 8 : 4 }); rt.texture.encoding = THREE.sRGBEncoding;
             var cam = new THREE.PerspectiveCamera(62, w / h, 0.05, 200), f = eyeFrame(r);
             cam.position.copy(f.pos); cam.lookAt(f.tgt);
             var rv = roof.visible, uv = upper.visible; roof.visible = true; upper.visible = true;
@@ -2576,6 +2589,7 @@
             var c = document.createElement('canvas'); c.width = w; c.height = h; var g = c.getContext('2d'), id = g.createImageData(w, h);
             for (var y = 0; y < h; y++) id.data.set(px.subarray((h - 1 - y) * w * 4, (h - y) * w * 4), y * w * 4);
             g.putImageData(id, 0, 0);
+            if (big) photoGrade(c);
             return (thumbs[tk] = c.toDataURL('image/jpeg', big ? 0.86 : 0.82));
         } catch (e) { return ''; }
     }
