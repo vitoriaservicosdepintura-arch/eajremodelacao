@@ -2983,7 +2983,7 @@
     window.__eajMansion = {
         open: openExplorer, close: closeExplorer, view: setView, enter: enterRoom, panel: openPanel,
         phase: function (k, ph) { setPhase(ROOMS[k], ph); }, smart: smart, dev: function (k, d, on) { setDev(ROOMS[k], d, on); },
-        night: setNight, state: function () { return { view: S.view, room: S.room, floor: S.floor, open: S.open }; },
+        night: setNight, thumb: thumb, cam: function (x, y, z, tx, ty, tz, fov) { tween = null; cur.pos.set(x, y, z); cur.tgt.set(tx, ty, tz); cur.fov = fov; request(); }, state: function () { return { view: S.view, room: S.room, floor: S.floor, open: S.open }; },
         render: function () { frame(performance.now()); }, rooms: ROOMS, info: info, _fp: fp, _move: fpMove, _scene: scene, _three: THREE
     };
 })();
