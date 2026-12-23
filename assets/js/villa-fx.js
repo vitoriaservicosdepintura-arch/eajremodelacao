@@ -84,10 +84,14 @@
             p.innerHTML = '<header><strong>Cores da casa</strong><button type="button" class="px" aria-label="Fechar cores">×</button></header>' +
                 '<div class="tabs" role="tablist"><button type="button" role="tab" data-t="walls">Paredes</button><button type="button" role="tab" data-t="ceil">Tetos</button></div><p class="hint"></p>' +
                 '<h4>Cores tradicionais de Portugal</h4><div class="sw"></div><p class="nm"></p>' +
-                '<h4>Misturador</h4><div class="mix"><label>Cor 1<input type="color" class="a"></label><input type="range" class="r" min="0" max="100" value="50" aria-label="Proporção da mistura"><label>Cor 2<input type="color" class="b"></label></div><div class="mix2"><label>Claridade<input type="range" class="l" min="-50" max="50" value="0"></label><output></output></div>' +
-                '<label class="all"><input type="checkbox"> Manter a cor em todo o ambiente</label><div class="act"><button type="button" class="clr">Tirar a tinta</button><button type="button" class="ok">Ver a divisão</button></div>';
+                '<button type="button" class="more" aria-expanded="false">Misturar cores</button><div class="mixer"><div class="mix"><label>Cor 1<input type="color" class="a"></label><input type="range" class="r" min="0" max="100" value="50" aria-label="Proporção da mistura"><label>Cor 2<input type="color" class="b"></label></div><div class="mix2"><label>Claridade<input type="range" class="l" min="-50" max="50" value="0"></label><output></output></div>' +
+                '</div><label class="all"><input type="checkbox"> Manter a cor em todo o ambiente</label><div class="act"><button type="button" class="clr">Tirar a tinta</button><button type="button" class="ok">Ver a divisão</button></div>';
             var toast = document.createElement('p'); toast.className = 'vx-toast'; toast.setAttribute('role', 'status');
-            view.appendChild(btn); view.appendChild(p); view.appendChild(toast);
+            /* o botão fica fora da imagem e o painel abre por baixo dela: a casa nunca fica tapada */
+            if (api.before) api.before.parentNode.insertBefore(btn, api.before); else view.appendChild(btn);
+            (api.host || view).appendChild(p); view.appendChild(toast); p.classList.add('dock');
+            function place() { var y = api.bottom ? api.bottom() : view.getBoundingClientRect().bottom; p.style.top = Math.round(Math.max(0, Math.min(y + 6, window.innerHeight - 245))) + 'px'; }
+            window.addEventListener('resize', function () { if (p.classList.contains('on')) place(); });
             if (api.facade) { p.classList.add('fac'); btn.classList.add('fac'); btn.querySelector('b').textContent = 'Pintar a fachada'; p.querySelector('header strong').textContent = 'Cor da fachada'; p.querySelector('.tabs').hidden = true; p.querySelector('.ok').textContent = 'Ver a casa'; }
             var q = function (s) { return p.querySelector(s); }, sw = q('.sw');
             function say(t) { toast.textContent = t; toast.classList.add('on'); clearTimeout(tm); tm = setTimeout(function () { toast.classList.remove('on'); }, 2600); }
@@ -113,8 +117,13 @@
             function mix() { var a = rgb(q('.a').value), b = rgb(q('.b').value), t = q('.r').value / 100, l = q('.l').value / 100, c = a.map(function (v, i) { var m = Math.sqrt(v * v * (1 - t) + b[i] * b[i] * t); return l > 0 ? m + (255 - m) * l : m * (1 + l); }); pick(hex(c), 'A sua mistura', true); }
             q('.a').value = TRAD[0][1]; q('.b').value = B;
             ['.a', '.b', '.r', '.l'].forEach(function (s) { q(s).addEventListener('input', mix); q(s).addEventListener('change', function () { EAJ_SFX.play('click'); }); });
-            function open(o) { p.classList.toggle('on', o); p.inert = !o; btn.setAttribute('aria-expanded', o ? 'true' : 'false'); view.classList.toggle('painting', o); if (o) show_(); }
+            function open(o) {
+                var was = p.classList.contains('on'); p.classList.toggle('on', o); p.inert = !o; btn.setAttribute('aria-expanded', o ? 'true' : 'false'); view.classList.toggle('painting', o);
+                if (o || was) document.documentElement.classList.toggle('vx-painting', o);
+                if (o) { show_(); place(); setTimeout(function () { window.dispatchEvent(new Event('resize')); }, 60); } else if (was) setTimeout(function () { window.dispatchEvent(new Event('resize')); }, 60);
+            }
             btn.addEventListener('click', function () { EAJ_SFX.play('click'); open(true); });
+            q('.more').addEventListener('click', function () { EAJ_SFX.play('click'); var o = !p.classList.contains('mixing'); p.classList.toggle('mixing', o); this.setAttribute('aria-expanded', o ? 'true' : 'false'); });
             q('.px').addEventListener('click', function () { EAJ_SFX.play('click'); open(false); });
             q('.ok').addEventListener('click', function () { EAJ_SFX.play('click'); open(false); });
             [].forEach.call(q('.tabs').children, function (b) { b.addEventListener('click', function () { EAJ_SFX.play('click'); tab = b.dataset.t; show_(); }); });
@@ -123,6 +132,7 @@
             show_();
             return {
                 armed: function () { return armed; },
+                close: function () { open(false); },
                 reset: function (ok) { open(false); toast.classList.remove('on'); btn.hidden = !ok; armed = false; all = false; q('.all input').checked = false; tab = 'walls'; show_(); push(); },
                 wall: function (i) { var w = walls(); if (all) for (var j = 0; j < 4; j++) w[j] = cur.walls[0]; else w[i] = cur.walls[0]; save(); push(); EAJ_SFX.play('paint'); },
                 ceil: function () { var w = walls(); w[4] = cur.ceil[0]; save(); push(); EAJ_SFX.play('paint'); },

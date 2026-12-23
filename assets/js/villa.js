@@ -4,7 +4,7 @@
 (function () {
     'use strict';
     var root = document.querySelector('[data-vx]'); if (!root) return;
-    var P = 'assets/img/villa/', V = '?v=12';
+    var P = 'assets/img/villa/', V = '?v=13';
     var $ = function (s, r) { return (r || root).querySelector(s); }, $$ = function (s, r) { return [].slice.call((r || root).querySelectorAll(s)); };
     var calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     var touch = window.matchMedia('(hover: none)').matches;
@@ -98,7 +98,6 @@
     /* ── rodar a casa (fachada e pisos) e pintar a fachada ── */
     var SPIN = DATA.spin || {}, SKEY = { chegada: 'f', 0: 'p0', 1: 'p1' }, NF = 24, spinK = 0, spinMode = null, spinImgs = {}, FC = null, facPaint = null, fpT = 0;
     var vin = $('.vx-in'), spinEl = el('img', 'vx-spin'), fcv = el('canvas', 'vx-fpaint'); spinEl.alt = ''; fcv.width = 1440; fcv.height = 960; vin.insertBefore(spinEl, $('.vx-vids')); vin.insertBefore(fcv, $('.vx-vids'));
-    var rot = el('div', 'vx-rot', '<button type="button" data-d="-1" aria-label="Rodar para a esquerda">‹</button><button type="button" data-d="0">Rodar a casa</button><button type="button" data-d="1" aria-label="Rodar para a direita">›</button>'); rot.setAttribute('role', 'group'); rot.setAttribute('aria-label', 'Rodar a casa'); root.appendChild(rot);
     function pic(src) { var i = spinImgs[src]; if (!i) { i = spinImgs[src] = new Image(); i.src = P + src + '.webp' + V; i.ready = new Promise(function (ok) { i.onload = i.onerror = ok; }); } return i; }
     function fname(key, k) { return 'spin-' + key + '-' + pad(k); }
     function preSpin(key) { for (var i = 1; i < NF; i++) pic(fname(key, i)); }
@@ -109,14 +108,13 @@
             if (spinK !== k || SKEY[state] !== key) return;
             if (k && spinMode === null) { spinMode = mode; cancelAnimationFrame(cutR); setCut(0); }
             if (k) spinEl.src = im.src;
-            root.classList.toggle('is-spun', !!k); rot.children[1].textContent = k ? 'Voltar à frente' : 'Rodar a casa';
+            root.classList.toggle('is-spun', !!k);
             $$('.vx-hot').forEach(function (b) { var q = k ? SPIN[key][k][b.dataset.k] : HOT[state === 'chegada' ? 'fac' : key][b.dataset.k]; if (!q) return; b.style.left = q[0] + '%'; b.style.top = q[1] + '%'; b.hidden = !!k && ((key === 'f' && k > 4 && k < 20) || q[0] < 2 || q[0] > 98 || q[1] < 4 || q[1] > 94); });
             if (!k && spinMode !== null) { var m = spinMode; spinMode = null; if (mode === m) cutTo(edge(MODES[mode]), 600); }
             paintFac();
         });
     }
-    function spinReset() { spinK = 0; spinMode = null; root.classList.remove('is-spun'); rot.children[1].textContent = 'Rodar a casa'; fcv.classList.remove('on'); if (facPaint) facPaint.close(); }
-    [].forEach.call(rot.children, function (b) { b.addEventListener('click', function () { var d = +b.dataset.d; spinTo(d ? spinK + d : spinK ? 0 : 2); }); });
+    function spinReset() { spinK = 0; spinMode = null; root.classList.remove('is-spun'); fcv.classList.remove('on'); if (facPaint) facPaint.close(); }
     var sd = null;
     root.addEventListener('pointerdown', function (e) { sd = null; if (busy || !SKEY[state] || e.button > 0 || !e.target.closest('.vx-stage') || e.target.closest('button,.vx-grip')) return; sd = { x: e.clientX, y: e.clientY, k: spinK, on: false }; });
     window.addEventListener('pointermove', function (e) { if (!sd) return; var dx = e.clientX - sd.x; if (!sd.on) { if (Math.abs(dx) < 12 || Math.abs(dx) < Math.abs(e.clientY - sd.y)) return; sd.on = true; preSpin(SKEY[state]); } var k = sd.k - Math.round(dx / 26); if (((k % NF) + NF) % NF !== spinK) spinTo(k); });
@@ -141,8 +139,9 @@
         });
     }
     function go(s) {
+        if (!busy && s === state && spinK) spinTo(0);
         if (busy || s === state) return Promise.resolve();
-        spinReset();
+        clean(false); spinReset();
         var a = ORDER.indexOf(state), b = ORDER.indexOf(s), steps = [], i; busy = true; menu(false); band(null);
         for (i = a; i < b; i++) steps.push([CLIP[i], ORDER[i + 1]]); for (i = a; i > b; i--) steps.push([CLIP[i - 1] + '-r', ORDER[i - 1]]);
         root.classList.add('is-moving'); mark(s); steps.forEach(function (x) { vid(x[0]); });
@@ -375,6 +374,7 @@
     }
     function paintable(k) { return !!(DATA.wl && DATA.wl[k] || DATA.cl && DATA.cl[k]); }
     function open(k, from) {
+        modal.classList.remove('is-clean'); if (paint) paint.close();
         var r = ROOMS[k]; cur = k; lastF = from || lastF; yaw = r.h * Math.PI / 180; pit = 0; vy = vp = 0; auto = true; turn = rT = null; SFX.stop(); clearTimeout(bathT); rcut = 0; showCut(); ON = {}; W8 = {}; advert(false); if (mvS) mvS.stop(); mvS = null; mv = 0; modal.classList.remove('ready');
         r.m.forEach(function (q) { ON[q] = !!MOD[q][2] || q === 'es'; W8[q] = 0; });
         $('.vx-ph', modal).src = P + 't-' + k + '.webp' + V; $('h2', modal).textContent = r.t; $('footer p', modal).textContent = r.s; $('.vx-bc', modal).textContent = 'Remodelação  ·  ' + (r.f === '0' ? 'Piso 0' : 'Piso 1') + '  ·  Divisão ' + pad(r.n);
@@ -388,28 +388,37 @@
     var rg = $('.vx-rgrip', modal); rg.addEventListener('pointerdown', function (e) { e.preventDefault(); rT = null; rg.setPointerCapture(e.pointerId); rg.classList.add('on'); auto = false; });
     rg.addEventListener('pointermove', function (e) { if (!rg.classList.contains('on')) return; var b = cv.getBoundingClientRect(); rcut = clamp(.03, .97, (e.clientX - b.left) / b.width); showCut(); if (mode !== 'comparar') { mode = 'comparar'; markMode(); chips(); } });
     ['pointerup', 'pointercancel'].forEach(function (n) { rg.addEventListener(n, function () { rg.classList.remove('on'); }); });
-    function close() { if (modal.hidden || !modal.classList.contains('on')) return; modal.classList.remove('on'); SFX.stop(); advert(false); if (mvS) mvS.stop(); document.documentElement.classList.remove('vx-lock'); setTimeout(function () { modal.hidden = true; if (lastF && lastF.isConnected) lastF.focus({ preventScroll: true }); if (touch && document.activeElement) document.activeElement.blur(); }, calm ? 0 : 420); }
+    function close() { if (modal.hidden || !modal.classList.contains('on')) return; paint.close(); modal.classList.remove('on'); SFX.stop(); advert(false); if (mvS) mvS.stop(); document.documentElement.classList.remove('vx-lock'); setTimeout(function () { modal.hidden = true; if (lastF && lastF.isConnected) lastF.focus({ preventScroll: true }); if (touch && document.activeElement) document.activeElement.blur(); }, calm ? 0 : 420); }
     cv.addEventListener('pointerdown', function (e) { drag = { x: e.clientX, y: e.clientY, t: e.timeStamp }; down = drag; moved = 0; auto = false; turn = null; vy = vp = 0; try { cv.setPointerCapture(e.pointerId); } catch (_) { } modal.classList.add('grab'); });
     cv.addEventListener('pointermove', function (e) { if (!drag) return; var s = (cv.clientWidth / cv.clientHeight < 1 ? 56 : fov) * Math.PI / 180 / cv.clientWidth, dx = (e.clientX - drag.x) * s, dy = (e.clientY - drag.y) * s, dt = Math.max(8, e.timeStamp - drag.t); moved += Math.abs(dx) + Math.abs(dy); yaw -= dx; pit += dy; vy = vy * .5 - dx / dt * .5; vp = vp * .5 + dy / dt * .5; drag = { x: e.clientX, y: e.clientY, t: e.timeStamp }; });
     cv.addEventListener('pointerup', tap);
     ['pointerup', 'pointercancel'].forEach(function (n) { cv.addEventListener(n, function () { drag = null; modal.classList.remove('grab'); }); });
     /* toque numa parede: pinta-a com a cor escolhida */
     function tap(e) {
-        if (!paint.armed() || !pick || !down || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 16) return; var b = cv.getBoundingClientRect(), nx = (e.clientX - b.left) / b.width * 2 - 1, ny = 1 - (e.clientY - b.top) / b.height * 2;
-        if (nx * .5 + .5 < rcut) return;
+        if (!down || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 12) return;
+        var flipClean = function () { modal.classList.toggle('is-clean'); };
+        if (!paint.armed() || !pick || modal.classList.contains('is-clean')) return flipClean(); var b = cv.getBoundingClientRect(), nx = (e.clientX - b.left) / b.width * 2 - 1, ny = 1 - (e.clientY - b.top) / b.height * 2;
+        if (nx * .5 + .5 < rcut) return flipClean();
         var hf = Math.tan((b.width / b.height < 1 ? 56 : fov) * Math.PI / 360), vf = hf * b.height / b.width, x = nx * hf, y = ny * vf, C = Math.cos(pit), S = Math.sin(pit), Y = y * C + S, Z = C - y * S, len = Math.hypot(x, Y, Z), lo = Math.atan2(x, Z) + yaw, la = Math.asin(Y / len);
         var u = ((lo / (2 * Math.PI) + .5) % 1 + 1) % 1, v = .5 - la / 1.88495559; if (v < 0 || v > 1) return;
         var px = pick.getImageData(Math.min(767, u * 768 | 0), Math.min(383, v * 384 | 0), 1, 1).data, r = px[0] > 128, g = px[1] > 128, bl = px[2] > 128;
-        if (r && g && bl) paint.ceil(); else if (r && g) paint.wall(3); else if (r) paint.wall(0); else if (g) paint.wall(1); else if (bl) paint.wall(2); else paint.say('Aqui é pedra, mármore, madeira ou vidro: não se pinta');
+        if (r && g && bl) paint.ceil(); else if (r && g) paint.wall(3); else if (r) paint.wall(0); else if (g) paint.wall(1); else if (bl) paint.wall(2); else flipClean();
     }
-    paint = window.EAJ_PAINT.mount($('.vx-view', modal), { room: function () { return cur; }, apply: function (c) { PT = c; }, has: function (t) { return !!(t === 'ceil' ? DATA.cl : DATA.wl) && !!(t === 'ceil' ? DATA.cl : DATA.wl)[cur]; } });
+    paint = window.EAJ_PAINT.mount($('.vx-view', modal), { host: modal, before: $('footer', modal), room: function () { return cur; }, apply: function (c) { PT = c; }, has: function (t) { return !!(t === 'ceil' ? DATA.cl : DATA.wl) && !!(t === 'ceil' ? DATA.cl : DATA.wl)[cur]; } });
     $('.vx-view', modal).insertBefore(el('div', 'vx-charge', '<i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><b></b>'), $('.vx-works', modal)).hidden = true;
     var mute = el('button', 'vx-mute'); mute.type = 'button'; function muteUi() { var m = SFX.mute(); mute.textContent = m ? 'Som desligado' : 'Som ligado'; mute.setAttribute('aria-pressed', m ? 'false' : 'true'); }
     if (SPIN.f) {
-        var fapi = window.EAJ_PAINT.mount(root, { facade: true, room: function () { return 'fachada'; }, apply: function (c) { FC = c[0]; if (FC && state === 'chegada' && mode !== 'pronto' && !spinK) setMode('pronto'); paintFac(); }, has: function (t) { return t === 'walls'; } });
-        var fdr = $('.vx-paint.fac'); facPaint = { close: function () { fdr.classList.remove('on'); fdr.inert = true; $('.vx-paintbtn.fac').setAttribute('aria-expanded', 'false'); root.classList.remove('painting'); } };
-        fapi.reset(true); rot.hidden = false;
-    } else rot.hidden = true;
+        var fapi = window.EAJ_PAINT.mount(root, { facade: true, bottom: function () { var r = $('.vx-in').getBoundingClientRect(); return r.top + r.height * .8; }, room: function () { return 'fachada'; }, apply: function (c) { FC = c[0]; if (FC && state === 'chegada' && mode !== 'pronto' && !spinK) setMode('pronto'); paintFac(); }, has: function (t) { return t === 'walls'; } });
+        facPaint = fapi;
+        fapi.reset(true);
+    }
+    /* um toque na imagem esconde todos os botões; outro toque mostra-os */
+    var tp = null, cleanY = 0;
+    function clean(on) { root.classList.toggle('is-clean', on); document.documentElement.classList.toggle('vx-clean', on); if (on) { cleanY = window.scrollY; if (facPaint) facPaint.close(); }
+        if (state !== 'villas' && !spinK && !busy) { cancelAnimationFrame(cutR); setCut(on ? 0 : edge(MODES[mode])); } }
+    root.addEventListener('pointerdown', function (e) { tp = e.button > 0 || busy || root.classList.contains('is-menu') || e.target.closest('button,a,input,label,.vx-grip,.vx-paint,.vx-sw,.vx-mode,.vx-light,.vx-tabs,.vx-menu,.vx-cards') ? null : { x: e.clientX, y: e.clientY, t: e.timeStamp }; });
+    root.addEventListener('pointerup', function (e) { if (tp && Math.hypot(e.clientX - tp.x, e.clientY - tp.y) < 10 && e.timeStamp - tp.t < 500) clean(!root.classList.contains('is-clean')); tp = null; });
+    window.addEventListener('scroll', function () { if (root.classList.contains('is-clean') && Math.abs(window.scrollY - cleanY) > 30) clean(false); }, { passive: true });
     mute.addEventListener('click', function () { SFX.mute(!SFX.mute()); muteUi(); SFX.play('click'); if (SFX.mute()) advert(false); else if (ON.tv) { adT = performance.now(); advert(true); } }); muteUi(); $('.vx-view', modal).appendChild(mute);
     modal.addEventListener('click', function (e) { if (e.target === modal) close(); }); $('.vx-x', modal).addEventListener('click', close); $('a', modal).addEventListener('click', close);
     document.addEventListener('keydown', function (e) {
