@@ -52,7 +52,7 @@
         ' float e=.09;float w0=wave(wp),wx=wave(wp+vec2(e,0.))-w0,wz=wave(wp+vec2(0.,e))-w0;vec2 n=vec2(wx,wz)/e;',
         ' float amp=smoothstep(0.,.14,dy);',
         /* letras em relevo: empurram a superfície e apanham a luz */
-        ' vec2 tu=(c-X.xy)/X.zw;tu+=n*amp*.0018*vec2(1.,1.8);float tx=0.,soft=0.,pen=0.;vec2 tn=vec2(0.);',
+        ' vec2 tu=(c-X.xy)/X.zw;tu+=n*amp*.0004*vec2(1.,1.5);float tx=0.,soft=0.,pen=0.;vec2 tn=vec2(0.);',
         ' if(tu.x>0.&&tu.x<1.&&tu.y>0.&&tu.y<1.){vec4 t0=texture2D(TX,tu);float rv=smoothstep(t0.b-.012,t0.b+.012,P)*F;tx=t0.r*rv;soft=t0.g*rv;pen=t0.r*exp(-pow((P-t0.b)*45.,2.))*F*step(P,1.);vec2 px=1.6/X.zw;tn=vec2(texture2D(TX,tu+vec2(px.x,0.)).g-texture2D(TX,tu-vec2(px.x,0.)).g,texture2D(TX,tu+vec2(0.,px.y)).g-texture2D(TX,tu-vec2(0.,px.y)).g)*rv;}',
         ' vec2 rc=vec2(c.x+n.x*R.y*.020*amp-tn.x*26.,wl-(c.y-wl)*.92+n.y*R.y*.045*amp-tn.y*34.-1.);rc.y=min(rc.y,wl-1.);',
         ' vec3 ref=above(rc,wl,0.);',
@@ -63,9 +63,9 @@
         ' vec2 o=orb(wl);float path=exp(-pow((c.x-o.x+n.x*14.)/(R.y*(.025+dy*.20)),2.));float sp=pow(clamp(ns(wp*vec2(5.,9.)+vec2(T*1.7,-T*2.3))*ns(wp*vec2(7.,4.)-vec2(T*1.1,T*.9))*1.9,0.,1.),4.);',
         ' vec3 lc=tri(vec3(1.,.93,.74),vec3(1.,.64,.34),vec3(.62,.72,.95));col+=lc*path*(sp*2.1+.07)*smoothstep(0.,.02,dy)*(1.-.85*soft);',
         ' if(tx>0.||soft>0.){float light=clamp(tn.y*2.4+tn.x*.9,-1.,1.);',
-        '  col=mix(col,vec3(.04,.13,.22),soft*(1.-tx)*min(1.,soft*.6+.4)*mix(.95,.3,smoothstep(.3,.9,D)));',
-        '  vec3 glass=mix(col,vec3(.93,.97,1.),.70+.08*(w0-.5));col=mix(col,glass,tx*.96);',
-        '  col+=vec3(1.,.97,.92)*max(light,0.)*.75+vec3(.5,.8,1.)*tx*sp*.5;col*=1.-max(-light,0.)*.42;}',
+        '  col=mix(col,vec3(.04,.13,.22),soft*(1.-tx)*min(1.,soft*.6+.4)*mix(1.,.5,smoothstep(.3,.9,D)));',
+        '  vec3 ink=mix(vec3(1.,.90,.70),vec3(1.,.985,.95),clamp(.5+light*1.4,0.,1.));col=mix(col,ink,smoothstep(.08,.75,tx));',
+        '  col*=1.-max(-light,0.)*.22*(1.-tx);}',
         ' col+=vec3(1.,.86,.55)*pen*1.1;',
         ' col*=1.-.25*smoothstep(.25,.62,dy);return col;}',
         'void main(){vec2 c=vec2(gl_FragCoord.x,R.y-gl_FragCoord.y);float wl=Q.y+A*Q.w;',
@@ -94,16 +94,16 @@
         var im = new Image(); im.onload = function () { tex(i, im); if (++loaded === 2) start(); }; im.src = 'assets/img/villa/' + n + '.webp?' + ver; return im;
     });
 
-    var FONT = '"EAJ Escrita", "Dancing Script", cursive';
+    var FONT = '"EAJ Titulo", "Playfair Display", Georgia, serif';
     var frases = root.querySelectorAll('.vx-frases li'), txT = null, txc = document.createElement('canvas'), said = '', box = [0, 0, 1, 1];
     var fi = 0, clock = 0, pos = 0, fade = 1;
     function words(w, H, wlPx, scale, text) {
         var key = text + '|' + w + '|' + H + '|' + Math.round(wlPx); if (key === said) return; said = key;
-        var narrow = w / scale < 700, fs = Math.round((narrow ? Math.min(42, w / scale * .105) : Math.min(54, w / scale * .042)) * scale), cx = txc.getContext('2d');
+        var narrow = w / scale < 700, fs = Math.round((narrow ? Math.min(32, w / scale * .08) : Math.min(46, w / scale * .036)) * scale), cx = txc.getContext('2d');
         var reserve = (narrow ? 196 : 140) * scale, max = narrow ? w * .90 : w * .88, f, lines, lh, pad, bh, bw = w;
         /* reduz a letra até o bloco caber entre a margem da água e o botão */
         for (;;) {
-            f = '700 ' + fs + 'px ' + FONT; cx.font = f; lines = []; var line = '';
+            f = '600 ' + fs + 'px ' + FONT; cx.font = f; lines = []; var line = '';
             text.split(' ').forEach(function (wd) { var t = line ? line + ' ' + wd : wd; if (cx.measureText(t).width > max && line) { lines.push(line); line = wd; } else line = t; }); if (line) lines.push(line);
             lh = Math.round(fs * 1.16); pad = Math.round(fs * .4); bh = lines.length * lh + pad * 2;
             if (bh - pad <= H - wlPx - reserve || fs <= 24 * scale) break;
@@ -160,7 +160,7 @@
     }
     function start() {
         stage.appendChild(cv); root.classList.add('has-sky'); raf = requestAnimationFrame(frame);
-        if (document.fonts && document.fonts.load) document.fonts.load('700 40px "EAJ Escrita"').then(function () { said = ''; });
+        if (document.fonts && document.fonts.load) document.fonts.load('600 40px "EAJ Titulo"').then(function () { said = ''; });
     }
     cv.addEventListener('webglcontextlost', function () { cancelAnimationFrame(raf); cv.remove(); root.classList.remove('has-sky'); });
     })();
