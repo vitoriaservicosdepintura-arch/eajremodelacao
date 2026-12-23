@@ -1708,3 +1708,14 @@ html.vx-clean .nav, html.vx-clean .chat { opacity: 0 !important; visibility: hid
 @media (max-width: 820px) { .vx-paint.dock p.hint { display: none; } .vx-paint.dock .more { margin-top: 6px; height: 32px; } html.vx-painting .vx-modal .vx-view { max-height: calc(100svh - 340px) !important; } }
 .vx .vx-bands, .vx .vx-floor, .vx .vx-wire { display: none; }
 .vx.is-clean .vx-stage .vx-work { opacity: 0 !important; visibility: hidden !important; }
+
+/* vista geral viva: céu, água e título escrito na água */
+.vx-sky { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; opacity: 0; transition: opacity .6s; }
+.vx-sky.on { opacity: 1; }
+.vx .vx-enter { left: 50%; top: auto; bottom: 88px; z-index: 6; }
+.vx.has-sky[data-state="villas"]:not(.is-moving):not(.is-menu) .vx-light { opacity: 1; visibility: visible; }
+.vx.has-sky .vx-text > :is(.vx-k, .vx-h, p) { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.vx.is-clean .vx-enter, .vx.is-clean .vx-light { opacity: 0 !important; visibility: hidden !important; }
+@media (max-width: 620px) { .vx .vx-enter { bottom: 152px; } }
+.vx-frame.soft .vx-spin { -webkit-mask-image: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent), linear-gradient(transparent, #000 12%, #000 88%, transparent); -webkit-mask-composite: source-in; mask-image: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent), linear-gradient(transparent, #000 12%, #000 88%, transparent); mask-composite: intersect; }
+.vx .vx-enter::before, .vx .vx-enter::after { content: none; }

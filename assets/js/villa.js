@@ -4,7 +4,7 @@
 (function () {
     'use strict';
     var root = document.querySelector('[data-vx]'); if (!root) return;
-    var P = 'assets/img/villa/', V = '?v=13';
+    var P = 'assets/img/villa/', V = '?v=14';
     var $ = function (s, r) { return (r || root).querySelector(s); }, $$ = function (s, r) { return [].slice.call((r || root).querySelectorAll(s)); };
     var calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     var touch = window.matchMedia('(hover: none)').matches;
@@ -407,11 +407,6 @@
     paint = window.EAJ_PAINT.mount($('.vx-view', modal), { host: modal, before: $('footer', modal), room: function () { return cur; }, apply: function (c) { PT = c; }, has: function (t) { return !!(t === 'ceil' ? DATA.cl : DATA.wl) && !!(t === 'ceil' ? DATA.cl : DATA.wl)[cur]; } });
     $('.vx-view', modal).insertBefore(el('div', 'vx-charge', '<i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><b></b>'), $('.vx-works', modal)).hidden = true;
     var mute = el('button', 'vx-mute'); mute.type = 'button'; function muteUi() { var m = SFX.mute(); mute.textContent = m ? 'Som desligado' : 'Som ligado'; mute.setAttribute('aria-pressed', m ? 'false' : 'true'); }
-    if (SPIN.f) {
-        var fapi = window.EAJ_PAINT.mount(root, { facade: true, bottom: function () { var r = $('.vx-in').getBoundingClientRect(); return r.top + r.height * .8; }, room: function () { return 'fachada'; }, apply: function (c) { FC = c[0]; if (FC && state === 'chegada' && mode !== 'pronto' && !spinK) setMode('pronto'); paintFac(); }, has: function (t) { return t === 'walls'; } });
-        facPaint = fapi;
-        fapi.reset(true);
-    }
     /* um toque na imagem esconde todos os botões; outro toque mostra-os */
     var tp = null, cleanY = 0;
     function clean(on) { root.classList.toggle('is-clean', on); document.documentElement.classList.toggle('vx-clean', on); if (on) { cleanY = window.scrollY; if (facPaint) facPaint.close(); }
@@ -437,8 +432,9 @@
     function top() { document.documentElement.classList.toggle('vx-top', window.scrollY < root.offsetHeight - 160); }
     window.addEventListener('scroll', top, { passive: true }); top();
     var rz; window.addEventListener('resize', function () { clearTimeout(rz); rz = setTimeout(function () { if (!busy) { layout(state, 0); mark(state); if (state !== 'villas') setCut(edge(MODES[mode])); } }, 80); });
-    light(100); state = calm ? 'chegada' : 'villas'; layout(state, 0); still(state); mark('chegada'); setCut(0); markMode(); root.classList.add('is-ready'); [root, modal].forEach(function (r) { $$('.vx-mode button', r).forEach(function (b) { b.addEventListener('click', function () { setMode(b.dataset.m); }); }); });
-    if (calm) { hots(state); preload(); } else { state = 'villas'; go('chegada'); }
+    /* abre com a luz da hora de quem visita: dia das 7h às 17h, pôr do sol, depois noite */
+    var hr = new Date().getHours(); light(hr >= 7 && hr < 17 ? 8 : hr >= 17 && hr < 20 ? 55 : 100); state = 'villas'; layout(state, 0); still(state); mark(state); setCut(0); markMode(); root.classList.add('is-ready'); [root, modal].forEach(function (r) { $$('.vx-mode button', r).forEach(function (b) { b.addEventListener('click', function () { setMode(b.dataset.m); }); }); });
+    hots(state); preload();
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { if (!busy) mark(state); });
     window.__eajVilla = { go: go, open: open, close: close, light: light, get state() { return state; }, get busy() { return busy; } };
 })();
