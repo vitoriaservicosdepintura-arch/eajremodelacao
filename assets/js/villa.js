@@ -4,7 +4,7 @@
 (function () {
     'use strict';
     var root = document.querySelector('[data-vx]'); if (!root) return;
-    var P = 'assets/img/villa/', V = '?v=18';
+    var P = 'assets/img/villa/', V = '?v=19';
     var $ = function (s, r) { return (r || root).querySelector(s); }, $$ = function (s, r) { return [].slice.call((r || root).querySelectorAll(s)); };
     var calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     var touch = window.matchMedia('(hover: none)').matches;
@@ -44,6 +44,9 @@
         var m = Math.round((12 * 60 + v / 100 * 405) / 5) * 5; $('.vx-clock').textContent = Math.floor(m / 60) + ':' + pad(m % 60);
         var r = $('.vx-light input'); if (+r.value !== v) r.value = v; r.setAttribute('aria-valuetext', $('.vx-clock').textContent);
         root.classList.toggle('is-day', v < 50 && (state === '0' || state === '1'));
+        /* mesma luz na fachada, nas voltas e nos vídeos (as imagens são de fim de tarde) */
+        var d = clamp(0, 1, (55 - v) / 45), nt = clamp(0, 1, (v - 60) / 35);
+        root.style.setProperty('--amb-d', d.toFixed(3)); root.style.setProperty('--amb-n', nt.toFixed(3)); root.style.setProperty('--amb', d || nt ? 'brightness(' + (1 + .24 * d - .3 * nt).toFixed(3) + ') saturate(' + (1 - .14 * d - .12 * nt).toFixed(3) + ') hue-rotate(' + (-12 * d + 10 * nt).toFixed(1) + 'deg)' : 'none');
     }
     function lightTo(v, ms) {
         return new Promise(function (ok) {
@@ -114,7 +117,20 @@
             paintFac();
         });
     }
-    function spinReset() { spinK = 0; spinMode = null; root.classList.remove('is-spun'); fcv.classList.remove('on'); if (facPaint) facPaint.close(); }
+    /* botão discreto: uma volta completa, devagar */
+    var gira = $('.vx-gira'), giraT = 0;
+    function giraStop() { clearInterval(giraT); giraT = 0; gira.classList.remove('on'); $('span', gira).textContent = 'Girar casa'; }
+    gira.addEventListener('click', function () {
+        if (giraT) return giraStop(); var key = SKEY[state]; if (!key || !SPIN[key] || busy) return;
+        preSpin(key); gira.classList.add('on'); $('span', gira).textContent = 'Parar';
+        var id = giraT = setInterval(function () { }, 1e6);
+        Promise.all(Array.apply(null, Array(NF - 1)).map(function (_, i) { return pic(fname(key, i + 1)).ready; })).then(function () {
+            if (giraT !== id) return; clearInterval(id);
+            giraT = setInterval(function () { if (SKEY[state] !== key || busy) return giraStop(); spinTo(spinK + 1); if (spinK === 0) giraStop(); }, 170);
+        });
+    });
+    root.addEventListener('pointerdown', function (e) { if (giraT && !e.target.closest('.vx-gira')) giraStop(); });
+    function spinReset() { giraStop(); spinK = 0; spinMode = null; root.classList.remove('is-spun'); fcv.classList.remove('on'); if (facPaint) facPaint.close(); }
     var sd = null;
     root.addEventListener('pointerdown', function (e) { sd = null; if (busy || !SKEY[state] || e.button > 0 || !e.target.closest('.vx-stage') || e.target.closest('button,.vx-grip')) return; sd = { x: e.clientX, y: e.clientY, k: spinK, on: false }; });
     window.addEventListener('pointermove', function (e) { if (!sd) return; var dx = e.clientX - sd.x; if (!sd.on) { if (Math.abs(dx) < 12 || Math.abs(dx) < Math.abs(e.clientY - sd.y)) return; sd.on = true; preSpin(SKEY[state]); } var k = sd.k - Math.round(dx / 26); if (((k % NF) + NF) % NF !== spinK) spinTo(k); });
@@ -145,10 +161,10 @@
         var a = ORDER.indexOf(state), b = ORDER.indexOf(s), steps = [], i; busy = true; menu(false); band(null);
         for (i = a; i < b; i++) steps.push([CLIP[i], ORDER[i + 1]]); for (i = a; i > b; i--) steps.push([CLIP[i - 1] + '-r', ORDER[i - 1]]);
         root.classList.add('is-moving'); mark(s); steps.forEach(function (x) { vid(x[0]); });
-        var rate = steps.length > 1 ? 1.35 : 1, chain = Promise.all([lightTo(100, 450), cutTo(0, cut > 1 ? 450 : 0)]); root.classList.add('no-ov');
+        var rate = steps.length > 1 ? 1.35 : 1, chain = Promise.all([cutTo(0, cut > 1 ? 450 : 0)]); root.classList.add('no-ov');
         steps.forEach(function (x) { chain = chain.then(function () { layout(x[1], calm ? 0 : 1700 / rate); still(x[1]); return play(x[0], rate); }); });
         return chain.then(function () {
-            state = s; root.classList.remove('is-film'); layout(s, 0); hots(s); floorSel(s); paintFac();
+            state = s; light(time); root.classList.remove('is-film'); layout(s, 0); hots(s); floorSel(s); paintFac();
             setTimeout(function () { $$('.vx-vid').forEach(function (v) { v.classList.remove('on'); }); root.classList.remove('is-moving', 'no-ov'); busy = false; preload(); if (s !== 'villas') cutTo(edge(MODES[mode]), 1300); }, calm ? 0 : 260);
         });
     }
@@ -222,13 +238,22 @@
         es: ['Luz da escada', 'bulb', 0, 'Acesa', 'Apagada'],
         c1: ['Carro vermelho', 'car', 0, 'Faróis ligados', 'Recolhido'], c2: ['Carro azul', 'car', 0, 'Faróis ligados', 'Recolhido'], ch: ['Carregador', 'plug', 0, 'A carregar', 'Parado']
     };
-    var FS = 'precision highp float;varying vec2 q;uniform vec2 f;uniform float y,p,cut,T,ws,wt,wa,hot,wp,fk;uniform vec3 w;uniform vec3 md;uniform sampler2D t,o,a,b,c,m,v,wl,sm;uniform float sh,zc,wf,kh,ko,kx,wr;uniform vec4 p0,p1,p2,p3,p4;uniform float cr,es,stf,gd;uniform vec2 kar;uniform vec3 fo,fu,fv,ho,hu,hv,eo,eu,ev,vo,vu,vv;uniform float wb;uniform vec3 to,tu,tw,ao,au,av,so,su,sv,po,pu,pv,bo,bu,bv;' +
+    var FS = 'precision highp float;varying vec2 q;uniform vec2 f;uniform float y,p,cut,T,ws,wt,wa,hot,wp,fk;uniform vec3 w;uniform vec3 md;uniform sampler2D t,o,a,b,c,m,v,wl,sm;uniform float sh,zc,wf,kh,ko,kx,wr;uniform vec4 p0,p1,p2,p3,p4;uniform float cr,es,stf,gd,tod,ou,hm;uniform vec2 kar;uniform vec3 fo,fu,fv,ho,hu,hv,eo,eu,ev,vo,vu,vv;uniform float wb;uniform vec3 to,tu,tw,ao,au,av,so,su,sv,po,pu,pv,bo,bu,bv;' +
         'float h(vec2 x){return fract(sin(dot(x,vec2(41.3,289.1)))*43758.5);}float n(vec2 x){vec2 i=floor(x),r=fract(x);r=r*r*(3.-2.*r);return mix(mix(h(i),h(i+vec2(1.,0.)),r.x),mix(h(i+vec2(0.,1.)),h(i+1.),r.x),r.y);}' +
         'vec3 pl(vec3 d,vec3 k,vec3 u,vec3 e){vec3 g=cross(u,e);float z=dot(d,g),s=dot(k,g)/(abs(z)<1e-5?1e-5:z);vec3 r=d*s-k;return vec3(dot(r,u)/dot(u,u),dot(r,e)/dot(e,e),s);}' +
         'float dn(float k,float la){return smoothstep(-.05,.05,la-mix(1.05,-1.05,k));}' +
         'float fb(vec2 x){return n(x)*.55+n(x*2.1+7.)*.3+n(x*4.3+3.)*.15;}' +
         'bool in1(vec3 r){return r.z>0.&&abs(r.x)<1.&&abs(r.y)<1.;}' +
         /* persiana: a lâmina desce com as réguas; o resto da sala escurece em proporção */
+        'vec3 amb(vec3 c,vec2 uv,float la){float dk=smoothstep(.52,.1,tod),nk=smoothstep(.6,.96,tod);if(dk+nk<=0.)return c;' +
+        'float L=dot(c,vec3(.299,.587,.114));float win=ou>.5?1.:(hm>.5?step(.5,texture2D(sm,uv).r):0.);' +
+        'float sky=win*max(smoothstep(-.01,.07,c.b-c.g),smoothstep(.08,.16,c.r-c.g)*step(abs(la-.07),.17)*smoothstep(.3,.45,L))*(1.-smoothstep(1.25,1.45,c.g/(c.r+.001)));' +
+        'vec3 dsky=la>0.?mix(vec3(.80,.88,.97),vec3(.33,.56,.90),smoothstep(0.,.55,la)):mix(vec3(.52,.68,.80),vec3(.20,.42,.58),smoothstep(0.,.25,-la));dsky+=(L-.5)*(la>0.?.45:.3);' +
+        'vec3 nsky=mix(vec3(.05,.075,.15),vec3(.008,.018,.055),smoothstep(0.,.5,la))*(la>0.?1.:.75)+(L-.45)*.05;' +
+        'vec2 g=uv*vec2(520.,190.),id=floor(g);float h=fract(sin(dot(id,vec2(12.9898,78.233)))*43758.5453);if(la>.04&&h>.988)nsky+=smoothstep(.45,.05,length(fract(g)-.5))*.8;' +
+        'vec3 dc=win>.5?pow(max(c,0.),vec3(.78))*vec3(1.08,1.12,1.16):pow(max(c,0.),vec3(.9))*1.07;' +
+        'vec3 nc=c*(win>.5?mix(vec3(.30,.38,.62),vec3(1.),smoothstep(.55,.92,L)):mix(vec3(.72,.72,.80),vec3(1.),smoothstep(.65,.95,L)));' +
+        'c=mix(c,mix(dc,dsky,sky),dk);return mix(c,mix(nc,nsky,sky),nk);}' +
         'vec3 sv2(sampler2D s2,float k,float bl,vec2 uv,vec3 B,vec3 c0,float la){if(k<=0.)return c0;vec3 V=texture2D(s2,uv).rgb;vec3 R=min((V+.018)/(B+.018),vec3(5.));' +
         'if(bl<.5)return c0*mix(vec3(1.),R,k);if(sh<.5)return c0*mix(vec3(1.),R,dn(k,la));vec3 M=texture2D(sm,uv).rgb;if(M.r<.5)return c0*mix(vec3(1.),R,k);float z=M.g*3.3,zb=(1.-k)*3.12;if(z<zb)return c0;' +
         'if(gd>.5){float u=fract((z-zb)/.52);vec3 G=vec3(.55,.53,.50)*mix(.82,1.08,smoothstep(0.,2.6,z))*(1.-.82*w.x);' +
@@ -236,7 +261,7 @@
         'float dv=.072/max(M.b*16.,.6)/1.885;vec3 A=(V+texture2D(s2,uv+vec2(0.,dv*.33)).rgb+texture2D(s2,uv-vec2(0.,dv*.33)).rgb)/3.;float ph=fract((z-zb)/.075);float pr=mix(.75,1.14,smoothstep(.0,.8,ph))*mix(.72,1.,smoothstep(.0,.3,ph))*(1.-.22*smoothstep(.8,1.,ph));' +
         'vec3 X=mix(A*pr,V,smoothstep(.93,1.,k));return mix(vec3(.05),X,smoothstep(.0,.035,z-zb));}' +
         'void main(){vec3 d=normalize(vec3(q.x*f.x,q.y*f.y,1.));float C=cos(p),S=sin(p);d=vec3(d.x,d.y*C+d.z*S,d.z*C-d.y*S);float lo=atan(d.x,d.z)+y,la=asin(clamp(d.y,-1.,1.));vec3 D=vec3(sin(lo)*cos(la),cos(lo)*cos(la),sin(la));vec2 uv=vec2(fract(lo/6.2831853+.5),.5-la/1.88495559);' +
-        'if((q.x*.5+.5)<cut){gl_FragColor=texture2D(o,uv);return;}vec3 P=vec3(9.);if(wp>0.){P=pl(D,po,pu,pv);if(P.z>0.&&abs(P.x)<1.&&abs(P.y)<1.){vec2 g=vec2(P.x*7.2,P.y*1.9)*2.2;uv+=vec2(n(g+T*.7)-.5,n(g.yx*1.3-T*.6)-.5)*.0035/max(1.,P.z*.45);}}' +
+        'if((q.x*.5+.5)<cut){gl_FragColor=vec4(amb(texture2D(o,uv).rgb,uv,la),1.);return;}vec3 P=vec3(9.);if(wp>0.){P=pl(D,po,pu,pv);if(P.z>0.&&abs(P.x)<1.&&abs(P.y)<1.){vec2 g=vec2(P.x*7.2,P.y*1.9)*2.2;uv+=vec2(n(g+T*.7)-.5,n(g.yx*1.3-T*.6)-.5)*.0035/max(1.,P.z*.45);}}' +
         'vec3 B=texture2D(t,uv).rgb,c0=B,e=vec3(.018),k=vec3(md.x>.5?dn(w.x,la):w.x,md.y>.5?dn(w.y,la):w.y,md.z>.5?dn(w.z,la):w.z);' +
         'c0=sv2(a,w.x,md.x,uv,B,c0,la);c0=sv2(b,w.y,md.y,uv,B,c0,la);c0=sv2(c,w.z,md.z,uv,B,c0,la);if(fk>0.)c0+=max(B-texture2D(c,uv).rgb,0.)*(n(vec2(T*7.,lo*9.))-.45)*.55*(1.-w.z);' +
         /* carros: espelhos a meio curso e depois abertos com os faróis acesos */
@@ -257,13 +282,13 @@
         'if(wa>0.){vec3 r=pl(D,ao,au,av);float X=r.x/(1.+.35*r.y);if(r.z>0.&&r.y>0.&&r.y<1.&&abs(X)<1.){float s=n(vec2(X*16.+sin(r.y*5.+T)*.35,r.y*2.4-T*1.5))*n(vec2(X*7.,r.y*1.2-T*.8));c0+=mix(vec3(.62,.86,1.),vec3(1.,.66,.36),hot)*s*(1.-r.y)*smoothstep(0.,.06,r.y)*smoothstep(1.,.7,abs(X))*.85*wa;}}' +
         'if(ws>0.){vec3 r=pl(D,so,su,sv);if(r.z>0.&&abs(r.y)<1.){float X=r.x*mix(.62,1.,.5-r.y*.5);if(abs(r.x)<1.&&(1.-r.y)*.5<ws*1.02){float col=floor(X*26.),s=step(.42,h(vec2(col,3.)))*smoothstep(.5,.12,abs(fract(X*26.)-.5))*smoothstep(.25,.9,fract((r.y*.5)*(2.2+h(vec2(col,1.)))+T*(2.1+h(vec2(col,7.)))));c0+=vec3(.86,.94,1.)*s*.42;}float z=n(vec2(r.x*1.1+T*.12,r.y*1.6-T*.35))*n(vec2(r.x*2.3-T*.1,r.y*3.-T*.5));c0=mix(c0,vec3(.92,.88,.83),z*smoothstep(2.6,.2,abs(r.x))*smoothstep(1.,.4,abs(r.y))*.55*ws);}else if(r.z>0.){}}' +
         'if(wb>0.){vec3 r=pl(D,bo,bu,bv);if(r.z>0.&&abs(r.y)<1.){float X=(r.x+.12*sin(r.y*5.-T*9.))/(1.-.25*(.5-r.y*.5));if(abs(X)<1.)c0=mix(c0,vec3(.85,.93,.97)*(.62+.38*n(vec2(X*3.,r.y*3.+T*9.))),smoothstep(1.,.35,abs(X))*.72*wb);}}' +
-        'gl_FragColor=vec4(c0,1.);}';
+        'gl_FragColor=vec4(amb(c0,uv,la),1.);}';
     function glInit() {
         if (gl !== null) return; gl = cv.getContext('webgl', { antialias: false, alpha: false, powerPreference: 'low-power' }) || false; if (!gl) return;
         function sh(t, s) { var o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS) && window.console) console.warn('visor', gl.getShaderInfoLog(o)); return o; }
         var p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, 'attribute vec2 a;varying vec2 q;void main(){q=a;gl_Position=vec4(a,0.,1.);}')); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, FS));
         gl.linkProgram(p); gl.useProgram(p); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW); var L = gl.getAttribLocation(p, 'a'); gl.enableVertexAttribArray(L); gl.vertexAttribPointer(L, 2, gl.FLOAT, false, 0, 0);
-        'p4 cr es stf gd kar f y p cut T ws wt wa hot wp fk w md to tu tw ao au av so su sv po pu pv wb bo bu bv t o a b c m v wl sm sh zc wf kh ko kx wr p0 p1 p2 p3 fo fu fv ho hu hv eo eu ev vo vu vv'.split(' ').forEach(function (n) { U[n] = gl.getUniformLocation(p, n); });
+        'tod ou hm p4 cr es stf gd kar f y p cut T ws wt wa hot wp fk w md to tu tw ao au av so su sv po pu pv wb bo bu bv t o a b c m v wl sm sh zc wf kh ko kx wr p0 p1 p2 p3 fo fu fv ho hu hv eo eu ev vo vu vv'.split(' ').forEach(function (n) { U[n] = gl.getUniformLocation(p, n); });
         ['t', 'o', 'a', 'b', 'c', 'm', 'v', 'wl', 'sm'].forEach(function (n, i) { gl.uniform1i(U[n], i); });
         var e = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, e); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, 1, 1, 0, gl.RGB, gl.UNSIGNED_BYTE, new Uint8Array([0, 0, 0])); par4(); gl.vazio = e;
         cv.addEventListener('webglcontextlost', function (e) { e.preventDefault(); gl = null; texs = {}; tvN = 0; });
@@ -295,7 +320,7 @@
             q3('to', 'tu', 'tw', qd.tv); q3('ao', 'au', 'av', qd.ac); q3('so', 'su', 'sv', qd.sh); q3('po', 'pu', 'pv', qd.pool); q3('bo', 'bu', 'bv', qd.tap); var tapk = ROOMS[cur].m.indexOf('tp') >= 0 ? W8.tp || 0 : (ON.t ? smooth(.01, .06, W8.t || 0) : 0); gl.uniform1f(U.wb, qd.tap ? tapk : 0);
             q3('fo', 'fu', 'fv', qd.fire); q3('ho', 'hu', 'hv', qd.hob); q3('eo', 'eu', 'ev', qd.steam); q3('vo', 'vu', 'vv', qd.oven);
             gl.uniform1f(U.wf, qd.fire && !calm ? 1 - (W8.f || 0) : 0); gl.uniform1f(U.kh, qd.hob ? W8.hb || 0 : 0); gl.uniform1f(U.kx, W8.ex || 0); gl.uniform1f(U.ko, qd.oven ? W8.fo || 0 : 0);
-            var shm = has('s-' + cur); if (shm) bind(8, 's-' + cur); gl.uniform1i(U.sm, shm ? 8 : 0); gl.uniform1f(U.sh, shm && (DATA.sm || []).indexOf(cur) >= 0 ? 1 : 0); gl.uniform1f(U.zc, DATA.zc && DATA.zc[cur] || 1.5);
+            var shm = has('s-' + cur); if (shm) bind(8, 's-' + cur); gl.uniform1f(U.tod, time / 100); gl.uniform1f(U.ou, /terraco|piscina|varanda/.test(cur) ? 1 : 0); gl.uniform1f(U.hm, shm ? 1 : 0); gl.uniform1i(U.sm, shm ? 8 : 0); gl.uniform1f(U.sh, shm && (DATA.sm || []).indexOf(cur) >= 0 ? 1 : 0); gl.uniform1f(U.zc, DATA.zc && DATA.zc[cur] || 1.5);
             var wm = has('w-' + cur) && PT.some(Boolean), wr = wm && DATA.wl && DATA.wl[cur] || 0, cr = wm && DATA.cl && DATA.cl[cur] || 0; if (wm) bind(7, 'w-' + cur); gl.uniform1f(U.wr, wr); gl.uniform1f(U.cr, cr); var stf = shm && (DATA.st || []).indexOf(cur) >= 0; gl.uniform1f(U.stf, stf ? 1 : 0); gl.uniform1f(U.es, W8.es || 0); gl.uniform1f(U.gd, cur === 'garagem' ? 1 : 0); PT.forEach(function (c, i) { gl.uniform4f(U['p' + i], c ? c[0] / 255 : 0, c ? c[1] / 255 : 0, c ? c[2] / 255 : 0, c ? 1 : 0); });
             gl.uniform1f(U.wa, qd.ac ? W8.ac || 0 : 0); gl.uniform1f(U.hot, smooth(21, 26, temp)); gl.uniform1f(U.ws, qd.sh ? W8.sh || 0 : 0); gl.uniform1f(U.wp, qd.pool ? 1 - .7 * (W8.w || 0) : 0); gl.uniform1f(U.fk, s[2] === 'f' && has('v-' + cur + '-f') && !calm ? 1 : 0);
             var tw = qd.tv && has('mask-' + cur) ? W8.tv || 0 : 0; gl.uniform1f(U.wt, tw);

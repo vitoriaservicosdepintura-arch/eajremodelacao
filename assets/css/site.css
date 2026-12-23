@@ -1731,3 +1731,18 @@ html.vx-clean .nav, html.vx-clean .chat { opacity: 0 !important; visibility: hid
 .vx[data-state="villas"]:not(.is-moving):not(.is-menu) .vx-scroll { opacity: 1; visibility: visible; }
 .vx.is-clean .vx-scroll { opacity: 0 !important; visibility: hidden !important; }
 @media (min-width: 621px) { .vx-scroll { left: 40px; bottom: 26px; translate: none; } }
+
+/* luz escolhida (dia/noite) em toda a casa + botão discreto para girar */
+.vx[data-state="chegada"] .vx-in > :is(.vx-still[data-s="chegada"], .vx-obra, .vx-fpaint), .vx .vx-in > :is(.vx-spin, .vx-vids) { filter: var(--amb, none); }
+.vx-gira { position: absolute; z-index: 6; right: 14px; top: 190px; display: flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px 0 10px; border: 0; border-radius: 999px; background: rgba(20,15,13,.55); color: #f1ebe1; font-size: 12px; font-weight: 600; cursor: pointer; opacity: 0; visibility: hidden; transition: opacity .3s, visibility .3s; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+.vx-gira svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.vx-gira.on { background: #f1ebe1; color: #1c1613; }
+.vx:is([data-state="chegada"], [data-state="0"], [data-state="1"]):not(.is-moving):not(.is-menu) .vx-gira { opacity: .92; visibility: visible; }
+.vx.is-clean .vx-gira { opacity: 0 !important; visibility: hidden !important; }
+@media (min-width: 901px) { .vx-gira { right: 28px; top: 100px; } }
+/* céu azul de dia e escuro de noite na fachada (também a girar) */
+.vx .vx-stage::before, .vx .vx-stage::after { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 46%; z-index: 2; pointer-events: none; opacity: 0; transition: opacity .5s; }
+.vx .vx-stage::before { background: linear-gradient(#3f86e0, #86bdf2 55%, rgba(150,200,245,0)); mix-blend-mode: color; }
+.vx .vx-stage::after { background: linear-gradient(#0a1238, #1a2450 55%, rgba(40,50,90,0)); mix-blend-mode: multiply; }
+.vx[data-state="chegada"]:not(.is-moving) .vx-stage::before { opacity: var(--amb-d, 0); }
+.vx[data-state="chegada"]:not(.is-moving) .vx-stage::after { opacity: calc(var(--amb-n, 0) * .8); }
