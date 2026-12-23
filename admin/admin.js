@@ -150,12 +150,12 @@
     var SECTIONS = [
         ['menu', 'Menu', '#nav'], ['topo', 'Topo', '#topo'], ['sobre', 'Sobre nós', '#sobre'], ['servicos', 'Serviços', '#servicos'],
         ['antes-depois', 'Antes e depois', '#antes-depois'], ['em-andamento', 'Em andamento', '#em-andamento'], ['concluidos', 'Concluídos', '#concluidos'],
-        ['clientes', 'Clientes', '#clientes'], ['contacto', 'Contacto', '#contacto'], ['rodape', 'Rodapé', '.footer']
+        ['equipa', 'Nossa equipa', '#equipa'], ['clientes', 'Clientes', '#clientes'], ['contacto', 'Contacto', '#contacto'], ['rodape', 'Rodapé', '.footer']
     ];
     var SEC_NAME = {}; SECTIONS.forEach(function (s) { SEC_NAME[s[0]] = s[1]; });
     var TAG_LABEL = { h1: 'Título principal', h2: 'Título da secção', h3: 'Título', h4: 'Título', p: 'Texto', li: 'Item da lista', a: 'Ligação ou botão', button: 'Botão', span: 'Texto curto', small: 'Legenda', b: 'Destaque', strong: 'Destaque', blockquote: 'Testemunho', label: 'Nome do campo', option: 'Opção da lista' };
-    var REPEAT = { ba: '.ba-pair > .ba', done: '.done-grid > .done', job: '.ongoing > .job', svc: '.services > .svc', value: '.values > .value', step: '.steps > .step' };
-    var REPEAT_NAME = { ba: 'projeto antes e depois', done: 'projeto concluído', job: 'obra em andamento', svc: 'serviço', value: 'valor', step: 'passo' };
+    var REPEAT = { ba: '.ba-pair > .ba', done: '.done-grid > .done', job: '.ongoing > .job', svc: '.services > .svc', value: '.values > .value', step: '.steps > .step', team: '.team-grid > .team-cat' };
+    var REPEAT_NAME = { ba: 'projeto antes e depois', done: 'projeto concluído', job: 'obra em andamento', svc: 'serviço', value: 'valor', step: 'passo', team: 'categoria da equipa' };
     /* campos dos cartões acrescentados no painel */
     function addedTexts() {
         var out = [], n = {};
@@ -182,7 +182,7 @@
     function allTexts() { return S.fields.texts.concat(addedTexts()); }
     function allImages() { return S.fields.images.concat(addedImages()); }
     var CARD_SEL = '.hm-head, .hm-cta, .hm-strip, .m-rooms, .m-smart, .house-pins, .house-ctrl, article, figure, .fact, .step, .founder, .area, .channel, .footer-col, .field, .sec-head, .hero-copy, .nav-links, .nav-end, .hero-foot, .hero-hint, form, .filters';
-    var CARD_NAME = { 'hm-head': 'Topo: painel azul', 'hm-cta': 'Topo: botões', 'hm-strip': 'Topo: serviços', 'm-rooms': 'Mansão: lista de divisões', 'm-smart': 'Mansão: casa inteligente', svc: 'Serviço', job: 'Obra em andamento', done: 'Projeto concluído', quote: 'Testemunho', ba: 'Antes e depois', value: 'Valor', step: 'Passo', fact: 'Número', founder: 'Fundador', channel: 'Contacto', 'footer-col': 'Coluna', field: 'Campo do formulário', 'sec-head': 'Cabeçalho da secção', 'hero-copy': 'Texto do topo', 'nav-links': 'Ligações do menu', 'nav-end': 'Botões do menu', 'hero-foot': 'Números do topo', area: 'Zona de trabalho', 'house-pins': 'Etiquetas da casa 3D', 'house-ctrl': 'Ajuda da casa 3D' };
+    var CARD_NAME = { 'team-cat': 'Equipa', 'hm-head': 'Topo: painel azul', 'hm-cta': 'Topo: botões', 'hm-strip': 'Topo: serviços', 'm-rooms': 'Mansão: lista de divisões', 'm-smart': 'Mansão: casa inteligente', svc: 'Serviço', job: 'Obra em andamento', done: 'Projeto concluído', quote: 'Testemunho', ba: 'Antes e depois', value: 'Valor', step: 'Passo', fact: 'Número', founder: 'Fundador', channel: 'Contacto', 'footer-col': 'Coluna', field: 'Campo do formulário', 'sec-head': 'Cabeçalho da secção', 'hero-copy': 'Texto do topo', 'nav-links': 'Ligações do menu', 'nav-end': 'Botões do menu', 'hero-foot': 'Números do topo', area: 'Zona de trabalho', 'house-pins': 'Etiquetas da casa 3D', 'house-ctrl': 'Ajuda da casa 3D' };
 
     function ownText(el) {
         return Array.prototype.filter.call(el.childNodes, function (n) { return n.nodeType === 3 && n.nodeValue.trim(); }).map(function (n) { return n.nodeValue.trim(); }).join(' ');
@@ -191,7 +191,7 @@
         var out = { texts: [], images: [], seo: {} };
         var groups = new Map(), gi = 0;
         function groupFor(el) {
-            var card = el.closest(CARD_SEL);
+            var card = el.closest('.team-cat') || el.closest(CARD_SEL);
             if (!card) return { id: 'geral', title: 'Geral' };
             if (!groups.has(card)) {
                 gi++;

@@ -73,7 +73,7 @@
     }
 
     /* ── cartões que se podem repetir: o painel acrescenta cópias e esconde originais ── */
-    var REPEAT = { ba: '.ba-pair > .ba', done: '.done-grid > .done', job: '.ongoing > .job', svc: '.services > .svc', value: '.values > .value', step: '.steps > .step' };
+    var REPEAT = { ba: '.ba-pair > .ba', done: '.done-grid > .done', job: '.ongoing > .job', svc: '.services > .svc', value: '.values > .value', step: '.steps > .step', team: '.team-grid > .team-cat' };
     var REPEAT_ALL = Object.keys(REPEAT).map(function (k) { return REPEAT[k]; }).join(',');
     function syncCards(c) {
         $$('.cms-added').forEach(function (n) { n.remove(); });

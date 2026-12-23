@@ -1746,3 +1746,20 @@ html.vx-clean .nav, html.vx-clean .chat { opacity: 0 !important; visibility: hid
 .vx .vx-stage::after { background: linear-gradient(#0a1238, #1a2450 55%, rgba(40,50,90,0)); mix-blend-mode: multiply; }
 .vx[data-state="chegada"]:not(.is-moving) .vx-stage::before { opacity: var(--amb-d, 0); }
 .vx[data-state="chegada"]:not(.is-moving) .vx-stage::after { opacity: calc(var(--amb-n, 0) * .8); }
+
+/* nossa equipa: um quadro de fotos por especialidade */
+.team-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+.team-cat { padding: 20px; border: 1px solid var(--line); border-radius: 18px; }
+.team-cat h3 { font-family: var(--serif); font-weight: 400; font-size: 26px; line-height: 1.15; }
+.team-cat > p { margin-top: 4px; font-size: 14px; color: var(--muted); }
+.team-photos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 16px; }
+.team-photos figure { margin: 0; }
+.team-photos img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 5; object-fit: cover; border-radius: 12px; }
+.team-photos figcaption { margin-top: 6px; font-size: 12px; text-align: center; overflow-wrap: anywhere; }
+@media (max-width: 1000px) { .team-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 640px) { .team-grid { grid-template-columns: 1fr; } .team-cat { padding: 16px; } }
+
+/* primeira imagem: logótipo original, com as cores originais, sobre uma base clara */
+html:has(.vx[data-state="villas"]) .nav:not(.is-solid) .brand .logo-claro { display: none; }
+html:has(.vx[data-state="villas"]) .nav:not(.is-solid) .brand .logo-std { display: block; height: 66px; width: auto; padding: 5px 7px; border-radius: 14px; background: rgba(250, 246, 240, .92); box-shadow: 0 8px 22px -12px rgba(0,0,0,.6); }
+@media (max-width: 640px) { html:has(.vx[data-state="villas"]) .nav:not(.is-solid) .brand .logo-std { height: 58px; } }
