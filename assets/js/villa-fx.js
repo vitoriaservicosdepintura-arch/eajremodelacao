@@ -88,6 +88,7 @@
                 '<label class="all"><input type="checkbox"> Manter a cor em todo o ambiente</label><div class="act"><button type="button" class="clr">Tirar a tinta</button><button type="button" class="ok">Ver a divisão</button></div>';
             var toast = document.createElement('p'); toast.className = 'vx-toast'; toast.setAttribute('role', 'status');
             view.appendChild(btn); view.appendChild(p); view.appendChild(toast);
+            if (api.facade) { p.classList.add('fac'); btn.classList.add('fac'); btn.querySelector('b').textContent = 'Pintar a fachada'; p.querySelector('header strong').textContent = 'Cor da fachada'; p.querySelector('.tabs').hidden = true; p.querySelector('.ok').textContent = 'Ver a casa'; }
             var q = function (s) { return p.querySelector(s); }, sw = q('.sw');
             function say(t) { toast.textContent = t; toast.classList.add('on'); clearTimeout(tm); tm = setTimeout(function () { toast.classList.remove('on'); }, 2600); }
             function walls() { var k = api.room(); return (store[k] = store[k] || {}); }
@@ -98,11 +99,13 @@
                 [].forEach.call(sw.children, function (b) { b.classList.toggle('on', b.dataset.c === c); });
                 [].forEach.call(q('.tabs').children, function (b) { b.setAttribute('aria-selected', b.dataset.t === tab ? 'true' : 'false'); });
                 q('.all').hidden = tab === 'ceil';
+                if (api.facade) { q('.all').hidden = true; q('.hint').textContent = 'Escolha a cor: o reboco liso é pintado logo. Pedra, madeira e vidro ficam como estão.'; return; }
                 q('.hint').textContent = tab === 'ceil' ? 'Escolha a cor: o teto é pintado logo.' : 'Escolha a cor e toque numa parede lisa. Pedra, mármore, madeira e vidro não se pintam.';
             }
             function pick(c, n, mixing) {
                 cur[tab] = [c, n]; armed = true; show_();
-                if (tab === 'ceil') { if (api.has('ceil')) paintAll(); else say('Aqui não há teto para pintar'); }
+                if (api.facade) { paintAll(); if (!mixing && view.clientWidth < 620) open(false); }
+                else if (tab === 'ceil') { if (api.has('ceil')) paintAll(); else say('Aqui não há teto para pintar'); }
                 else if (all) paintAll();
                 else if (!mixing && view.clientWidth < 620) { open(false); say(api.has('walls') ? 'Toque numa parede lisa para pintar' : 'Nesta vista não há paredes lisas para pintar'); }
             }

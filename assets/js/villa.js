@@ -4,7 +4,7 @@
 (function () {
     'use strict';
     var root = document.querySelector('[data-vx]'); if (!root) return;
-    var P = 'assets/img/villa/', V = '?v=11';
+    var P = 'assets/img/villa/', V = '?v=12';
     var $ = function (s, r) { return (r || root).querySelector(s); }, $$ = function (s, r) { return [].slice.call((r || root).querySelectorAll(s)); };
     var calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     var touch = window.matchMedia('(hover: none)').matches;
@@ -95,15 +95,61 @@
         $$('[data-go]', $('.vx-tabs')).forEach(function (b) { var on = b.dataset.go === s; b.classList.toggle('on', on); b.setAttribute('aria-current', on ? 'true' : 'false'); });
         var a = $('.vx-tabs .on'), i = $('.vx-tabs em'); if (a) { i.style.width = a.offsetWidth + 'px'; i.style.transform = 'translateX(' + a.offsetLeft + 'px)'; }
     }
+    /* ── rodar a casa (fachada e pisos) e pintar a fachada ── */
+    var SPIN = DATA.spin || {}, SKEY = { chegada: 'f', 0: 'p0', 1: 'p1' }, NF = 24, spinK = 0, spinMode = null, spinImgs = {}, FC = null, facPaint = null, fpT = 0;
+    var vin = $('.vx-in'), spinEl = el('img', 'vx-spin'), fcv = el('canvas', 'vx-fpaint'); spinEl.alt = ''; fcv.width = 1440; fcv.height = 960; vin.insertBefore(spinEl, $('.vx-vids')); vin.insertBefore(fcv, $('.vx-vids'));
+    var rot = el('div', 'vx-rot', '<button type="button" data-d="-1" aria-label="Rodar para a esquerda">‹</button><button type="button" data-d="0">Rodar a casa</button><button type="button" data-d="1" aria-label="Rodar para a direita">›</button>'); rot.setAttribute('role', 'group'); rot.setAttribute('aria-label', 'Rodar a casa'); root.appendChild(rot);
+    function pic(src) { var i = spinImgs[src]; if (!i) { i = spinImgs[src] = new Image(); i.src = P + src + '.webp' + V; i.ready = new Promise(function (ok) { i.onload = i.onerror = ok; }); } return i; }
+    function fname(key, k) { return 'spin-' + key + '-' + pad(k); }
+    function preSpin(key) { for (var i = 1; i < NF; i++) pic(fname(key, i)); }
+    function spinTo(k) {
+        var key = SKEY[state]; if (!key || !SPIN[key] || busy) return;
+        k = (k % NF + NF) % NF; var im = k ? pic(fname(key, k)) : null; spinK = k; preSpin(key);
+        (im ? im.ready : Promise.resolve()).then(function () {
+            if (spinK !== k || SKEY[state] !== key) return;
+            if (k && spinMode === null) { spinMode = mode; cancelAnimationFrame(cutR); setCut(0); }
+            if (k) spinEl.src = im.src;
+            root.classList.toggle('is-spun', !!k); rot.children[1].textContent = k ? 'Voltar à frente' : 'Rodar a casa';
+            $$('.vx-hot').forEach(function (b) { var q = k ? SPIN[key][k][b.dataset.k] : HOT[state === 'chegada' ? 'fac' : key][b.dataset.k]; if (!q) return; b.style.left = q[0] + '%'; b.style.top = q[1] + '%'; b.hidden = !!k && ((key === 'f' && k > 4 && k < 20) || q[0] < 2 || q[0] > 98 || q[1] < 4 || q[1] > 94); });
+            if (!k && spinMode !== null) { var m = spinMode; spinMode = null; if (mode === m) cutTo(edge(MODES[mode]), 600); }
+            paintFac();
+        });
+    }
+    function spinReset() { spinK = 0; spinMode = null; root.classList.remove('is-spun'); rot.children[1].textContent = 'Rodar a casa'; fcv.classList.remove('on'); if (facPaint) facPaint.close(); }
+    [].forEach.call(rot.children, function (b) { b.addEventListener('click', function () { var d = +b.dataset.d; spinTo(d ? spinK + d : spinK ? 0 : 2); }); });
+    var sd = null;
+    root.addEventListener('pointerdown', function (e) { sd = null; if (busy || !SKEY[state] || e.button > 0 || !e.target.closest('.vx-stage') || e.target.closest('button,.vx-grip')) return; sd = { x: e.clientX, y: e.clientY, k: spinK, on: false }; });
+    window.addEventListener('pointermove', function (e) { if (!sd) return; var dx = e.clientX - sd.x; if (!sd.on) { if (Math.abs(dx) < 12 || Math.abs(dx) < Math.abs(e.clientY - sd.y)) return; sd.on = true; preSpin(SKEY[state]); } var k = sd.k - Math.round(dx / 26); if (((k % NF) + NF) % NF !== spinK) spinTo(k); });
+    ['pointerup', 'pointercancel'].forEach(function (n) { window.addEventListener(n, function () { sd = null; }); });
+    var FW = 1440, FH = 960, fref = 0, work = document.createElement('canvas'); work.width = FW; work.height = FH;
+    function pixels(img) { var c = work.getContext('2d', { willReadFrequently: true }); c.drawImage(img, 0, 0, FW, FH); return c.getImageData(0, 0, FW, FH).data; }
+    function paintFac() {
+        var token = ++fpT, k = spinK; if (!FC || state !== 'chegada') return fcv.classList.remove('on');
+        var base = k ? pic(fname('f', k)) : $('.vx-still[data-s="chegada"] img'), m = pic('fm-' + pad(k)), m0 = pic('fm-00'), b0 = $('.vx-still[data-s="chegada"] img');
+        fcv.classList.remove('on');
+        Promise.all([m.ready, m0.ready, base.decode ? base.decode().catch(function () { }) : base.ready, b0.decode ? b0.decode().catch(function () { }) : 0]).then(function () {
+            if (token !== fpT) return; var i, l;
+            if (!fref) { var M0 = pixels(m0).slice(), B0 = pixels(b0), h = [], n = 0; for (i = 0; i < M0.length; i += 16) if (M0[i] > 200) { l = .299 * B0[i] + .587 * B0[i + 1] + .114 * B0[i + 2]; h.push(l); n++; } h.sort(function (a, b) { return a - b; }); fref = n ? h[n * .7 | 0] : 150; }
+            var mk = pixels(m).slice(), px = pixels(base), out = fcv.getContext('2d').createImageData(FW, FH), o = out.data, col = FC, tint = [1.04, .98, .9], hi = [255, 245, 224];
+            for (i = 0; i < o.length; i += 4) {
+                if (mk[i] < 90) continue; l = (.299 * px[i] + .587 * px[i + 1] + .114 * px[i + 2]) / fref;
+                var s = Math.pow(l, .85), w = clamp(0, 1, (l - 1.35) / .95);
+                for (var j = 0; j < 3; j++) { var v = col[j] * s * tint[j]; v = v + (hi[j] - v) * w; o[i + j] = v > 255 ? 255 : v; }
+                o[i + 3] = Math.min(255, (mk[i] - 90) * 1.7);
+            }
+            fcv.getContext('2d').putImageData(out, 0, 0); fcv.classList.add('on');
+        });
+    }
     function go(s) {
         if (busy || s === state) return Promise.resolve();
+        spinReset();
         var a = ORDER.indexOf(state), b = ORDER.indexOf(s), steps = [], i; busy = true; menu(false); band(null);
         for (i = a; i < b; i++) steps.push([CLIP[i], ORDER[i + 1]]); for (i = a; i > b; i--) steps.push([CLIP[i - 1] + '-r', ORDER[i - 1]]);
         root.classList.add('is-moving'); mark(s); steps.forEach(function (x) { vid(x[0]); });
         var rate = steps.length > 1 ? 1.35 : 1, chain = Promise.all([lightTo(100, 450), cutTo(0, cut > 1 ? 450 : 0)]); root.classList.add('no-ov');
         steps.forEach(function (x) { chain = chain.then(function () { layout(x[1], calm ? 0 : 1700 / rate); still(x[1]); return play(x[0], rate); }); });
         return chain.then(function () {
-            state = s; root.classList.remove('is-film'); layout(s, 0); hots(s); floorSel(s);
+            state = s; root.classList.remove('is-film'); layout(s, 0); hots(s); floorSel(s); paintFac();
             setTimeout(function () { $$('.vx-vid').forEach(function (v) { v.classList.remove('on'); }); root.classList.remove('is-moving', 'no-ov'); busy = false; preload(); if (s !== 'villas') cutTo(edge(MODES[mode]), 1300); }, calm ? 0 : 260);
         });
     }
@@ -359,6 +405,11 @@
     paint = window.EAJ_PAINT.mount($('.vx-view', modal), { room: function () { return cur; }, apply: function (c) { PT = c; }, has: function (t) { return !!(t === 'ceil' ? DATA.cl : DATA.wl) && !!(t === 'ceil' ? DATA.cl : DATA.wl)[cur]; } });
     $('.vx-view', modal).insertBefore(el('div', 'vx-charge', '<i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><b></b>'), $('.vx-works', modal)).hidden = true;
     var mute = el('button', 'vx-mute'); mute.type = 'button'; function muteUi() { var m = SFX.mute(); mute.textContent = m ? 'Som desligado' : 'Som ligado'; mute.setAttribute('aria-pressed', m ? 'false' : 'true'); }
+    if (SPIN.f) {
+        var fapi = window.EAJ_PAINT.mount(root, { facade: true, room: function () { return 'fachada'; }, apply: function (c) { FC = c[0]; if (FC && state === 'chegada' && mode !== 'pronto' && !spinK) setMode('pronto'); paintFac(); }, has: function (t) { return t === 'walls'; } });
+        var fdr = $('.vx-paint.fac'); facPaint = { close: function () { fdr.classList.remove('on'); fdr.inert = true; $('.vx-paintbtn.fac').setAttribute('aria-expanded', 'false'); root.classList.remove('painting'); } };
+        fapi.reset(true); rot.hidden = false;
+    } else rot.hidden = true;
     mute.addEventListener('click', function () { SFX.mute(!SFX.mute()); muteUi(); SFX.play('click'); if (SFX.mute()) advert(false); else if (ON.tv) { adT = performance.now(); advert(true); } }); muteUi(); $('.vx-view', modal).appendChild(mute);
     modal.addEventListener('click', function (e) { if (e.target === modal) close(); }); $('.vx-x', modal).addEventListener('click', close); $('a', modal).addEventListener('click', close);
     document.addEventListener('keydown', function (e) {

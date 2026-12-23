@@ -1669,3 +1669,24 @@ html.tour-open, html.tour-open body { overflow: hidden; }
 @media (max-width: 820px) { .vx-mute { right: 62px; } .vx-view .vx-dial p { display: none; } }
 
 .vx-charge { position: absolute; inset: 0; z-index: 2; pointer-events: none; overflow: hidden; } .vx-charge[hidden] { display: none; } .vx-charge i { position: absolute; left: 0; top: 0; width: 8px; height: 8px; margin: -4px; border-radius: 50%; background: #7dffc4; box-shadow: 0 0 10px 3px rgba(60,255,160,.75); } .vx-charge b { position: absolute; left: 0; top: 0; translate: -50% -100%; padding: 6px 11px; border-radius: 99px; background: rgba(12,30,22,.9); color: #9dffd2; font-size: 12px; white-space: nowrap; box-shadow: inset 0 0 0 1px rgba(125,255,196,.5); }
+
+.vx-spin, .vx-fpaint { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; opacity: 0; visibility: hidden; }
+.vx.is-spun .vx-spin, .vx .vx-fpaint.on { opacity: 1; visibility: visible; }
+.vx-frame.soft .vx-spin { -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 6%, #000 94%, transparent 100%); mask-image: linear-gradient(90deg, transparent 0, #000 6%, #000 94%, transparent 100%); }
+.vx.is-spun :is(.vx-obra, .vx-grip, .vx-bands, .vx-work, .vx-sw, .vx-mode, .vx-floor, .vx-wire) { visibility: hidden !important; opacity: 0 !important; }
+.vx-hot[hidden] { display: none; }
+.vx:not([data-state="villas"]) .vx-stage { touch-action: pan-y; cursor: grab; }
+.vx-rot { position: absolute; z-index: 6; left: 50%; bottom: 82px; translate: -50% 0; display: flex; gap: 2px; padding: 4px; border-radius: 99px; background: rgba(20,15,13,.86); box-shadow: inset 0 0 0 1px var(--ln); color: #f1ebe1; opacity: 0; visibility: hidden; transition: opacity .3s, visibility .3s; white-space: nowrap; }
+.vx-rot[hidden] { display: none; }
+.vx-rot button { height: 36px; min-width: 40px; padding: 0 14px; border: 0; border-radius: 99px; background: none; color: inherit; font-weight: 600; font-size: 12.5px; cursor: pointer; }
+.vx-rot button[data-d="-1"], .vx-rot button[data-d="1"] { font-size: 24px; line-height: 1; background: rgba(241,235,225,.12); }
+.vx:not(.is-moving):not([data-state="villas"]) .vx-rot { opacity: 1; visibility: visible; }
+.vx.is-menu .vx-rot, .vx.painting .vx-rot { opacity: 0; visibility: hidden; }
+.vx > .vx-paintbtn.fac { display: none; }
+.vx[data-state="chegada"]:not(.is-moving) > .vx-paintbtn.fac { display: flex; align-items: center; gap: 10px; }
+@media (max-width: 620px) { .vx-rot { bottom: 140px; } }
+.vx-rot { top: 82px; bottom: auto; }
+.vx-paint .tabs[hidden] { display: none; }
+.vx > .vx-paint.fac { z-index: 60; padding-top: 80px; }
+@media (max-width: 820px) { .vx-rot { top: auto; bottom: 322px; } .vx[data-state]:is([data-state="0"],[data-state="1"]) .vx-rot { bottom: 140px; } .vx > .vx-paintbtn.fac { top: 188px; } .vx > .vx-paint.fac { padding-top: 96px; } }
+.vx-paintbtn.fac i { flex: 0 0 24px; }
