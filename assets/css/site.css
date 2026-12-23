@@ -1763,3 +1763,14 @@ html.vx-clean .nav, html.vx-clean .chat { opacity: 0 !important; visibility: hid
 html:has(.vx[data-state="villas"]) .nav:not(.is-solid) .brand .logo-claro { display: none; }
 html:has(.vx[data-state="villas"]) .nav:not(.is-solid) .brand .logo-std { display: block; height: 66px; width: auto; padding: 5px 7px; border-radius: 14px; background: rgba(250, 246, 240, .92); box-shadow: 0 8px 22px -12px rgba(0,0,0,.6); }
 @media (max-width: 640px) { html:has(.vx[data-state="villas"]) .nav:not(.is-solid) .brand .logo-std { height: 58px; } }
+
+/* zona principal: Leiria e arredores */
+.area-home { margin-top: 20px; padding: 20px; border-radius: 18px; border: 1.5px solid var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.area-home h4 { font-family: var(--serif); font-weight: 400; font-size: 24px; line-height: 1.15; color: var(--accent); }
+.area .area-home p { margin-top: 6px; }
+.area-home .towns { margin-top: 14px; }
+.area-home .town { border-color: color-mix(in srgb, var(--accent) 45%, transparent); font-weight: 600; }
+.area-home .town .ico { color: var(--accent); }
+.area-home .town:nth-child(-n+2) { background: var(--accent); border-color: var(--accent); color: #fff; }
+.area-home .town:nth-child(-n+2) .ico { color: #fff; }
+.area-more { margin-top: 22px; font-size: 13px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--text-2); }
