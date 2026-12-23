@@ -4,7 +4,7 @@
 (function () {
     'use strict';
     var root = document.querySelector('[data-vx]'); if (!root) return;
-    var P = 'assets/img/villa/', V = '?v=22';
+    var P = 'assets/img/villa/', V = '?v=23';
     var $ = function (s, r) { return (r || root).querySelector(s); }, $$ = function (s, r) { return [].slice.call((r || root).querySelectorAll(s)); };
     var calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     var touch = window.matchMedia('(hover: none)').matches;
@@ -271,7 +271,7 @@
         'col*=mix(.7,1.,smoothstep(0.,.14,min(x,W-x)));' +
         'if(dd<.065){float t=dd/.065;col=vec3(.72,.57,.34)*(.48+.75*exp(-pow((t-.62)*4.,2.))+.2*smoothstep(.85,1.,t))*(.93+.14*F.r);}' +
         'o=mix(o,col*lf,on);}else o*=1.-.38*smoothstep(.22,0.,-dd)*on*step(.0,vb);' +
-        'float e=min(x,W-x),wd=min(W*.33,1.7),mo=4.*cc*(1.-cc);float lead=cc*wd+mo*.07*sin(y*2.2+cc*12.)*(1.-v*.85)-.05*mo*(1.-v);' +
+        'float e=min(x,W-x),wd=W*.5+.015,mo=4.*cc*(1.-cc);float lead=cc*wd+mo*.07*sin(y*2.2+cc*12.)*(1.-v*.85)-.05*mo*(1.-v);' +
         'if(e<lead){float f=e/max(lead,.001),N=floor(wd/.19+.5);float ph=f*N*6.2831853+(.55+.7*mo)*sin(y*1.15+f*8.+step(.5,u)*2.)*(1.-.6*v);' +
         'float cs=cos(ph),sn=sin(ph);float sd=.2+.68*pow(.5+.5*cs,1.6)+.42*pow(abs(sn),3.)*(.5+.5*smoothstep(-.2,.9,-sn*sign(.5-u)));sd+=.06*cos(2.*ph+1.3);' +
         'vec3 F=texture2D(ft,vec2(f*wd+.035*sn+step(.5,u)*.37,y)*1.15).rgb;float tx=1.+(F.g-.5)*1.7+(F.r-.5)*.2;' +
