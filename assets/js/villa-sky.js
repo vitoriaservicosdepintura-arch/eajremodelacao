@@ -99,11 +99,16 @@
     var fi = 0, clock = 0, pos = 0, fade = 1;
     function words(w, H, wlPx, scale, text) {
         var key = text + '|' + w + '|' + H + '|' + Math.round(wlPx); if (key === said) return; said = key;
-        var narrow = w / scale < 700, fs = Math.round((narrow ? Math.min(42, w / scale * .105) : Math.min(68, w / scale * .052)) * scale), cx = txc.getContext('2d');
-        var f = '700 ' + fs + 'px ' + FONT; cx.font = f;
-        var max = narrow ? w * .90 : w * .76, lines = [], line = '';
-        text.split(' ').forEach(function (wd) { var t = line ? line + ' ' + wd : wd; if (cx.measureText(t).width > max && line) { lines.push(line); line = wd; } else line = t; }); if (line) lines.push(line);
-        var lh = Math.round(fs * 1.16), pad = Math.round(fs * .4), bw = w, bh = lines.length * lh + pad * 2;
+        var narrow = w / scale < 700, fs = Math.round((narrow ? Math.min(42, w / scale * .105) : Math.min(54, w / scale * .042)) * scale), cx = txc.getContext('2d');
+        var reserve = (narrow ? 196 : 140) * scale, max = narrow ? w * .90 : w * .88, f, lines, lh, pad, bh, bw = w;
+        /* reduz a letra até o bloco caber entre a margem da água e o botão */
+        for (;;) {
+            f = '700 ' + fs + 'px ' + FONT; cx.font = f; lines = []; var line = '';
+            text.split(' ').forEach(function (wd) { var t = line ? line + ' ' + wd : wd; if (cx.measureText(t).width > max && line) { lines.push(line); line = wd; } else line = t; }); if (line) lines.push(line);
+            lh = Math.round(fs * 1.16); pad = Math.round(fs * .4); bh = lines.length * lh + pad * 2;
+            if (bh - pad <= H - wlPx - reserve || fs <= 24 * scale) break;
+            fs -= 2;
+        }
         txc.width = bw; txc.height = bh; cx.font = f; cx.textAlign = 'center'; cx.textBaseline = 'middle';
         cx.fillStyle = '#000'; cx.fillRect(0, 0, bw, bh); cx.globalCompositeOperation = 'lighter';
         var wide = lines.map(function (l) { return cx.measureText(l).width + fs * .5; }), total = wide.reduce(function (a, b) { return a + b; }, 0), done = 0;
@@ -120,7 +125,7 @@
             cx.shadowColor = 'transparent'; cx.shadowBlur = 0; cx.shadowOffsetX = 0; cx.fillStyle = '#f00'; cx.fillText(l, bw / 2, y);
         });
         cx.globalCompositeOperation = 'source-over';
-        var room = H - wlPx - (narrow ? 196 : 140) * scale, top = wlPx + Math.max(2 * scale, Math.min(H * .06, (room - bh) / 2));
+        var room = H - wlPx - reserve, top = wlPx + Math.max(2 * scale, Math.min(H * .06, (room - bh) / 2));
         box = [0, top, bw, bh];
         gl.activeTexture(gl.TEXTURE2); if (!txT) txT = tex(2); gl.bindTexture(gl.TEXTURE_2D, txT); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, txc);
     }
