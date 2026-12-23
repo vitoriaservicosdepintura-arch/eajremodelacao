@@ -12,7 +12,7 @@
     var VS = 'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}';
     var FS = [
         'precision highp float;',
-        'uniform vec2 R;uniform float T,D,A;uniform vec4 Q,X;uniform sampler2D SD,SN,TX;',
+        'uniform vec2 R;uniform float T,D,A,P,F;uniform vec4 Q,X;uniform sampler2D SD,SN,TX;',
         'float hs(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}',
         'float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hs(i),hs(i+vec2(1,0)),f.x),mix(hs(i+vec2(0,1)),hs(i+vec2(1,1)),f.x),f.y);}',
         'float fbm(vec2 p){float s=0.,a=.5;for(int i=0;i<4;i++){s+=a*ns(p);p=p*2.03+vec2(17.1,9.2);a*=.5;}return s;}',
@@ -52,8 +52,8 @@
         ' float e=.09;float w0=wave(wp),wx=wave(wp+vec2(e,0.))-w0,wz=wave(wp+vec2(0.,e))-w0;vec2 n=vec2(wx,wz)/e;',
         ' float amp=smoothstep(0.,.14,dy);',
         /* letras em relevo: empurram a superfície e apanham a luz */
-        ' vec2 tu=(c-X.xy)/X.zw;tu+=n*amp*.0018*vec2(1.,1.8);float tx=0.,soft=0.;vec2 tn=vec2(0.);',
-        ' if(tu.x>0.&&tu.x<1.&&tu.y>0.&&tu.y<1.){vec4 t0=texture2D(TX,tu);tx=t0.r;soft=t0.g;vec2 px=1.6/X.zw;tn=vec2(texture2D(TX,tu+vec2(px.x,0.)).g-texture2D(TX,tu-vec2(px.x,0.)).g,texture2D(TX,tu+vec2(0.,px.y)).g-texture2D(TX,tu-vec2(0.,px.y)).g);}',
+        ' vec2 tu=(c-X.xy)/X.zw;tu+=n*amp*.0018*vec2(1.,1.8);float tx=0.,soft=0.,pen=0.;vec2 tn=vec2(0.);',
+        ' if(tu.x>0.&&tu.x<1.&&tu.y>0.&&tu.y<1.){vec4 t0=texture2D(TX,tu);float rv=smoothstep(t0.b-.012,t0.b+.012,P)*F;tx=t0.r*rv;soft=t0.g*rv;pen=t0.r*exp(-pow((P-t0.b)*45.,2.))*F*step(P,1.);vec2 px=1.6/X.zw;tn=vec2(texture2D(TX,tu+vec2(px.x,0.)).g-texture2D(TX,tu-vec2(px.x,0.)).g,texture2D(TX,tu+vec2(0.,px.y)).g-texture2D(TX,tu-vec2(0.,px.y)).g)*rv;}',
         ' vec2 rc=vec2(c.x+n.x*R.y*.020*amp-tn.x*26.,wl-(c.y-wl)*.92+n.y*R.y*.045*amp-tn.y*34.-1.);rc.y=min(rc.y,wl-1.);',
         ' vec3 ref=above(rc,wl,0.);',
         ' float st=dy*R.y*.10+2.;vec3 r2=above(rc+vec2(0.,-st),wl,0.),r3=above(vec2(rc.x,min(rc.y+st,wl-1.)),wl,0.);ref=(ref*2.+r2+r3)*.25;',
@@ -66,6 +66,7 @@
         '  col=mix(col,vec3(.04,.13,.22),soft*(1.-tx)*min(1.,soft*.6+.4)*mix(.95,.3,smoothstep(.3,.9,D)));',
         '  vec3 glass=mix(col,vec3(.93,.97,1.),.70+.08*(w0-.5));col=mix(col,glass,tx*.96);',
         '  col+=vec3(1.,.97,.92)*max(light,0.)*.75+vec3(.5,.8,1.)*tx*sp*.5;col*=1.-max(-light,0.)*.42;}',
+        ' col+=vec3(1.,.86,.55)*pen*1.1;',
         ' col*=1.-.25*smoothstep(.25,.62,dy);return col;}',
         'void main(){vec2 c=vec2(gl_FragCoord.x,R.y-gl_FragCoord.y);float wl=Q.y+A*Q.w;',
         ' vec3 col;if(c.y<wl){col=above(c,wl,1.);',
@@ -80,7 +81,7 @@
     gl.useProgram(pr);
     var buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
     var at = gl.getAttribLocation(pr, 'p'); gl.enableVertexAttribArray(at); gl.vertexAttribPointer(at, 2, gl.FLOAT, false, 0, 0);
-    var U = {}; ['R', 'T', 'D', 'A', 'Q', 'X', 'SD', 'SN', 'TX'].forEach(function (k) { U[k] = gl.getUniformLocation(pr, k); });
+    var U = {}; ['R', 'T', 'D', 'A', 'P', 'F', 'Q', 'X', 'SD', 'SN', 'TX'].forEach(function (k) { U[k] = gl.getUniformLocation(pr, k); });
 
     function tex(unit, src) {
         var t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t);
@@ -93,16 +94,26 @@
         var im = new Image(); im.onload = function () { tex(i, im); if (++loaded === 2) start(); }; im.src = 'assets/img/villa/' + n + '.webp?' + ver; return im;
     });
 
-    var txT = null, txc = document.createElement('canvas'), said = '', box = [0, 0, 1, 1];
-    function words(w, H, wlPx, scale) {
-        var parts = h1.textContent.replace(/\s+/g, ' ').trim(), key = parts + '|' + w + '|' + H + '|' + Math.round(wlPx); if (key === said) return; said = key;
-        var narrow = w / scale < 700, fs = Math.round((narrow ? Math.min(30, w / scale * .076) : Math.min(50, w / scale * .040)) * scale), cx = txc.getContext('2d');
-        cx.font = '700 ' + fs + 'px "Instrument Sans", system-ui, sans-serif';
-        var max = narrow ? w * .92 : w * .80, lines = [];
-        parts.split(/(?<=\.)\s+/).forEach(function (s) { var line = ''; s.split(' ').forEach(function (wd) { var t = line ? line + ' ' + wd : wd; if (cx.measureText(t).width > max && line) { lines.push(line); line = wd; } else line = t; }); if (line) lines.push(line); });
-        var lh = fs * 1.2, pad = Math.round(fs * .4), bw = w, bh = Math.ceil(lines.length * lh + pad * 2);
-        txc.width = bw; txc.height = bh; cx.font = '700 ' + fs + 'px "Instrument Sans", system-ui, sans-serif'; cx.textAlign = 'center'; cx.textBaseline = 'middle';
+    var FONT = '"EAJ Escrita", "Dancing Script", cursive';
+    var frases = root.querySelectorAll('.vx-frases li'), txT = null, txc = document.createElement('canvas'), said = '', box = [0, 0, 1, 1];
+    var fi = 0, clock = 0, pos = 0, fade = 1;
+    function words(w, H, wlPx, scale, text) {
+        var key = text + '|' + w + '|' + H + '|' + Math.round(wlPx); if (key === said) return; said = key;
+        var narrow = w / scale < 700, fs = Math.round((narrow ? Math.min(42, w / scale * .105) : Math.min(68, w / scale * .052)) * scale), cx = txc.getContext('2d');
+        var f = '700 ' + fs + 'px ' + FONT; cx.font = f;
+        var max = narrow ? w * .90 : w * .76, lines = [], line = '';
+        text.split(' ').forEach(function (wd) { var t = line ? line + ' ' + wd : wd; if (cx.measureText(t).width > max && line) { lines.push(line); line = wd; } else line = t; }); if (line) lines.push(line);
+        var lh = Math.round(fs * 1.16), pad = Math.round(fs * .4), bw = w, bh = lines.length * lh + pad * 2;
+        txc.width = bw; txc.height = bh; cx.font = f; cx.textAlign = 'center'; cx.textBaseline = 'middle';
         cx.fillStyle = '#000'; cx.fillRect(0, 0, bw, bh); cx.globalCompositeOperation = 'lighter';
+        var wide = lines.map(function (l) { return cx.measureText(l).width + fs * .5; }), total = wide.reduce(function (a, b) { return a + b; }, 0), done = 0;
+        /* canal azul = ordem da escrita: da esquerda para a direita, linha a linha */
+        lines.forEach(function (l, i) {
+            var x0 = (bw - wide[i]) / 2, g = cx.createLinearGradient(x0, 0, x0 + wide[i], 0), at = function (v) { return 'rgb(0,0,' + Math.round(10 + 235 * v) + ')'; };
+            g.addColorStop(0, at(done / total)); done += wide[i]; g.addColorStop(1, at(done / total));
+            var y0 = i ? pad + lh * i : 0, y1 = i === lines.length - 1 ? bh : pad + lh * (i + 1);
+            cx.fillStyle = g; cx.fillRect(x0, y0, wide[i], y1 - y0);
+        });
         lines.forEach(function (l, i) {
             var y = pad + lh * (i + .5);
             cx.shadowColor = '#0f0'; cx.shadowBlur = fs * .11; cx.shadowOffsetX = 20000; cx.fillStyle = '#000'; cx.fillText(l, bw / 2 - 20000, y);
@@ -112,6 +123,16 @@
         var room = H - wlPx - (narrow ? 196 : 140) * scale, top = wlPx + Math.max(2 * scale, Math.min(H * .06, (room - bh) / 2));
         box = [0, top, bw, bh];
         gl.activeTexture(gl.TEXTURE2); if (!txT) txT = tex(2); gl.bindTexture(gl.TEXTURE_2D, txT); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, txc);
+    }
+    /* escreve a frase, deixa ler, apaga suavemente e passa à seguinte */
+    function write(dt) {
+        var text = (frases[fi] ? frases[fi].textContent : h1.textContent).replace(/\s+/g, ' ').trim();
+        if (still_) { pos = 1.1; fade = 1; return text; }
+        clock += dt / 1000;
+        var dur = .8 + text.length * .06, hold = 2.4, out = .8;
+        pos = clock < dur ? clock / dur : 1.06; fade = clock > dur + hold ? Math.max(0, 1 - (clock - dur - hold) / out) : 1;
+        if (clock > dur + hold + out) { clock = 0; pos = 0; fade = 1; fi = (fi + 1) % Math.max(1, frases.length); return write(0); }
+        return text;
     }
 
     var raf = 0, last = 0, t0 = performance.now(), cur = null, still_ = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -127,14 +148,14 @@
         var goal = (parseFloat(root.style.getPropertyValue('--t')) || 0);
         cur = cur === null ? goal : cur + (goal - cur) * Math.min(1, dt / 160);
         var r = still.getBoundingClientRect(), q = [(r.left - sr.left) * scale, (r.top - sr.top) * scale, r.width * scale, r.height * scale];
-        words(w, H, q[1] + WL * q[3], scale);
-        gl.uniform2f(U.R, w, H); gl.uniform1f(U.T, still_ ? 3 : (now - t0) / 1000); gl.uniform1f(U.D, cur); gl.uniform1f(U.A, WL);
+        words(w, H, q[1] + WL * q[3], scale, write(dt));
+        gl.uniform2f(U.R, w, H); gl.uniform1f(U.T, still_ ? 3 : (now - t0) / 1000); gl.uniform1f(U.D, cur); gl.uniform1f(U.A, WL); gl.uniform1f(U.P, pos); gl.uniform1f(U.F, fade);
         gl.uniform4fv(U.Q, q); gl.uniform4fv(U.X, box); gl.uniform1i(U.SD, 0); gl.uniform1i(U.SN, 1); gl.uniform1i(U.TX, 2);
         gl.drawArrays(gl.TRIANGLES, 0, 3);
     }
     function start() {
         stage.appendChild(cv); root.classList.add('has-sky'); raf = requestAnimationFrame(frame);
-        if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { said = ''; });
+        if (document.fonts && document.fonts.load) document.fonts.load('700 40px "EAJ Escrita"').then(function () { said = ''; });
     }
     cv.addEventListener('webglcontextlost', function () { cancelAnimationFrame(raf); cv.remove(); root.classList.remove('has-sky'); });
     })();
