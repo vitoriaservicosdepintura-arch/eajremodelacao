@@ -85,7 +85,7 @@
                 '<div class="tabs" role="tablist"><button type="button" role="tab" data-t="walls">Paredes</button><button type="button" role="tab" data-t="ceil">Tetos</button></div><p class="hint"></p>' +
                 '<h4>Cores tradicionais de Portugal</h4><div class="sw"></div><p class="nm"></p>' +
                 '<button type="button" class="more" aria-expanded="false">Misturar cores</button><div class="mixer"><div class="mix"><label>Cor 1<input type="color" class="a"></label><input type="range" class="r" min="0" max="100" value="50" aria-label="Proporção da mistura"><label>Cor 2<input type="color" class="b"></label></div><div class="mix2"><label>Claridade<input type="range" class="l" min="-50" max="50" value="0"></label><output></output></div>' +
-                '</div><label class="all"><input type="checkbox"> Manter a cor em todo o ambiente</label><div class="act"><button type="button" class="clr">Tirar a tinta</button><button type="button" class="ok">Ver a divisão</button></div>';
+                '</div><label class="all"><input type="checkbox"> Manter a cor em todo o ambiente</label><div class="act"><button type="button" class="clr">↺ Cor original</button><button type="button" class="ok">Ver a divisão</button></div>';
             var toast = document.createElement('p'); toast.className = 'vx-toast'; toast.setAttribute('role', 'status');
             /* o botão fica fora da imagem e o painel abre por baixo dela: a casa nunca fica tapada */
             if (api.before) api.before.parentNode.insertBefore(btn, api.before); else view.appendChild(btn);
@@ -128,7 +128,11 @@
             q('.ok').addEventListener('click', function () { EAJ_SFX.play('click'); open(false); });
             [].forEach.call(q('.tabs').children, function (b) { b.addEventListener('click', function () { EAJ_SFX.play('click'); tab = b.dataset.t; show_(); }); });
             q('.all input').addEventListener('change', function () { all = this.checked; EAJ_SFX.play('click'); if (all) { armed = true; paintAll(); } });
-            q('.clr').addEventListener('click', function () { EAJ_SFX.play('off'); var w = walls(), i; if (tab === 'ceil') delete w[4]; else for (i = 0; i < 4; i++) delete w[i]; armed = false; save(); push(); });
+            /* volta à cor padrão: paredes e teto desta divisão, como estavam de origem */
+            q('.clr').addEventListener('click', function () {
+                EAJ_SFX.play('off'); var w = walls(), i; for (i = 0; i < 5; i++) delete w[i];
+                cur = { walls: [TRAD[3][1], TRAD[3][0]], ceil: [TRAD[0][1], TRAD[0][0]] }; armed = false; all = false; q('.all input').checked = false; save(); push(); show_(); say('Voltou à cor original');
+            });
             show_();
             return {
                 armed: function () { return armed; },
